@@ -1,16 +1,16 @@
-"""T1′ — az `install.ps1` ágai (Pester, `podman`-konténerben), és az egyezésvizsgálat.
+"""T1′ — the branches of `install.ps1` (Pester, in a `podman` container), and the equality check.
 
-A `pwsh` MINDIG a `tests/Containerfile` képéből fut (akkor is, ha a gépen van helyi
-`pwsh`), így a futás gépenként azonos. `podman` vagy a kép nélkül az eset `fail`, a kiírt
-teendővel — a T1′ sosem `skip`.
+`pwsh` ALWAYS runs from the `tests/Containerfile` image (even if the machine has a local
+`pwsh`), so the run is the same on every machine. Without `podman` or the image the case is
+`fail`, with the action to take printed — T1′ is never `skip`.
 
-- `T1p/pester/<T1-NNN>` — a `tests/pester/install.Tests.ps1` és az
-  `install-plugin.Tests.ps1` (az `install-plugin.ps1`) esetei, egyenként;
-- `T1p/ps51-read` — a termék `.ps1` fájljai úgy dekódolva, ahogy a Windows PowerShell 5.1
-  olvassa (`shellcompat.ps51_text`), a `pwsh` parserével hiba nélkül értelmezhetők;
-- `T1p/equal` — a mátrix minden kombinációja `install.ps1`-gyel (a konténerben) és
-  `install.sh`-val (a gépen): a két fa bájtra azonos (a forrás refje és a `__pycache__`
-  nélkül).
+- `T1p/pester/<T1-NNN>` — the cases of `tests/pester/install.Tests.ps1` and
+  `install-plugin.Tests.ps1` (for `install-plugin.ps1`), one by one;
+- `T1p/ps51-read` — the product's `.ps1` files, decoded the way Windows PowerShell 5.1 reads
+  them (`shellcompat.ps51_text`), parse without error with the `pwsh` parser;
+- `T1p/equal` — every combination of the matrix with `install.ps1` (in the container) and
+  `install.sh` (on the host): the two trees are byte-identical (except the source ref and
+  `__pycache__`).
 """
 
 import hashlib
@@ -28,7 +28,7 @@ from .config import ROOT, TESTS
 
 CONTAINERFILE = TESTS / "Containerfile"
 PESTER_FILE = TESTS / "pester" / "install.Tests.ps1"
-# a telepítő-szkript → a Pester-fájlja (az eset-azonosító a bats-páré)
+# installer script → its Pester file (the case ID is that of the bats pair)
 PESTER_FILES = {"install.ps1": PESTER_FILE,
                 "install-plugin.ps1": TESTS / "pester" / "install-plugin.Tests.ps1"}
 _CASE = re.compile(r"^\s*# @case (T1-\d{3})(.*)$", re.MULTILINE)
@@ -43,23 +43,23 @@ def image_tag(containerfile=CONTAINERFILE, name="alespec-pwsh"):
 
 
 def ensure_image(ctx, containerfile=CONTAINERFILE, name="alespec-pwsh"):
-    """A kép megléte (építés egyszer, futásonként); hiba esetén a teendő szövege."""
+    """Ensure the image exists (built once per run); on error, the text of the action to take."""
     if not shutil.which("podman"):
-        return ("a `podman` nem érhető el — telepítsd (pl. `sudo dnf install podman`); a T1′ "
-                "a `pwsh`-t, a T1 a bash 3.2-t mindig konténerből futtatja")
+        return ("`podman` is not available — install it (e.g. `sudo dnf install podman`); T1′ "
+                "always runs `pwsh`, and T1 bash 3.2, from a container")
     tag = image_tag(containerfile, name)
     with _build_lock:
         if tag in _built:
             return _built[tag]
         r = subprocess.run(["podman", "image", "exists", tag], capture_output=True)
         if r.returncode != 0:
-            ctx.log(f"[a kép építése: {tag}]")
+            ctx.log(f"[building the image: {tag}]")
             b = subprocess.run(["podman", "build", "-q", "-t", tag, "-f", str(containerfile), str(TESTS)],
                                capture_output=True, text=True, timeout=900)
             ctx.log(b.stdout[-2000:] + b.stderr[-4000:])
             if b.returncode != 0:
-                _built[tag] = (f"a `{tag}` kép nem épült fel (rc={b.returncode}) — nézd meg a naplót; "
-                               f"a kép építése hálózati elérést kér")
+                _built[tag] = (f"the `{tag}` image failed to build (rc={b.returncode}) — check the log; "
+                               f"building the image needs network access")
                 return _built[tag]
         _built[tag] = None
         return None
@@ -80,7 +80,7 @@ def parse_annotations(path=PESTER_FILE):
 
 
 def case_files():
-    """{eset: a Pester-fájlja}."""
+    """{case: its Pester file}."""
     out = {}
     for path in PESTER_FILES.values():
         for case_id in parse_annotations(path):
@@ -89,8 +89,8 @@ def case_files():
 
 
 def catalog():
-    """Az `install.ps1` lefedettsége a fő kulcsokon; az `install-plugin.ps1`-é a
-    `plugin_switches` / `plugin_errors` kulcson."""
+    """The coverage of `install.ps1` under the main keys; that of `install-plugin.ps1` under the
+    `plugin_switches` / `plugin_errors` keys."""
     ann = parse_annotations()
     pann = parse_annotations(PESTER_FILES["install-plugin.ps1"])
     cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(),
@@ -107,7 +107,7 @@ def catalog():
 
 
 def _git_common_dir():
-    """A worktree közös git-mappája (a fő checkout `.git`-je), ha a ROOT worktree; különben None."""
+    """The worktree's common git dir (the main checkout's `.git`) if ROOT is a worktree; otherwise None."""
     dot = ROOT / ".git"
     if not dot.is_file():
         return None
@@ -121,14 +121,14 @@ def _git_common_dir():
 
 
 def _podman_run(ctx, args, volumes, timeout=None):
-    # `label=disable`: a forrást nem címkézzük át (a `:Z` a fejlesztő repóját írná át, és
-    # a párhuzamos konténerek egymás elől zárnák el)
+    # `label=disable`: we do not relabel the source (`:Z` would rewrite the developer's repo,
+    # and parallel containers would lock each other out)
     argv = ["podman", "run", "--rm", "--network=none", "--security-opt", "label=disable"]
     for host, guest, mode in volumes:
         argv += ["-v", f"{host}:{guest}:{mode}"]
-    # worktree-ből futva a `.git` csak egy mutató a fő checkout `.git/worktrees/<név>`
-    # mappájára: a közös git-mappa nélkül a konténer „git nélküli” forrást lát, és a
-    # `install.ps1` a doksi-linkekbe `main`-t ír a commit helyett (a `T1p/equal` hamis eltérése)
+    # run from a worktree, `.git` is only a pointer to the main checkout's `.git/worktrees/<name>`
+    # dir: without the common git dir the container sees a source "without git", and
+    # `install.ps1` writes `main` into the doc links instead of the commit (a false diff in `T1p/equal`)
     common = _git_common_dir()
     if common and any(Path(host) == ROOT for host, _, _ in volumes):
         argv += ["-v", f"{common}:{common}:ro"]
@@ -176,29 +176,29 @@ def _equal_case(combos):
         r = _podman_run(ctx, ["pwsh", "-NoProfile", "-Command", script],
                         [(ROOT, "/repo", "ro"), (out, "/out", "rw")], timeout=560)
         if r.returncode != 0:
-            return Result("fail", f"a konténeres telepítés bukott (rc={r.returncode})")
+            return Result("fail", f"the container install failed (rc={r.returncode})")
         problems = []
         for c in combos:
             name = c.key.replace("/", "__")
             rc_file = out / f"{name}.rc"
             rc = rc_file.read_text().strip() if rc_file.is_file() else "?"
             if rc != "0":
-                problems.append(f"{c.key}: az install.ps1 rc={rc}")
+                problems.append(f"{c.key}: install.ps1 rc={rc}")
                 continue
             sh_dest = ctx.workdir / "sh" / name
             sh_dest.mkdir(parents=True)
             res = layout.install(c, sh_dest)
             if res.returncode != 0:
-                problems.append(f"{c.key}: az install.sh rc={res.returncode}")
+                problems.append(f"{c.key}: install.sh rc={res.returncode}")
                 continue
             a, b = t0.tree_hashes(sh_dest), t0.tree_hashes(out / name)
             diff = sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
             if diff:
-                problems.append(f"{c.key}: {len(diff)} fájl eltér — {', '.join(diff[:5])}")
+                problems.append(f"{c.key}: {len(diff)} files differ — {', '.join(diff[:5])}")
         for p in problems:
             ctx.log("✗ " + p)
         if problems:
-            return Result("fail", f"{len(problems)} kombinációban eltér a két telepítő fája — {problems[0]}")
+            return Result("fail", f"the two installers' trees differ in {len(problems)} combinations — {problems[0]}")
         return Result("pass", "", {"combos": len(combos)})
     return run
 
@@ -211,7 +211,7 @@ def _ps51_read_case(ctx):
     out.mkdir()
     names = []
     for i, src in enumerate(shellcompat.product_ps1()):
-        # a 5.1 által látott szöveg BOM-mal kiírva: a `pwsh` betűre ugyanezt olvassa be
+        # the text 5.1 sees, written with a BOM: `pwsh` reads exactly the same characters
         name = f"{i:02d}-{src.name}"
         (out / name).write_bytes(shellcompat.BOM + shellcompat.ps51_text(src.read_bytes()).encode("utf-8"))
         names.append((name, src.relative_to(ROOT).as_posix()))
@@ -225,7 +225,7 @@ def _ps51_read_case(ctx):
     lines = [l for l in r.stdout.splitlines() if l.strip()]
     for l in lines:
         ctx.log("✗ " + l)
-    return Result("fail", f"a 5.1 olvasási útján {len(lines)} értelmezési hiba — {lines[0] if lines else r.stderr[-200:]}"[:300])
+    return Result("fail", f"{len(lines)} parse errors on the 5.1 read path — {lines[0] if lines else r.stderr[-200:]}"[:300])
 
 
 def _ps_args(c):
@@ -246,7 +246,7 @@ def cases(selection):
     for case_id in sorted(files):
         out.append(Case(id=f"T1p/pester/{case_id}", layer="T1p", run=_pester_case(case_id, files[case_id])))
     out.append(Case(id="T1p/ps51-read", layer="T1p", run=_ps51_read_case))
-    # a gyakorló telepítés is: a `.ps1 -TrainingMode` és a `.sh --training-mode` fája bájtra azonos
+    # the training install too: the trees of `.ps1 -TrainingMode` and `.sh --training-mode` are byte-identical
     combos = list(selection.combos())
     keys = {c.key for c in combos}
     combos += [c for c in matrix.training_combos() if c.platform in {x.platform for x in combos}

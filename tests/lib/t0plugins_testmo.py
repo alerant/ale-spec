@@ -1,11 +1,11 @@
-"""T0/scripts — a `testmo` gyári plugin, token és Testmo nélkül (a minta: `tests/lib/t0plugins_sonar.py`).
+"""T0/scripts — the `testmo` factory plugin, without a token and without Testmo (the pattern: `tests/lib/t0plugins_sonar.py`).
 
-Egy csonk Testmo-szerver (helyi HTTP, a teszt indítja) a mért API-alakkal: mappák, esetek (a
-címkék kisbetűsítve, `expands`, lapozás, kötegkorlát 100, a `PATCH` teljes cseréje, az
-`automation_links`), automation run, thread, append, complete, a futás tesztjei. Minden kérés a
-`requests.jsonl`-be kerül (a módszer, az út, a törzs, és hogy a Bearer-token egyezett-e — a token
-értéke nem). A `cli` úthoz egy hamis `podman`: a kapott kapcsolókat, a `--resources` JSON-t és a
-`TESTMO_TOKEN` jelenlétét naplózza, a `run:create`-re egy futás-azonosítót ír.
+A stub Testmo server (local HTTP, started by the test) with the measured API shape: folders, cases (the
+tags lowercased, `expands`, paging, batch limit 100, the full replacement of `PATCH`, the
+`automation_links`), automation run, thread, append, complete, the run's tests. Every request goes into
+`requests.jsonl` (the method, the path, the body, and whether the Bearer token matched — not the token's
+value). For the `cli` path a fake `podman`: it logs the switches it got, the `--resources` JSON and the
+presence of `TESTMO_TOKEN`, and writes a run id for `run:create`.
 """
 
 import json
@@ -254,7 +254,7 @@ srv.serve_forever()
 '''
 
 FAKE_CLI = r'''#!{py}
-"""Hamis podman: a `npx … @testmo/testmo-cli@<v> <parancs>` hívást naplózza, a run:create-re egy azonosítót ír."""
+"""Fake podman: logs the `npx … @testmo/testmo-cli@<v> <command>` call, writes an id for run:create."""
 import json, os, sys
 args = sys.argv[1:]
 log = os.environ["FAKE_LOG"]
@@ -285,7 +285,7 @@ if entry["cli"][:1] == ["automation:run:create"]:
 
 
 class _Kit:
-    """Egy eset kellékei: a csonk Testmo, a hamis futtató, a takarítás."""
+    """One case's props: the stub Testmo, the fake runtime, the cleanup."""
 
     def __init__(self, ctx):
         self.ctx = ctx
@@ -319,7 +319,7 @@ class _Kit:
                 self.port = int(f.read_text())
                 return f"http://127.0.0.1:{self.port}"
             time.sleep(0.05)
-        raise RuntimeError("a csonk Testmo nem indult el")
+        raise RuntimeError("the stub Testmo did not start")
 
     def requests(self, clear=False):
         p = self.dir / "requests.jsonl"
@@ -360,7 +360,7 @@ def _kit_case(fn):
     return run
 
 
-# ── a kellékek ────────────────────────────────────────────────────────────────
+# ── the props ─────────────────────────────────────────────────────────────────
 
 def _settings(url, **extra):
     s = {"mode": "results", "instance": url, "project_id": "1", "token_env": TOKEN_NAME}
@@ -379,7 +379,7 @@ def _junit(cases):
 
 
 def _round(root, n, entries, commit="abc1234", dirty=False):
-    """A kör mappája a `results.json`-nal; entries: [(kategoria, formatum, eredmeny-út vagy None, junit-szöveg)]."""
+    """The round's folder with `results.json`; entries: [(kategoria, formatum, result path or None, junit text)]."""
     rd = ROUND.format(n)
     (root / rd).mkdir(parents=True, exist_ok=True)
     results = []
@@ -396,7 +396,7 @@ def _round(root, n, entries, commit="abc1234", dirty=False):
 
 
 def _fresh(root, rel, point):
-    """A pont állapota (`plugin-run.json`) törölve: a pont újra fut (mint egy új fázis-futás)."""
+    """The point's state (`plugin-run.json`) deleted: the point runs again (like a new phase run)."""
     st = root / rel / "plugins" / point / "plugin-run.json"
     if st.is_file():
         st.unlink()
@@ -463,11 +463,11 @@ def _plan(root, nums, pairs="`test_login_ok` → `TS-01` · `test_hash` → `TC-
     (root / CYCLE / "plan.md").write_text(PLAN.format(blocks=blocks, pairs=pairs), encoding="utf-8")
 
 
-# ── az esetek ─────────────────────────────────────────────────────────────────
+# ── the cases ─────────────────────────────────────────────────────────────────
 
 def _shape(ctx):
-    """E1 — `plugin_loader.py validate` és `selftest` zöld a `testmo` kódra (a hiányzó `mode` a
-    selftestben figyelmeztetés, nem bukás)."""
+    """E1 — `plugin_loader.py validate` and `selftest` are green for the `testmo` code (the missing `mode` is a
+    warning in the selftest, not a failure)."""
     problems = []
     r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(PLUGINS / "testmo"), script="plugin_loader.py")
     expect(r, 0, "`testmo` (command,", problems=problems, label="validate")
@@ -478,7 +478,7 @@ def _shape(ctx):
 
 @_kit_case
 def _results_rest(ctx, kit):
-    """E3 — `results`, `rest` úton, csonk szerverrel."""
+    """E3 — `results`, on the `rest` path, with a stub server."""
     problems = []
     url = kit.start()
     root, _ = _project(ctx)
@@ -492,50 +492,50 @@ def _results_rest(ctx, kit):
     _instance(root, inst, "testmo", run=[("after_validate", 50)],
               settings=_settings(url, extra_tags=["Team-A"], source_prefix="App"))
     r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="két junit kategória")
+    expect(r, 0, "PASS", problems=problems, label="two junit categories")
     runs = _runs(kit)
-    # B: kategóriánként egy futás, a kategória a forrás (a `source_prefix` elé kerül)
+    # B: one run per category, the category is the source (it goes before `source_prefix`)
     by_src = {x.get("source"): x for x in runs}
     if sorted(by_src) != ["app-api", "app-unit"]:
-        problems.append(f"a futások forrásai (kategóriánként egy): {sorted(by_src)}")
+        problems.append(f"the runs' sources (one per category): {sorted(by_src)}")
     for run in runs:
         if run.get("name") != "cycle-01 · round-02":
-            problems.append(f"a futás neve: {run.get('name')!r}")
+            problems.append(f"the run's name: {run.get('name')!r}")
         cats = [f["value"] for th in run["threads"] for f in th["fields"] if f["name"] == "Category"]
         if len(cats) != 1 or "app-" + cats[0] != run.get("source"):
-            problems.append(f"a futás szálai ({run.get('source')}): {cats}")
+            problems.append(f"the run's threads ({run.get('source')}): {cats}")
         if run.get("timing") != {"measure_elapsed": True}:
-            problems.append(f"a futás lezárása az idő mérésével: {run.get('timing')}")
+            problems.append(f"the run's completion with the timing: {run.get('timing')}")
         for t in ("alespec", "cycle-01", "feature-cycle-01-x", "team-a"):
             if t not in run.get("tags", []):
-                problems.append(f"a címkék közt nincs {t!r}: {run.get('tags')}")
+                problems.append(f"{t!r} is not among the tags: {run.get('tags')}")
         fields = {f["name"]: f["value"] for f in run.get("fields", [])}
         for k, v in (("Cycle", "cycle-01-x"), ("Round", "2"), ("Commit", "abc1234"), ("Dirty", "false"),
                      ("Outcome", "closed")):
             if fields.get(k) != v:
-                problems.append(f"a {k} mező: {fields.get(k)!r} (várt {v!r})")
+                problems.append(f"the {k} field: {fields.get(k)!r} (expected {v!r})")
         if not run.get("completed") or not all(th["completed"] for th in run["threads"]):
-            problems.append("a futás vagy egy thread nincs lezárva")
+            problems.append("the run or a thread is not completed")
     unit_th = next((th for th in by_src.get("app-unit", {}).get("threads", [])), {})
     if (unit_th.get("timing") or {}).get("elapsed_computed") != 1500000:
-        problems.append(f"a unit szál ideje (a tesztek összege, µs): {unit_th.get('timing')}")
+        problems.append(f"the unit thread's time (the sum of the tests, µs): {unit_th.get('timing')}")
     tests = [t for run in runs for th in run["threads"] for a in th["appends"] for t in a]
     st = {t["name"]: t["status"] for t in tests}
     if st != {"test_one": "passed", "test_two": "failure", "test_get": "passed", "test_skip": "skipped"}:
-        problems.append(f"a tesztek: {st}")
+        problems.append(f"the tests: {st}")
     one = next((t for t in tests if t["name"] == "test_one"), {})
     if one.get("elapsed") != 500000 or one.get("folder") != "tests.test_a" or len(one.get("key", "")) != 64:
-        problems.append(f"a teszt-tétel alakja: {one}")
+        problems.append(f"the test item's shape: {one}")
     two = next((t for t in tests if t["name"] == "test_two"), {})
     if not any(f.get("type") == 4 and "boom" in f.get("value", "") for f in two.get("fields", [])):
-        problems.append(f"a hiba szövege nincs a tételben: {two.get('fields')}")
+        problems.append(f"the error's text is not in the item: {two.get('fields')}")
     res = _answer(root, rd, inst)
     if "/automation/runs/view/1" not in res.get("message", ""):
-        problems.append(f"a válaszban nincs a futás URL-je: {res.get('message')!r}")
+        problems.append(f"the run's URL is not in the response: {res.get('message')!r}")
     if not all(x["auth_ok"] for x in kit.requests()):
-        problems.append("egy kérés nem a Bearer-tokennel ment")
+        problems.append("a request did not go with the Bearer token")
 
-    # --stopped → `· STOPPED`; hiányzó junit fájl → figyelmeztetés; milestone; PR
+    # --stopped → `· STOPPED`; missing junit file → warning; milestone; PR
     kit.seed(milestones=[{"id": 7, "name": "R1"}])
     rd3 = _round(root, 3, [("unit", "junit", ROUND.format(3) + "/unit.xml", unit),
                            ("api", "junit", ROUND.format(3) + "/missing.xml", None)])
@@ -545,68 +545,68 @@ def _results_rest(ctx, kit):
     expect(r, 0, "PASS", problems=problems, label="--stopped, PR, milestone")
     run = (_runs(kit) or [{}])[-1]
     if run.get("name") != "cycle-01 · round-03 · pr · STOPPED":
-        problems.append(f"a megállás-ág futásának neve: {run.get('name')!r}")
+        problems.append(f"the name of the stop branch's run: {run.get('name')!r}")
     if run.get("milestone_id") != 7:
-        problems.append(f"a milestone_id: {run.get('milestone_id')!r}")
+        problems.append(f"the milestone_id: {run.get('milestone_id')!r}")
     links = {l["name"]: l["url"] for l in run.get("links", [])}
     if links.get("Pull request") != "https://github.com/org/app/pull/17" or "CI run" not in links:
-        problems.append(f"a linkek: {links}")
+        problems.append(f"the links: {links}")
     if "missing.xml is missing" not in _report(root, rd3, inst):
-        problems.append("a hiányzó junit fájl nem figyelmeztetés a riportban")
-    # hiányzó milestone
+        problems.append("the missing junit file is not a warning in the report")
+    # missing milestone
     kit.seed()
     rd4 = _round(root, 4, [("unit", "junit", ROUND.format(4) + "/unit.xml", unit)])
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url, milestone="nope"))
     r = _validate(ctx, root, rd4)
-    expect(r, 0, "PASS", problems=problems, label="hiányzó milestone")
+    expect(r, 0, "PASS", problems=problems, label="missing milestone")
     if "milestone `nope` does not exist" not in _report(root, rd4, inst):
-        problems.append("a hiányzó milestone nem figyelmeztetés")
-    # 600 teszt → három köteg
+        problems.append("the missing milestone is not a warning")
+    # 600 tests → three batches
     kit.seed()
     big = _junit([("tests.big", f"test_{i}", "passed", "0") for i in range(600)])
     rd5 = _round(root, 5, [("unit", "junit", ROUND.format(5) + "/unit.xml", big)])
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url))
     r = _validate(ctx, root, rd5)
-    expect(r, 0, "PASS", problems=problems, label="600 teszt")
+    expect(r, 0, "PASS", problems=problems, label="600 tests")
     sizes = [len(a) for th in (_runs(kit) or [{"threads": []}])[-1]["threads"] for a in th["appends"]]
     if sizes != [250, 250, 100]:
-        problems.append(f"a kötegek: {sizes} (várt [250, 250, 100])")
-    # egy junit sincs → SKIPPED
+        problems.append(f"the batches: {sizes} (expected [250, 250, 100])")
+    # no junit at all → SKIPPED
     rd6 = _round(root, 6, [("lint", "text", ROUND.format(6) + "/lint.txt", "ok")])
     r = _validate(ctx, root, rd6)
-    expect(r, 0, "SKIPPED", problems=problems, label="nincs junit")
-    # only_in_ci helyben → SKIPPED, Testmo-hívás nélkül
+    expect(r, 0, "SKIPPED", problems=problems, label="no junit")
+    # only_in_ci locally → SKIPPED, without a Testmo call
     kit.requests(clear=True)
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url, only_in_ci=True))
     r = _validate(ctx, root, rd5)
     expect(r, 0, "SKIPPED", problems=problems, label="only_in_ci")
-    # 401 → PASS figyelmeztetéssel; fail_on_upload_error → FAIL_FATAL
+    # 401 → PASS with a warning; fail_on_upload_error → FAIL_FATAL
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url))
     r = _validate(ctx, root, rd5, env={TOKEN_NAME: "wrong-token"})
     expect(r, 0, "PASS", "HTTP 401", problems=problems, label="401")
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url, fail_on_upload_error=True))
     r = _validate(ctx, root, rd5, env={TOKEN_NAME: "wrong-token"})
     if r.returncode == 0 or _answer(root, rd5, inst).get("status") != "FAIL_FATAL":
-        problems.append(f"401 fail_on_upload_error mellett: rc={r.returncode}, {_answer(root, rd5, inst).get('status')}")
-    # elérhetetlen szerver → PASS figyelmeztetéssel
+        problems.append(f"401 with fail_on_upload_error: rc={r.returncode}, {_answer(root, rd5, inst).get('status')}")
+    # unreachable server → PASS with a warning
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings("http://127.0.0.1:9"))
     r = _validate(ctx, root, rd5)
-    expect(r, 0, "PASS", "unreachable", problems=problems, label="elérhetetlen szerver")
-    # hiányzó beállítás és token → FAIL_FATAL az instructions-szel
+    expect(r, 0, "PASS", "unreachable", problems=problems, label="unreachable server")
+    # missing setting and token → FAIL_FATAL with the instructions
     for label, s, env in (("instance", _settings(""), {}), ("project_id", _settings(url, project_id="x"), {}),
                           ("token", _settings(url), {TOKEN_NAME: ""})):
         _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=s)
         r = _validate(ctx, root, rd5, env=env)
         res = _answer(root, rd5, inst)
         if r.returncode == 0 or res.get("status") != "FAIL_FATAL" or not res.get("instructions"):
-            problems.append(f"hiányzó {label}: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
+            problems.append(f"missing {label}: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
     return done(ctx, problems)
 
 
 @_kit_case
 def _results_cli(ctx, kit):
-    """E4 — `results`, `cli` úton, hamis futtatóval és hamis CLI-vel: ugyanaz a futás-alak; a token csak
-    `-e TESTMO_TOKEN`-nel, a kötet csak olvasható; nincs futtató → `FAIL_FATAL`."""
+    """E4 — `results`, on the `cli` path, with a fake runtime and a fake CLI: the same run shape; the token only
+    with `-e TESTMO_TOKEN`, the volume read-only; no runtime → `FAIL_FATAL`."""
     problems = []
     url = kit.start()
     root, _ = _project(ctx)
@@ -624,9 +624,9 @@ def _results_cli(ctx, kit):
     expect(r, 0, "PASS", "4242", problems=problems, label="cli")
     calls = kit.cli_calls()
     cmds = [c["cli"][0] for c in calls if c["cli"]]
-    # kategóriánként egy futás: két kategória → két create / submit-thread / complete
+    # one run per category: two categories → two create / submit-thread / complete
     if cmds != ["automation:run:create", "automation:run:submit-thread", "automation:run:complete"] * 2:
-        problems.append(f"a CLI parancsai: {cmds}")
+        problems.append(f"the CLI's commands: {cmds}")
     if calls:
         create = calls[0]
         a = create["cli"]
@@ -635,37 +635,37 @@ def _results_cli(ctx, kit):
         rest = rest_runs.get(opt.get("--source"), {})
         if opt.get("--name") != rest.get("name") or opt.get("--source") != rest.get("source") \
                 or tags != rest.get("tags"):
-            problems.append(f"a futás-alak eltér a rest úttól: {opt}, {tags} ↔ {rest.get('name')}, "
+            problems.append(f"the run shape differs from the rest path: {opt}, {tags} ↔ {rest.get('name')}, "
                             f"{rest.get('source')}, {rest.get('tags')}")
         rf = sorted((f["name"], f["value"]) for f in (create.get("resources") or {}).get("fields", []))
         if rf != sorted((f["name"], f["value"]) for f in rest.get("fields", [])):
-            problems.append(f"a --resources mezői eltérnek: {rf}")
+            problems.append(f"the --resources fields differ: {rf}")
         if create.get("version") != "1.5.0":
-            problems.append(f"a CLI verziója: {create.get('version')}")
+            problems.append(f"the CLI's version: {create.get('version')}")
     for c in calls:
         rt = c["runtime"]
         if not c["token_set"] or c["token_value_in_args"]:
-            problems.append("a token nem környezeti változóként ment, vagy a parancssorban áll")
+            problems.append("the token did not go as an environment variable, or it stands in the command line")
         if "TESTMO_TOKEN" not in [rt[i + 1] for i in range(len(rt) - 1) if rt[i] == "-e"]:
-            problems.append(f"nincs `-e TESTMO_TOKEN`: {rt}")
+            problems.append(f"no `-e TESTMO_TOKEN`: {rt}")
         vols = [rt[i + 1] for i in range(len(rt) - 1) if rt[i] == "-v"]
         if not vols or not all(":ro" in v for v in vols):
-            problems.append(f"a kötet nem csak olvasható: {vols}")
-    # nincs futtató → FAIL_FATAL
+            problems.append(f"the volume is not read-only: {vols}")
+    # no runtime → FAIL_FATAL
     empty = ctx.workdir / "emptybin"
     empty.mkdir(exist_ok=True)
     r = _validate(ctx, root, rd, env={"PATH": str(empty)})
     res = _answer(root, rd, inst)
     if r.returncode == 0 or res.get("status") != "FAIL_FATAL" or "podman or docker" not in res.get("instructions", ""):
-        problems.append(f"futtató nélkül: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
+        problems.append(f"without a runtime: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
     return done(ctx, problems)
 
 
 @_kit_case
 def _all_rounds(ctx, kit):
-    """E5/c — a validálás minden köre külön futás: a bukott 1. kör és a javítás utáni 2. kör is felkerül
-    (`cycle-01 · round-01`, `Outcome: superseded by round-02`); egy későbbi validálás a már feltöltött
-    köröket nem tölti fel újra; `rounds: last` → csak az utolsó kör."""
+    """E5/c — every round of the validation is a separate run: both the failed round 1 and round 2 after the fix are uploaded
+    (`cycle-01 · round-01`, `Outcome: superseded by round-02`); a later validation does not upload the already uploaded
+    rounds again; `rounds: last` → only the last round."""
     problems = []
     url = kit.start()
     root, _ = _project(ctx)
@@ -675,34 +675,34 @@ def _all_rounds(ctx, kit):
                       _junit([("tests.t", "test_a", "failure", "0.1")]))])
     rd2 = _round(root, 2, [("unit", "junit", ROUND.format(2) + "/unit.xml", _junit([("tests.t", "test_a", "passed", "0.1")]))])
     r = _validate(ctx, root, rd2)
-    expect(r, 0, "PASS", "2 Testmo run(s) uploaded (2 round(s)", problems=problems, label="két kör")
+    expect(r, 0, "PASS", "2 Testmo run(s) uploaded (2 round(s)", problems=problems, label="two rounds")
     runs = _runs(kit)
     names = [x.get("name") for x in runs]
     if names != ["cycle-01 · round-01", "cycle-01 · round-02"]:
-        problems.append(f"a futások: {names}")
+        problems.append(f"the runs: {names}")
     else:
         f1 = {f["name"]: f["value"] for f in runs[0].get("fields", [])}
         if f1.get("Outcome") != "superseded by round-02" or f1.get("Round") != "1":
-            problems.append(f"az 1. kör mezői: {f1}")
+            problems.append(f"round 1's fields: {f1}")
         st = [t["status"] for th in runs[0]["threads"] for a in th["appends"] for t in a]
         if st != ["failure"]:
-            problems.append(f"az 1. kör bukott tesztje: {st}")
+            problems.append(f"round 1's failed test: {st}")
     rd3 = _round(root, 3, [("unit", "junit", ROUND.format(3) + "/unit.xml", _junit([("tests.t", "test_a", "passed", "0.1")]))])
     _validate(ctx, root, rd3)
     names = [x.get("name") for x in _runs(kit)]
     if names[2:] != ["cycle-01 · round-03"]:
-        problems.append(f"egy későbbi validálás újra feltöltötte a korábbi köröket: {names}")
+        problems.append(f"a later validation uploaded the earlier rounds again: {names}")
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url, rounds="last"))
     rd5 = _round(root, 5, [("unit", "junit", ROUND.format(5) + "/unit.xml", _junit([("tests.t", "test_a", "passed", "0.1")]))])
     _round(root, 4, [("unit", "junit", ROUND.format(4) + "/unit.xml", _junit([("tests.t", "test_a", "failure", "0.1")]))])
     _validate(ctx, root, rd5)
     names = [x.get("name") for x in _runs(kit)]
     if names[3:] != ["cycle-01 · round-05"]:
-        problems.append(f"`rounds: last` mellett is feltöltötte a korábbi kört: {names}")
+        problems.append(f"with `rounds: last` it uploaded the earlier round too: {names}")
     return done(ctx, problems)
 
 def _inv_items(root, nums, cat="unit", prefix="U"):
-    """A teszt-leltár `nums` tétele a `cat` kategória mappájában (a régi tételek fájljai törölve)."""
+    """The test inventory's `nums` items in the `cat` category folder (the old items' files deleted)."""
     base = root / "docs-generated" / "test-inventory" / cat
     if base.is_dir():
         for f in base.glob("TI-*.md"):
@@ -718,77 +718,77 @@ def _inv_items(root, nums, cat="unit", prefix="U"):
 
 @_kit_case
 def _cases(ctx, kit):
-    """E6 — `cases` az `after_doc_sync`-en: a leltár tételei a `Test-inventory / <kategória>` mappába, a
-    lépésekkel; ismételt futás frissít, duplikátum nincs; a leltárból kikerült tétel esete `alespec-retired`;
-    a terv `TS-NN` forgatókönyveiből NEM lesz eset; 150 tétel → két köteg; `--stopped` → `SKIPPED` hívás
-    nélkül; `401` → `PASS` figyelmeztetéssel, `fail_on_upload_error` → `FAIL_FATAL`; ismeretlen sablon →
-    `FAIL_FATAL`; `folder_root` mellett a leltár-mappa a szülő alatt."""
+    """E6 — `cases` on `after_doc_sync`: the inventory's items into the `Test-inventory / <category>` folder, with
+    the steps; a repeated run updates, no duplicate; the case of an item that left the inventory is `alespec-retired`;
+    the plan's `TS-NN` scenarios do NOT become cases; 150 items → two batches; `--stopped` → `SKIPPED` without
+    a call; `401` → `PASS` with a warning, `fail_on_upload_error` → `FAIL_FATAL`; unknown template →
+    `FAIL_FATAL`; with `folder_root` the inventory folder under the parent."""
     problems = []
     url = kit.start()
-    kit.conf(token=TOKEN, page_size=2)       # a lapozás is fut
+    kit.conf(token=TOKEN, page_size=2)       # paging runs too
     root, _ = _project(ctx)
     inst = "05-testmo-cases"
     _plan(root, [1, 2, 3])
     _inv_items(root, [1, 2, 3])
     _instance(root, inst, "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "3 created", problems=problems, label="első szinkron")
+    expect(r, 0, "PASS", "3 created", problems=problems, label="first sync")
     st = kit.state()
     fs = {f["name"]: f for f in st.get("folders", [])}
     if sorted(fs) != ["Test-inventory", "unit"] or fs["unit"].get("parent_id") != fs["Test-inventory"]["id"] \
             or any(c.get("folder_id") != fs["unit"]["id"] for c in st.get("cases", [])):
-        problems.append(f"a mappák (Test-inventory / unit, ciklus-mappa és TS-eset nélkül): {st.get('folders')}")
+        problems.append(f"the folders (Test-inventory / unit, without a cycle folder and a TS case): {st.get('folders')}")
     cases = st.get("cases", [])
     if sorted(c["name"] for c in cases) != [f"TI-U-000{i} — Teszt {i}" for i in (1, 2, 3)]:
-        problems.append(f"az esetek nevei: {[c['name'] for c in cases]}")
+        problems.append(f"the cases' names: {[c['name'] for c in cases]}")
     c1 = next((c for c in cases if c["name"].startswith("TI-U-0001")), {})
     if len(c1.get("custom_steps", [])) != 2 or c1.get("template_id") != 2:
-        problems.append(f"a TI-U-0001 lépései vagy sablonja: {c1.get('custom_steps')}, {c1.get('template_id')}")
+        problems.append(f"the steps or template of TI-U-0001: {c1.get('custom_steps')}, {c1.get('template_id')}")
     kit.requests(clear=True)
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="ismételt szinkron")
+    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="repeated sync")
     if any(x["m"] == "PATCH" for x in kit.requests(clear=True)):
-        problems.append("a változatlan leltár ismételt szinkronja PATCH-et küldött (új esetverzió a Testmo-ban)")
-    # egy tétel címe változik → csak az az egy frissül
+        problems.append("the repeated sync of the unchanged inventory sent a PATCH (a new case version in Testmo)")
+    # one item's title changes → only that one is updated
     inv1 = next(root.glob("docs-generated/test-inventory/unit/TI-U-0001.md"))
     inv1.write_text(inv1.read_text(encoding="utf-8").replace("Teszt 1", "Teszt 1b"), encoding="utf-8")
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 1 updated, 2 unchanged", problems=problems, label="egy megváltozott tétel")
+    expect(r, 0, "PASS", "0 created, 1 updated, 2 unchanged", problems=problems, label="one changed item")
     if len(kit.state().get("cases", [])) != 3:
-        problems.append("az ismételt futás duplikált")
-    # a leltárból kikerült TI-U-0003 → alespec-retired
+        problems.append("the repeated run duplicated")
+    # TI-U-0003 left the inventory → alespec-retired
     _inv_items(root, [1, 2])
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", problems=problems, label="kikerült TI-U-0003")
+    expect(r, 0, "PASS", problems=problems, label="TI-U-0003 removed")
     st = kit.state()
     names = {v: k for k, v in st.get("tags", {}).items()}
     c3 = next((c for c in st["cases"] if c["name"].startswith("TI-U-0003")), {})
     if "alespec-retired" not in [names[t] for t in c3.get("tags", [])]:
-        problems.append(f"a TI-U-0003 nem kapott alespec-retired címkét: {[names[t] for t in c3.get('tags', [])]}")
+        problems.append(f"TI-U-0003 did not get the alespec-retired tag: {[names[t] for t in c3.get('tags', [])]}")
     if "No longer in the inventory (`alespec-retired`): TI-U-0003" not in _report(root, CYCLE, inst):
-        problems.append("a riport nem sorolja a kikerült TI-U-0003-at")
-    # --stopped → SKIPPED, Testmo-hívás nélkül
+        problems.append("the report does not list the removed TI-U-0003")
+    # --stopped → SKIPPED, without a Testmo call
     kit.requests(clear=True)
     _fresh(root, CYCLE, "after_doc_sync")
     r = _run(ctx, root, PLUGINS, "--point", "after_doc_sync", "--cycle-dir", CYCLE, "--stopped", env={TOKEN_NAME: TOKEN})
     expect(r, 0, "SKIPPED", problems=problems, label="--stopped")
     if kit.requests():
-        problems.append("a megállás-ágon Testmo-hívás történt")
-    # folder_root + 150 tétel → két köteg, a leltár-mappa a szülő alatt
+        problems.append("on the stop branch a Testmo call happened")
+    # folder_root + 150 items → two batches, the inventory folder under the parent
     kit.seed()
     kit.conf(token=TOKEN)
     _inv_items(root, list(range(1, 151)))
     _instance(root, inst, "testmo", run=[("after_doc_sync", 50)],
               settings=_settings(url, mode="cases", folder_root="e2e-T0"))
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "150 created", problems=problems, label="150 tétel")
+    expect(r, 0, "PASS", "150 created", problems=problems, label="150 items")
     st = kit.state()
     if st.get("posts") != [100, 50]:
-        problems.append(f"a kötegek: {st.get('posts')} (várt [100, 50])")
+        problems.append(f"the batches: {st.get('posts')} (expected [100, 50])")
     fs = {f["name"]: f for f in st.get("folders", [])}
     if "e2e-T0" not in fs or fs.get("Test-inventory", {}).get("parent_id") != fs["e2e-T0"]["id"]:
-        problems.append(f"a folder_root: {st.get('folders')}")
-    # 401 → PASS figyelmeztetéssel; fail_on_upload_error → FAIL_FATAL
+        problems.append(f"the folder_root: {st.get('folders')}")
+    # 401 → PASS with a warning; fail_on_upload_error → FAIL_FATAL
     _inv_items(root, [1])
     r = _doc_sync_point(ctx, root, env={TOKEN_NAME: "wrong-token"})
     expect(r, 0, "PASS", "HTTP 401", problems=problems, label="401")
@@ -796,43 +796,43 @@ def _cases(ctx, kit):
               settings=_settings(url, mode="cases", fail_on_upload_error=True))
     r = _doc_sync_point(ctx, root, env={TOKEN_NAME: "wrong-token"})
     if r.returncode == 0 or _answer(root, CYCLE, inst).get("status") != "FAIL_FATAL":
-        problems.append(f"401 fail_on_upload_error mellett: rc={r.returncode}")
-    # ismeretlen sablon → FAIL_FATAL
+        problems.append(f"401 with fail_on_upload_error: rc={r.returncode}")
+    # unknown template → FAIL_FATAL
     _instance(root, inst, "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases", template="Nope"))
     r = _doc_sync_point(ctx, root)
     res = _answer(root, CYCLE, inst)
     if r.returncode == 0 or res.get("status") != "FAIL_FATAL" or "template" not in res.get("instructions", ""):
-        problems.append(f"ismeretlen sablon: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
+        problems.append(f"unknown template: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
     return done(ctx, problems)
 
 
 @_kit_case
 def _check_mask(ctx, kit):
-    """E7 — a `check`: a beállítások és egy olvasó hívás; a token értéke sehol nincs a kimenetben, a
-    `result.json`-ban és a riportban — akkor sem, ha a szerver a hibaüzenetébe visszaküldi."""
+    """E7 — `check`: the settings and one reading call; the token's value is nowhere in the output,
+    in `result.json` or in the report — not even if the server sends it back in its error message."""
     problems = []
     url = kit.start()
     root, _ = _project(ctx)
     inst = "06-testmo-results"
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url))
     r = _run(ctx, root, PLUGINS, "--check", inst, env={TOKEN_NAME: ""})
-    expect(r, 2, TOKEN_NAME, problems=problems, label="--check token nélkül")
+    expect(r, 2, TOKEN_NAME, problems=problems, label="--check without token")
     r = _run(ctx, root, PLUGINS, "--check", inst, env={TOKEN_NAME: TOKEN})
     expect(r, 0, "PASS", "t0-project", problems=problems, label="--check")
     reqs = kit.requests(clear=True)
     if [x["m"] for x in reqs] != ["GET"]:
-        problems.append(f"a check nem csak olvasott: {[(x['m'], x['path']) for x in reqs]}")
+        problems.append(f"the check did not only read: {[(x['m'], x['path']) for x in reqs]}")
     _instance(root, "05-testmo-cases", "testmo", run=[("after_plan_test", 50)],
               settings=_settings(url, mode="cases", template="Nope"))
     r = _run(ctx, root, PLUGINS, "--check", "05-testmo-cases", env={TOKEN_NAME: TOKEN})
-    expect(r, 2, "Nope", problems=problems, label="--check ismeretlen sablon")
+    expect(r, 2, "Nope", problems=problems, label="--check unknown template")
     _instance(root, "07-testmo-cli", "testmo", run=[("after_validate", 50)],
               settings=_settings(url, uploader="cli", runtime="docker"))
     empty = ctx.workdir / "emptybin"
     empty.mkdir(exist_ok=True)
     r = _run(ctx, root, PLUGINS, "--check", "07-testmo-cli", env={TOKEN_NAME: TOKEN, "PATH": str(empty)})
-    expect(r, 2, "no runtime", problems=problems, label="--check cli futtató nélkül")
-    # a szerver a tokent visszaküldi a hibaüzenetben
+    expect(r, 2, "no runtime", problems=problems, label="--check cli without runtime")
+    # the server sends the token back in the error message
     kit.conf(token="other-token", leak=True)
     r = _run(ctx, root, PLUGINS, "--check", inst, env={TOKEN_NAME: TOKEN})
     expect(r, 2, "HTTP 401", problems=problems, label="--check 401")
@@ -840,14 +840,14 @@ def _check_mask(ctx, kit):
     rd = _round(root, 1, [("unit", "junit", ROUND.format(1) + "/unit.xml",
                            _junit([("t", "test_a", "passed", "0")]))])
     r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", "***", problems=problems, label="futás 401-gyel, maszkolva")
+    expect(r, 0, "PASS", "***", problems=problems, label="run with 401, masked")
     texts.append(r.stdout + r.stderr)
     out = root / rd / "plugins" / "after_validate" / inst
     texts += [p.read_text(encoding="utf-8", errors="replace") for p in out.rglob("*") if p.is_file()]
     if any(TOKEN in t for t in texts):
-        problems.append("a token értéke a kimenetben, a result.json-ban vagy a riportban")
+        problems.append("the token's value is in the output, in result.json or in the report")
     if not (out / "testmo-report.md").is_file() or "***" not in (out / "testmo-report.md").read_text(encoding="utf-8"):
-        problems.append("a riportban nincs a maszkolt hibaüzenet")
+        problems.append("the masked error message is not in the report")
     return done(ctx, problems)
 
 
@@ -905,11 +905,11 @@ def _manual_point(ctx, root):
 
 @_kit_case
 def _manual_cases(ctx, kit):
-    """E7 — `cases` az `after_manual_test_plan`-en: a kézi terv `TG-NN` csoportjai kézi esetként a
-    ciklus mappájának `manual` almappájában (a lépés, a `curl` és az elvárt; a leírásban a mód, a
-    környezet, a `.http` blokk; címkék `alespec-manual`, `tg-nn`, `from-ts-nn`, puszta `ts-nn` nélkül);
-    minden hívás új futás (`run-NN`), ismételt futás frissít; megszűnt `TG` → `alespec-retired`; a
-    `TS` esetek szinkronja a `TG` eseteket nem látja; kézi terv nélkül `SKIPPED`."""
+    """E7 — `cases` on `after_manual_test_plan`: the manual plan's `TG-NN` groups as manual cases in the
+    `manual` subfolder of the cycle's folder (the step, the `curl` and the expected; in the description the mode, the
+    environment, the `.http` block; tags `alespec-manual`, `tg-nn`, `from-ts-nn`, without a bare `ts-nn`);
+    every call is a new run (`run-NN`), a repeated run updates; a removed `TG` → `alespec-retired`; the
+    sync of the `TS` cases does not see the `TG` cases; without a manual plan `SKIPPED`."""
     problems = []
     url = kit.start()
     kit.conf(token=TOKEN)
@@ -919,43 +919,43 @@ def _manual_cases(ctx, kit):
     _instance(root, inst, "testmo", run=[("after_manual_test_plan", 50), ("after_doc_sync", 50)],
               settings=_settings(url, mode="cases"))
     r = _manual_point(ctx, root)
-    expect(r, 0, "SKIPPED", problems=problems, label="kézi terv nélkül")
+    expect(r, 0, "SKIPPED", problems=problems, label="without a manual plan")
     _manual(root, [1, 2])
     r = _manual_point(ctx, root)
-    expect(r, 0, "PASS", "2 created", "/ manual", problems=problems, label="a kézi esetek")
+    expect(r, 0, "PASS", "2 created", "/ manual", problems=problems, label="the manual cases")
     st = kit.state()
     fs = {f["name"]: f for f in st.get("folders", [])}
     if fs.get("manual", {}).get("parent_id") != fs.get("cycle-01-x", {}).get("id"):
-        problems.append(f"a manual almappa: {st.get('folders')}")
+        problems.append(f"the manual subfolder: {st.get('folders')}")
     names = {v: k for k, v in st.get("tags", {}).items()}
     g1 = next((c for c in st.get("cases", []) if c["name"].startswith("TG-01")), {})
     tags = sorted(names[t] for t in g1.get("tags", []))
     if tags != ["alespec", "alespec-manual", "cycle-01", "dod-01", "from-ts-01", "tg-01"]:
-        problems.append(f"a TG-01 címkéi: {tags}")
+        problems.append(f"TG-01's tags: {tags}")
     step = (g1.get("custom_steps") or [{}])[0]
     if "lekérés 1" not in step.get("text1", "") or "curl -s http://localhost:8080/health" not in step.get("text1", "") \
             or "UP" not in step.get("text3", ""):
-        problems.append(f"a TG-01 lépése: {step}")
+        problems.append(f"TG-01's step: {step}")
     desc = g1.get("custom_description", "")
     for want in ("Megvalósult", "a 1. kézi viselkedés", "./mvnw spring-boot:run", "GET http://localhost:8080/health",
                  "DoD-01, TS-01"):
         if want not in desc:
-            problems.append(f"a TG-01 leírásából hiányzik: {want!r}")
+            problems.append(f"missing from TG-01's description: {want!r}")
     if "`" in desc or any("`" in st.get("text1", "") + st.get("text3", "") for st in g1.get("custom_steps") or []):
-        problems.append("nyers backtick maradt a TG-01 leírásában vagy lépéseiben (a kód <code>-ként kell)")
+        problems.append("a raw backtick remained in TG-01's description or steps (code must be <code>)")
     if "<code>./mvnw spring-boot:run</code>" not in desc:
-        problems.append(f"a környezet indító parancsa nem kódként áll: {desc!r}")
+        problems.append(f"the environment's start command does not stand as code: {desc!r}")
     if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-01").is_dir():
-        problems.append("nincs run-01 mappa")
-    # újra: új futás, frissítés; TG-02 megszűnik → retired
+        problems.append("no run-01 folder")
+    # again: a new run, an update; TG-02 goes away → retired
     _manual(root, [1])
     r = _manual_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 0 updated, 1 unchanged, 1 retired", problems=problems, label="újrafuttatás")
+    expect(r, 0, "PASS", "0 created, 0 updated, 1 unchanged, 1 retired", problems=problems, label="rerun")
     if not (root / CYCLE / "plugins" / "after_manual_test_plan" / "run-02").is_dir():
-        problems.append("az újrafuttatás nem kapott run-02 mappát")
-    # a TS-NN forgatókönyvekből nem lesz eset: csak a két TG-eset van
+        problems.append("the rerun did not get a run-02 folder")
+    # the TS-NN scenarios do not become cases: only the two TG cases exist
     if len(kit.state().get("cases", [])) != 2:
-        problems.append(f"az esetek száma: {len(kit.state().get('cases', []))} (várt 2)")
+        problems.append(f"the number of cases: {len(kit.state().get('cases', []))} (expected 2)")
     return done(ctx, problems)
 
 
@@ -1008,14 +1008,14 @@ def _doc_sync_point(ctx, root, env=None):
 
 @_kit_case
 def _inventory(ctx, kit):
-    """E8 — a teszt-leltár (`TI-<PREFIX>-NNNN`) a `Test-inventory` mappában, kategóriánként egy almappával
-    (`unit`, a kézi `manual` is). Leltár előtt a `results` feltölt, de nem köt (a riport kimondja, a futások
-    azonosítója a `testmo-runs.json`-ban); az `after_doc_sync` létrehozza az eseteket (egy eset `TI`-nként, a
-    `ti-…` címke szerint, a lépésekkel és a futtató paranccsal; a `Kivezetve` tétel `alespec-retired`, a
-    neve jelölés nélkül), az utolsó validálási kör eredményét utólag a `TI-U-0001`-hez köti (a futtató parancs
-    szelektora és a fájl szerint), és a `TI-M-0001` forrás-csoportjának (`TG-01`) kézi esete `alespec-promoted`
-    és `ti-m-0001` címkét kap (a `TG-02` nem); újra futva frissít, nem duplikál; a következő validálás már
-    feltöltéskor köt."""
+    """E8 — the test inventory (`TI-<PREFIX>-NNNN`) in the `Test-inventory` folder, with one subfolder per category
+    (`unit`, the manual `manual` too). Before the inventory `results` uploads but does not link (the report says so, the runs'
+    ids in `testmo-runs.json`); `after_doc_sync` creates the cases (one case per `TI`, by the
+    `ti-…` tag, with the steps and the runner command; the `Kivezetve` item is `alespec-retired`, its
+    name without the marker), links the last validation round's result to `TI-U-0001` afterwards (by the runner command's
+    selector and the file), and the manual case of `TI-M-0001`'s source group (`TG-01`) gets the `alespec-promoted`
+    and `ti-m-0001` tags (`TG-02` does not); run again it updates, does not duplicate; the next validation
+    already links at upload."""
     problems = []
     url = kit.start()
     kit.conf(token=TOKEN)
@@ -1031,13 +1031,13 @@ def _inventory(ctx, kit):
                     ("test.unit.test_other", "test_up", "passed", "0")])
     rd = _round(root, 1, [("unit", "junit", ROUND.format(1) + "/unit.xml", junit)])
     r = _validate(ctx, root, rd)
-    expect(r, 0, "PASS", problems=problems, label="results leltár előtt")
+    expect(r, 0, "PASS", problems=problems, label="results before the inventory")
     if "No test inventory yet" not in _report(root, rd, "06-testmo-results"):
-        problems.append("leltár előtt a riport nem mondja ki, hogy a bekötés a doc-syncre vár")
+        problems.append("before the inventory the report does not say that the linking waits for the doc-sync")
     if not (root / rd / "plugins" / "after_validate" / "06-testmo-results" / "testmo-runs.json").is_file():
-        problems.append("nincs testmo-runs.json")
+        problems.append("no testmo-runs.json")
     _manual(root, [1, 2])
-    expect(_manual_point(ctx, root), 0, "PASS", "2 created", problems=problems, label="a kézi esetek")
+    expect(_manual_point(ctx, root), 0, "PASS", "2 created", problems=problems, label="the manual cases")
     _inventory_file(root)
     r = _doc_sync_point(ctx, root)
     expect(r, 0, "PASS", "3 created", "1 linked to the last validation round", "1 manual group(s) promoted",
@@ -1048,7 +1048,7 @@ def _inventory(ctx, kit):
     unit = next((f for (n, p), f in fs.items() if n == "unit" and p == inv.get("id")), {})
     manual_inv = next((f for (n, p), f in fs.items() if n == "manual" and p == inv.get("id")), {})
     if not inv or inv.get("parent_id") or not unit or not manual_inv:
-        problems.append(f"a Test-inventory / unit, manual mappák: {st.get('folders')}")
+        problems.append(f"the Test-inventory / unit, manual folders: {st.get('folders')}")
     names = {v: k for k, v in st.get("tags", {}).items()}
     cases = st.get("cases", [])
     t1 = next((c for c in cases if c["name"].startswith("TI-U-0001")), {})
@@ -1056,48 +1056,48 @@ def _inventory(ctx, kit):
     m1 = next((c for c in cases if c["name"].startswith("TI-M-0001")), {})
     tags1 = sorted(names[t] for t in t1.get("tags", []))
     if tags1 != ["alespec", "alespec-inventory", "cycle-01", "ti-u-0001", "unit"]:
-        problems.append(f"a TI-U-0001 címkéi: {tags1}")
+        problems.append(f"TI-U-0001's tags: {tags1}")
     if t1.get("folder_id") != unit.get("id") or m1.get("folder_id") != manual_inv.get("id"):
-        problems.append("a TI esetek nem a kategóriájuk mappájában")
+        problems.append("the TI cases are not in their category's folder")
     if "alespec-retired" not in [names[t] for t in t2.get("tags", [])]:
-        problems.append(f"a kivezetett TI-U-0002 nem alespec-retired: {[names[t] for t in t2.get('tags', [])]}")
+        problems.append(f"the retired TI-U-0002 is not alespec-retired: {[names[t] for t in t2.get('tags', [])]}")
     if t2.get("name") != "TI-U-0002 — Régi teszt":
-        problems.append(f"a kivezetett eset neve: {t2.get('name')!r}")
+        problems.append(f"the retired case's name: {t2.get('name')!r}")
     steps = t1.get("custom_steps") or []
     if len(steps) != 2 or "UP" not in steps[-1].get("text3", ""):
-        problems.append(f"a TI-U-0001 lépései: {steps}")
+        problems.append(f"TI-U-0001's steps: {steps}")
     if "<code>python3 -m pytest test/unit/test_health.py::test_up -q</code>" not in t1.get("custom_description", ""):
-        problems.append(f"a TI-U-0001 leírása: {t1.get('custom_description')!r}")
+        problems.append(f"TI-U-0001's description: {t1.get('custom_description')!r}")
     if len(t1.get("links") or []) != 1:
-        problems.append(f"a TI-U-0001 utólagos összekötése (csak a saját fájl tesztje): {t1.get('links')}")
+        problems.append(f"TI-U-0001's later linking (only its own file's test): {t1.get('links')}")
     g1 = next((c for c in cases if c["name"].startswith("TG-01")), {})
     g2 = next((c for c in cases if c["name"].startswith("TG-02")), {})
     if not {"alespec-promoted", "ti-m-0001"} <= {names[t] for t in g1.get("tags", [])} \
             or "alespec-promoted" in {names[t] for t in g2.get("tags", [])}:
-        problems.append(f"az átemelés jelölése: TG-01 {[names[t] for t in g1.get('tags', [])]}, "
+        problems.append(f"the promotion's marking: TG-01 {[names[t] for t in g1.get('tags', [])]}, "
                         f"TG-02 {[names[t] for t in g2.get('tags', [])]}")
-    # újra: frissít, nem duplikál, a kötés megmarad
+    # again: it updates, does not duplicate, the link stays
     r = _doc_sync_point(ctx, root)
-    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="ismételt after_doc_sync")
+    expect(r, 0, "PASS", "0 created, 0 updated, 3 unchanged", problems=problems, label="repeated after_doc_sync")
     st = kit.state()
     if len([c for c in st.get("cases", []) if c["name"].startswith("TI-")]) != 3:
-        problems.append("az ismételt after_doc_sync duplikált TI-esetet hozott létre")
-    # a következő validálás már feltöltéskor köt
+        problems.append("the repeated after_doc_sync created a duplicate TI case")
+    # the next validation already links at upload
     rd2 = _round(root, 2, [("unit", "junit", ROUND.format(2) + "/unit.xml", junit)])
     r = _validate(ctx, root, rd2)
-    expect(r, 0, "PASS", problems=problems, label="results leltárral")
+    expect(r, 0, "PASS", problems=problems, label="results with the inventory")
     if "- TI-U-0001 (case" not in _report(root, rd2, "06-testmo-results"):
-        problems.append("leltárral a feltöltés nem köt a TI-U-0001-hez")
+        problems.append("with the inventory the upload does not link to TI-U-0001")
     return done(ctx, problems)
 
 
 @_kit_case
 def _inventory_link_kinds(ctx, kit):
-    """E8/b — a leltár-kötés két nehezebb esete: a Maven IT-tétel (`-Dit.test=HealthIT#ok -Dtest=NONE`) a
-    saját tesztjéhez kötődik (a `NONE` nem tesztnév), egy beágyazott (`@Nested`) osztály tesztje
-    (`HealthIT$NoServer#quiet`, JUnit `classname` `com.x.HealthIT$NoServer`) a külső osztály fájljához; két E2E-tétel ugyanabból a szkriptből, szelektor nélkül,
-    mindegyik csak a szövegében megnevezett teszthez (`TS-01`, illetve `TS-02`); egyetlen tétel a szkriptre a fájl
-    minden tesztjéhez (a szövege nem sorolja fel mindet)."""
+    """E8/b — the two harder cases of inventory linking: the Maven IT item (`-Dit.test=HealthIT#ok -Dtest=NONE`) links to
+    its own test (`NONE` is not a test name), a test of a nested (`@Nested`) class
+    (`HealthIT$NoServer#quiet`, JUnit `classname` `com.x.HealthIT$NoServer`) to the outer class's file; two E2E items from the same script, without a selector,
+    each only to the test named in its text (`TS-01` and `TS-02` respectively); a single item on the script to every
+    test of the file (its text does not list them all)."""
     problems = []
     url = kit.start()
     kit.conf(token=TOKEN)
@@ -1121,7 +1121,7 @@ def _inventory_link_kinds(ctx, kit):
         (base / f"{ti}.md").write_text(item.format(ti=ti, title=title, goal=goal, cmd=cmd, exp=exp), encoding="utf-8")
     _instance(root, "05-testmo-cases", "testmo", run=[("after_doc_sync", 50)], settings=_settings(url, mode="cases"))
     _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)], settings=_settings(url))
-    expect(_doc_sync_point(ctx, root), 0, "PASS", "4 created", problems=problems, label="a leltár")
+    expect(_doc_sync_point(ctx, root), 0, "PASS", "4 created", problems=problems, label="the inventory")
     junit = _junit([("com.x.HealthIT", "ok", "passed", "0"), ("run", "TS-01", "passed", "0"),
                     ("run", "TS-02", "passed", "0"), ("com.x.HealthIT$NoServer", "quiet", "passed", "0")])
     rd = _round(root, 1, [("integration", "junit", ROUND.format(1) + "/it.xml", junit)])
@@ -1131,24 +1131,24 @@ def _inventory_link_kinds(ctx, kit):
     by_key = {v: k for k, v in keys.items()} if isinstance(keys, dict) else {}
     counts = {ti: len(cases.get(ti, {}).get("links") or []) for ti in ("TI-I-0001", "TI-I-0002", "TI-I-0003", "TI-I-0004")}
     if counts != {"TI-I-0001": 1, "TI-I-0002": 1, "TI-I-0003": 1, "TI-I-0004": 1}:
-        problems.append(f"a kötések száma tételenként: {counts} — {_report(root, rd, '06-testmo-results')[-600:]}")
+        problems.append(f"the number of links per item: {counts} — {_report(root, rd, '06-testmo-results')[-600:]}")
     l2, l3 = (cases.get("TI-I-0002", {}).get("links") or [None])[0], (cases.get("TI-I-0003", {}).get("links") or [None])[0]
     if l2 is not None and l2 == l3:
-        problems.append("a két E2E-tétel ugyanahhoz a teszthez kötődött")
-    # egyetlen tétel a szkriptre (a szövege csak az első és az utolsó tesztet nevezi): a fájl minden tesztje az övé
+        problems.append("the two E2E items linked to the same test")
+    # a single item on the script (its text names only the first and the last test): every test of the file is its own
     (base / "TI-I-0003.md").unlink()
     (base / "TI-I-0002.md").write_text(item.format(ti="TI-I-0002", title="E2E", goal="a szkript", cmd="bash test/e2e/run.sh",
                                                    exp="a `TS-01` … `TS-02` esetek zöldek"), encoding="utf-8")
     kit.seed()
     kit.conf(token=TOKEN)
-    expect(_doc_sync_point(ctx, root), 0, "PASS", problems=problems, label="egy E2E-tétel")
+    expect(_doc_sync_point(ctx, root), 0, "PASS", problems=problems, label="one E2E item")
     rd2 = _round(root, 2, [("integration", "junit", ROUND.format(2) + "/it.xml",
                             _junit([("run", "TS-01", "passed", "0"), ("run", "TS-02", "passed", "0"),
                                     ("run", "TS-03", "passed", "0")]))])
-    expect(_validate(ctx, root, rd2), 0, "PASS", problems=problems, label="results, egy E2E-tétel")
+    expect(_validate(ctx, root, rd2), 0, "PASS", problems=problems, label="results, one E2E item")
     one = next((c for c in kit.state().get("cases", []) if c["name"].startswith("TI-I-0002")), {})
     if len(one.get("links") or []) != 3:
-        problems.append(f"az egyetlen E2E-tétel kötései (várt 3): {one.get('links')}")
+        problems.append(f"the single E2E item's links (expected 3): {one.get('links')}")
     return done(ctx, problems)
 
 

@@ -1,16 +1,16 @@
-"""A kör teszttervének beolvasása: a lista `### 6.1 Tesztelés` alszakaszának
-```` ```framework-test ```` blokkja.
+"""Reading the round's test plan: the ```` ```framework-test ```` block of the list's
+`### 6.1 Tesztelés` (Testing) subsection.
 
-A blokk egy kötött, kis YAML-részhalmaz (külső függőség nélkül olvassuk):
+The block is a fixed, small YAML subset (read without an external dependency):
 
     type: targeted | e2e  # targeted = the cases the round's diff can affect (token-free); e2e = the same + the end-to-end run
-    skip_exemptions:    # névre szóló felmentés indokkal
+    skip_exemptions:    # an exemption by name, with a reason
       - name: T1p/*
         reason: …
 
-A régi kulcsokat (`paths`, `extra`, `refresh_states`) a beolvasó figyelmeztetéssel tűri és
-figyelmen kívül hagyja — a hatókör már nem fájlfüggő. Hiányzó vagy hibás blokk → `PlanError`
-(a futás `fail`).
+The reader tolerates the old keys (`paths`, `extra`, `refresh_states`) with a warning and
+ignores them — the scope no longer depends on files. A missing or invalid block → `PlanError`
+(the run is `fail`).
 """
 
 import re
@@ -25,7 +25,7 @@ from .config import ROOT
 TYPES = ("targeted", "e2e")
 OLD_TYPES = {"auto": "targeted"}
 KEYS = ("type", "skip_exemptions")
-# A végigfutás előtti terv kulcsai: tűrve, figyelmen kívül hagyva.
+# The plan keys from before the end-to-end run: tolerated, ignored.
 OLD_KEYS = ("paths", "extra", "refresh_states")
 
 _BLOCK = re.compile(r"^```framework-test[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
@@ -51,7 +51,7 @@ def _scalar(raw):
 
 
 def parse_block(text):
-    """A blokk szövegéből szótár; a séma megsértése `PlanError`."""
+    """A dict from the block's text; a schema violation is a `PlanError`."""
     data, current, item = {}, None, None
     for lineno, line in enumerate(text.splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
@@ -60,13 +60,13 @@ def parse_block(text):
         body = line.strip()
         if indent == 0:
             if ":" not in body:
-                raise PlanError(f"{lineno}. sor: kulcs kell (`kulcs: érték`): {body!r}")
+                raise PlanError(f"line {lineno}: a key is needed (`key: value`): {body!r}")
             key, _, value = body.partition(":")
             key = key.strip()
             if key not in KEYS + OLD_KEYS:
-                raise PlanError(f"{lineno}. sor: ismeretlen kulcs: {key!r} (lehetséges: {', '.join(KEYS)})")
+                raise PlanError(f"line {lineno}: unknown key: {key!r} (possible: {', '.join(KEYS)})")
             if key in data:
-                raise PlanError(f"{lineno}. sor: ismétlődő kulcs: {key!r}")
+                raise PlanError(f"line {lineno}: duplicate key: {key!r}")
             value = value.strip()
             if value == "[]":
                 data[key] = []
@@ -77,12 +77,12 @@ def parse_block(text):
             current, item = key, None
             continue
         if current is None or not isinstance(data.get(current), list):
-            raise PlanError(f"{lineno}. sor: behúzott sor lista-kulcs nélkül: {body!r}")
+            raise PlanError(f"line {lineno}: indented line without a list key: {body!r}")
         if body.startswith("- "):
             entry = body[2:].strip()
             if current == "skip_exemptions":
                 if ":" not in entry:
-                    raise PlanError(f"{lineno}. sor: a felmentés alakja `- name: …` + `reason: …`")
+                    raise PlanError(f"line {lineno}: the form of an exemption is `- name: …` + `reason: …`")
                 k, _, v = entry.partition(":")
                 item = {k.strip(): _scalar(v)}
                 data[current].append(item)
@@ -93,27 +93,27 @@ def parse_block(text):
             k, _, v = body.partition(":")
             item[k.strip()] = _scalar(v)
         else:
-            raise PlanError(f"{lineno}. sor: értelmezhetetlen sor: {body!r}")
+            raise PlanError(f"line {lineno}: unparsable line: {body!r}")
     return data
 
 
 def validate(data, path):
     if "type" not in data:
-        raise PlanError("hiányzik a `type` kulcs")
+        raise PlanError("the `type` key is missing")
     warnings = []
     if data["type"] in OLD_TYPES:
         warnings.append(f"`type: {data['type']}` is the old name of the closing run — read as "
                         f"`type: {OLD_TYPES[data['type']]}` (the full matrix is a manual run: --type auto)")
         data["type"] = OLD_TYPES[data["type"]]
     if data["type"] not in TYPES:
-        raise PlanError(f"ismeretlen `type`: {data['type']!r} (lehetséges: {', '.join(TYPES)})")
+        raise PlanError(f"unknown `type`: {data['type']!r} (possible: {', '.join(TYPES)})")
     exemptions = data.get("skip_exemptions", [])
     if not isinstance(exemptions, list):
-        raise PlanError("a `skip_exemptions` lista kell legyen")
+        raise PlanError("`skip_exemptions` must be a list")
     for ex in exemptions:
         if not ex.get("name") or not ex.get("reason"):
-            raise PlanError(f"a felmentéshez `name` és `reason` kell: {ex!r}")
-    warnings += [f"a(z) `{k}` kulcs elavult, figyelmen kívül hagyva (a hatókör a `type`-ból jön)"
+            raise PlanError(f"an exemption needs `name` and `reason`: {ex!r}")
+    warnings += [f"the `{k}` key is obsolete, ignored (the scope comes from `type`)"
                 for k in OLD_KEYS if k in data]
     return Plan(path=path, type=data["type"], skip_exemptions=exemptions, warnings=warnings)
 
@@ -123,12 +123,12 @@ def load(path):
     if not p.is_absolute():
         p = ROOT / p
     if not p.is_file():
-        raise PlanError(f"a terv nem létezik: {path}")
+        raise PlanError(f"the plan does not exist: {path}")
     blocks = _BLOCK.findall(p.read_text(encoding="utf-8"))
     if not blocks:
-        raise PlanError(f"a listában nincs ```framework-test blokk: {path}")
+        raise PlanError(f"the list has no ```framework-test block: {path}")
     if len(blocks) > 1:
-        raise PlanError(f"a listában több ```framework-test blokk van ({len(blocks)}): {path}")
+        raise PlanError(f"the list has more than one ```framework-test block ({len(blocks)}): {path}")
     rel = p.resolve().relative_to(ROOT).as_posix() if p.resolve().is_relative_to(ROOT) else str(p)
     return validate(parse_block(blocks[0]), rel)
 
@@ -140,8 +140,8 @@ def current_branch():
 
 
 def discover(branch=None):
-    """A terv útja a branch nevéből: `improve-listNN[.M]` → a lista, `bugfix/<slug>` →
-    a `bugfix-*-<slug>.md`. `None`, ha a branch nem kör-ág."""
+    """The plan's path from the branch name: `improve-listNN[.M]` → the list, `bugfix/<slug>` →
+    the `bugfix-*-<slug>.md`. `None` if the branch is not a round branch."""
     branch = branch if branch is not None else current_branch()
     cycles = ROOT / "improvements" / "improvement-cycles"
     m = re.fullmatch(r"(?:feature/)?(improve-list\d+(?:\.\d+)?)", branch)
@@ -153,7 +153,7 @@ def discover(branch=None):
         hits = [h for h in hits if not h.name.endswith(("-tasks.md", "-validation.md"))]
         if hits:
             return hits[-1].relative_to(ROOT).as_posix()
-        return (cycles / f"bugfix-<dátum>-{m.group(1)}.md").relative_to(ROOT).as_posix()
+        return (cycles / f"bugfix-<date>-{m.group(1)}.md").relative_to(ROOT).as_posix()
     return None
 
 

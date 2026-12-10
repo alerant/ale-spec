@@ -1,1 +1,1 @@
-"""A keret saját tesztkészletének (`tests/run-framework-test.py`) moduljai."""
+"""The modules of the framework's own test suite (`tests/run-framework-test.py`)."""

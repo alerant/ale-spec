@@ -64,7 +64,7 @@ In the `-tasks.md` D section the `chore: improvement-status` line ticked (in the
 python3 improvements/scripts/improvement-gate.py issues <list>    # the URLs of the header's Source: / Forrás: line
 ```
 
-Empty output → nothing to do. `ZÁR` (`exit 1`) → an item of the `Source:` line is not an issue
+Empty output → nothing to do. `BLOCKED` (`exit 1`) → an item of the `Source:` line is not an issue
 URL: stop and say which. Otherwise check the token (`asdev-common.md` 5.), and **after one
 confirmation**, per issue: close it with the reason `completed`, a comment with the merge
 commit's short SHA (in the round's language), and remove the `in-progress` label (if it is not

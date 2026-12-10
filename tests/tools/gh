@@ -1,40 +1,40 @@
 #!/usr/bin/env python3
-"""A `gh` CLI csonkja a végigfutás PR-ágához — hálózat és token nélkül.
+"""A stub of the `gh` CLI for the end-to-end run's PR branch — without network and token.
 
-Egy helyi, csupasz `origin` tárolóval dolgozik (a projekt `git remote get-url origin`
-értéke), az állapota (PR-ek, kommentek, commit-státuszok) a tároló mellett egy JSON
-fájlban él (`<origin>.gh-stub.json`). A keret ennyit hív:
+It works with a local, bare `origin` repository (the project's `git remote get-url origin`
+value); its state (PRs, comments, commit statuses) lives in a JSON file next to the
+repository (`<origin>.gh-stub.json`). The framework calls this much:
 
     gh auth status | gh auth token | gh --version | gh repo view [--json …]
     gh pr create --base B --head H --title T [--body … | --body-file F]
     gh pr list --head H [--base B] [--state …] --json … [--jq …]
-    gh pr view [<szám>|<ág>] --json … [--jq …]
-    gh pr merge [<szám>|<ág>] --squash|--merge|--rebase [--delete-branch=…] [--match-head-commit SHA]
-    gh pr comment <szám> --body … | --body-file F
-    gh pr close <szám> [--comment …]
-    gh pr review <szám> --approve | --request-changes | --comment [--body …]
+    gh pr view [<number>|<branch>] --json … [--jq …]
+    gh pr merge [<number>|<branch>] --squash|--merge|--rebase [--delete-branch=…] [--match-head-commit SHA]
+    gh pr comment <number> --body … | --body-file F
+    gh pr close <number> [--comment …]
+    gh pr review <number> --approve | --request-changes | --comment [--body …]
     gh api repos/{owner}/{repo}/statuses/<sha> -f state=… [-f context=…] …
     gh api repos/{owner}/{repo}/commits/<sha>/statuses [--jq …]
-    gh api repos/{owner}/{repo}/pulls/<n>/comments [-f body=… -f path=… -F line=…]   (POST a mezőkkel)
+    gh api repos/{owner}/{repo}/pulls/<n>/comments [-f body=… -f path=… -F line=…]   (POST with the fields)
     gh api repos/{owner}/{repo}/pulls/<n>/reviews
     gh api repos/{owner}/{repo}/issues/<n>/comments
     gh label list -R R [--limit N] [--json name] [-q .[].name]
     gh label create NAME --color C --description D -R R
     gh issue create -R R --title T --body-file F [--label L …]
 
-A `GH_STUB_MERGE_STATE` (`CLEAN` · `DIRTY` · `BEHIND` …) a nyitott PR `mergeStateStatus`-át
-írja felül — a beolvasztás megállási ágaihoz.
+`GH_STUB_MERGE_STATE` (`CLEAN` · `DIRTY` · `BEHIND` …) overrides the open PR's
+`mergeStateStatus` — for the stopping branches of the merge.
 
-**A felhasználó:** a hívás a `GH_STUB_USER` nevében fut (alapból `alespec-test`, ő a saját PR-jeinek
-szerzője) — egy másik felhasználó review-ja, kommentje és beolvasztása így állítható elő. A
-`pr view --json` a `author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `mergeCommit`,
-`headRefOid` mezőket is adja (a nyitott PR feje a távoli ágról élőben, a beolvasztotté rögzítve).
+**The user:** the call runs on behalf of `GH_STUB_USER` (`alespec-test` by default, the author of
+their own PRs) — so another user's review, comment and merge can be produced. `pr view --json`
+also returns the `author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `mergeCommit`,
+`headRefOid` fields (the open PR's head live from the remote branch, the merged one's recorded).
 
-A `label create` a `GH_STUB_DENY_LABEL_CREATE=1` mellett `HTTP 403`-mal bukik (a token
-jogának hiánya); a címkék és az issue-k a `labels` és az `issues` kulcs alatt.
+`label create` fails with `HTTP 403` when `GH_STUB_DENY_LABEL_CREATE=1` (the token lacks the
+permission); the labels and the issues are under the `labels` and the `issues` key.
 
-Minden hívás a `<origin>.gh-stub.log`-ba kerül; ismeretlen alparancs és ismeretlen `api` út →
-`exit 1` (`HTTP 404`) — egy kitalált út ne adjon csendben üres választ.
+Every call goes to `<origin>.gh-stub.log`; an unknown subcommand and an unknown `api` path →
+`exit 1` (`HTTP 404`) — a made-up path must not silently give an empty answer.
 """
 
 import json
@@ -111,7 +111,7 @@ def flags(args, name):
 
 
 def positional(args):
-    """Az első kapcsoló nélküli argumentum (a kapcsolók értékeit kihagyva)."""
+    """The first argument that is not a switch (skipping the switches' values)."""
     skip = False
     for a in args:
         if skip:
@@ -138,9 +138,9 @@ def emit(obj, args):
 
 
 def apply_jq(obj, expr):
-    """A keret jq-kifejezéseinek részhalmaza: `.a.b`, `.[0].a`, `.[] | .a`, `length`,
-    `X // Y` (alapérték, `empty`), `[.[] | select(.k=="v")]`, `sort_by(if .state=="OPEN"
-    then 0 else 1 end)` és `"\\(.a) \\(.b)"` (szöveg-illesztés)."""
+    """The subset of the framework's jq expressions: `.a.b`, `.[0].a`, `.[] | .a`, `length`,
+    `X // Y` (default value, `empty`), `[.[] | select(.k=="v")]`, `sort_by(if .state=="OPEN"
+    then 0 else 1 end)` and `"\\(.a) \\(.b)"` (string interpolation)."""
     expr = expr.strip()
     alt = _split_top(expr, "//")
     if len(alt) > 1:
@@ -191,7 +191,7 @@ def _text(v):
 
 
 def _split_top(expr, sep):
-    """A kifejezés felosztása a zárójeleken és idézőjeleken kívüli elválasztónál."""
+    """Splits the expression at the separator outside brackets and quotes."""
     out, depth, quote, cur, i = [], 0, False, "", 0
     while i < len(expr):
         c = expr[i]

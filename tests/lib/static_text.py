@@ -1,17 +1,16 @@
-"""A telepített scriptek üzeneteinek nyelve — statikus ellenőrzés (T0).
+"""The language of the installed scripts' messages — a static check (T0).
 
-A scriptek minden felhasználónak szóló kiírása a nyelvi tábla `ui` részéből jön
-(`lang_keys.ui`, a `.sh` belépőkben `ui_text <kulcs> '<magyar tartalék>'`), így egy
-angol projektben angolul szólnak. A kapu két dolgot mér:
+Every user-facing output of the scripts comes from the `ui` part of the language table
+(`lang_keys.ui`, in the `.sh` entry points `ui_text <key> '<Hungarian fallback>'`), so in an
+English project they speak English. The gate measures two things:
 
-1. **kiíró hívásban nincs a táblán kívüli ékezetes szöveg** — Pythonban a `print`,
-   `SystemExit`, `sys.exit`, `parser.error`, az argparse súgói, a kapuk saját kiíró
-   segédjei (`add`, `bad`, `info` …) és a curses-kiírás argumentumai; shellben az
-   `echo`/`printf`/`warn`/`log`/`step`/`ce_fail` sorai. A megjegyzés és a kód
-   nem számít; a `ui_text` tartalék-szövege nem hiba, ha szó szerint egyezik a tábla `hu`
-   értékével;
-2. **minden hivatkozott `ui` kulcs megvan mindkét nyelvi szeletben** — egy hiányzó kulcs
-   futáskor `[ui:<kulcs>]` jelölőt írna.
+1. **no accented text outside the table in an output call** — in Python the arguments of
+   `print`, `SystemExit`, `sys.exit`, `parser.error`, the argparse help texts, the gates' own
+   output helpers (`add`, `bad`, `info` …) and curses output; in shell the `echo`/`printf`/
+   `warn`/`log`/`step`/`ce_fail` lines. Comments and code do not count; the fallback text of
+   `ui_text` is not an error if it matches the table's `hu` value word for word;
+2. **every referenced `ui` key exists in both language slices** — a missing key would print an
+   `[ui:<key>]` marker at run time.
 """
 
 import ast
@@ -22,29 +21,29 @@ from pathlib import Path
 from .config import ROOT
 
 ACCENT = re.compile(r"[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]")
-# Ékezet nélküli, gyakori magyar szavak — az ékezetes szűrő mellé (egy `"igen"`/`"nem"`
-# vagy egy `BUKOTT` ékezet nélkül is magyar kiírás)
+# Common Hungarian words without accents — next to the accent filter (an `"igen"`/`"nem"`
+# or a `BUKOTT` is Hungarian output even without an accent)
 HU_WORDS = re.compile(r"\b(igen|nem|nincs|hiba|HIBA|BUKOTT|mappa|ciklus|futtasd|megadva|ismeri)\b")
 
 
 def hungarian(text):
     return bool(ACCENT.search(text) or HU_WORDS.search(text))
 
-# A karbantartói eszközök nem települnek (`install-helper.py` `copy_helper_scripts`).
+# The maintainer tools are not installed (`install-helper.py` `copy_helper_scripts`).
 NOT_INSTALLED = {"install-helper.py", "lang-parity-check.py", "docs-tree-check.py",
                  "product-text-check.py", "init-project.sh"}
 
-# Indokolt kivételek: (fájl, a sor egy jellemző részlete, indok).
+# Justified exceptions: (file, a characteristic part of the line, reason).
 EXEMPT = [
     ("lang_keys.py", None,
-     "a nyelvi tábla betöltője: a saját hibái akkor jönnek, amikor a tábla nem használható — "
-     "ilyenkor a betöltött szelet nyelvén, ennek híján mindkét nyelven ír"),
+     "the language table's loader: its own errors come when the table is unusable — "
+     "then it writes in the language of the loaded slice, failing that in both languages"),
     ("secrets-check.py", "privát kulcs követett fájlban",
-     "a `lang_keys` importjának hibaágán (a tábla nem érhető el) kétnyelvű tartalék"),
+     "on the error branch of the `lang_keys` import (the table is unavailable) a bilingual fallback"),
     ("ci-run-review-merge.sh", "no_err_prefix() {",
-     "egy script hibaüzenetének előtagját vágja le — mindkét nyelv szavát ismeri (nem kiírás)"),
+     "cuts the prefix off a script's error message — knows the word of both languages (not output)"),
     ("ci-run-review-merge.sh", "grep -E 'HIBA|ERROR'",
-     "a `run-tests.py` hibasorát szűri — mindkét nyelv szavát ismeri (nem kiírás)"),
+     "filters the error line of `run-tests.py` — knows the word of both languages (not output)"),
 ]
 
 OUTPUT_NAMES = {"print", "die", "fail", "report", "warn", "_warn", "err", "_err", "log",
@@ -56,9 +55,9 @@ ARGPARSE = {"add_argument", "add_parser", "ArgumentParser", "add_argument_group"
             "add_mutually_exclusive_group", "add_subparsers"}
 ARGPARSE_KW = {"help", "description", "epilog", "metavar", "title", "usage"}
 SH_OUTPUT = re.compile(r"\b(echo|printf|warn|log|step|error|ce_fail|require_env)\b")
-# `ui_text <kulcs> '<tartalék>'` (több soros is lehet) vagy `ui_text <kulcs> "<tartalék>"` —
-# a kettős idézőjeles tartalék már a behelyettesített értékeket viseli, ezért csak a kulcs
-# létezését nézzük
+# `ui_text <key> '<fallback>'` (may span several lines) or `ui_text <key> "<fallback>"` —
+# the double-quoted fallback already carries the substituted values, so we only check that the
+# key exists
 SH_UI_SQ = re.compile(r"ui_text\s+([a-z0-9_]+)\s+'((?:[^']|'\\'')*)'", re.DOTALL)
 SH_UI_DQ = re.compile(r'ui_text\s+([a-z0-9_]+)\s+"((?:[^"\\]|\\.)*)"', re.DOTALL)
 PY_UI_KEY = re.compile(r"""\bui\(\s*["']([a-z0-9_]+)["']\s*[,)]""")
@@ -87,8 +86,8 @@ def _exempt(path, line_text):
 
 
 def _strings_in(node):
-    """A node alatti szöveg-literálok, a beágyazott `ui(`/`doc(` hívások KULCS-argumentuma
-    nélkül (a `ui` többi argumentuma — tartalék, kitöltő értékek — viszont számít)."""
+    """The string literals under the node, without the KEY argument of nested `ui(`/`doc(` calls
+    (the other arguments of `ui` — fallback, fill-in values — do count)."""
     out = []
     stack = [node]
     while stack:
@@ -96,7 +95,7 @@ def _strings_in(node):
         if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in ("ui", "doc"):
             rest = n.args[1:] if n.func.id == "ui" else []
             if n.func.id == "ui" and len(n.args) > 1:
-                rest = []           # a `_default` tartalék: a táblával veti össze a hívó
+                rest = []           # the `_default` fallback: the caller compares it with the table
             stack.extend(rest)
             stack.extend(k.value for k in n.keywords if k.arg != "_default")
             continue
@@ -144,22 +143,22 @@ def check_python(path, tables, problems):
                 line = lines[s.lineno - 1] if s.lineno - 1 < len(lines) else ""
                 if _exempt(path, line):
                     continue
-                problems.append(f"{path.relative_to(ROOT)}:{s.lineno}: ékezetes szöveg kiíró "
-                                f"hívásban, a nyelvi táblán kívül: {s.value[:70]!r}")
-    # a `ui("…", "<tartalék>")` tartaléka egyezzen a tábla `hu` értékével
+                problems.append(f"{path.relative_to(ROOT)}:{s.lineno}: accented text in an output "
+                                f"call, outside the language table: {s.value[:70]!r}")
+    # the fallback of `ui("…", "<fallback>")` must match the table's `hu` value
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "ui" \
                 and len(node.args) > 1 and isinstance(node.args[0], ast.Constant) \
                 and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
             key, fallback = node.args[0].value, node.args[1].value
             if ACCENT.search(fallback) and tables.get("hu", {}).get(key) not in (None, fallback):
-                problems.append(f"{path.relative_to(ROOT)}:{node.lineno}: a `{key}` tartaléka eltér "
-                                f"a tábla `hu` értékétől")
+                problems.append(f"{path.relative_to(ROOT)}:{node.lineno}: the fallback of `{key}` differs "
+                                f"from the table's `hu` value")
     for key in sorted(set(PY_UI_KEY.findall(src))):
         for lang, tab in tables.items():
             if key not in tab:
-                problems.append(f"{path.relative_to(ROOT)}: a `ui(\"{key}\")` kulcs nincs a "
-                                f"status-keys.json `{lang}` szeletében")
+                problems.append(f"{path.relative_to(ROOT)}: the `ui(\"{key}\")` key is not in the "
+                                f"`{lang}` slice of status-keys.json")
 
 
 def check_shell(path, tables, problems):
@@ -173,12 +172,12 @@ def check_shell(path, tables, problems):
             key, fallback = m.group(1), m.group(2).replace("'\\''", "'")
             for lang, tab in tables.items():
                 if key not in tab:
-                    problems.append(f"{path.relative_to(ROOT)}:{lineno(m.start())}: a `{key}` kulcs "
-                                    f"nincs a status-keys.json `{lang}` szeletében")
+                    problems.append(f"{path.relative_to(ROOT)}:{lineno(m.start())}: the `{key}` key "
+                                    f"is not in the `{lang}` slice of status-keys.json")
             if exact and tables.get("hu", {}).get(key) not in (None, fallback):
-                problems.append(f"{path.relative_to(ROOT)}:{lineno(m.start())}: a `{key}` tartaléka "
-                                f"eltér a tábla `hu` értékétől")
-    # a `ui_text` szakaszok nélkül (a sorszámok megmaradnak)
+                problems.append(f"{path.relative_to(ROOT)}:{lineno(m.start())}: the fallback of `{key}` "
+                                f"differs from the table's `hu` value")
+    # without the `ui_text` sections (the line numbers are kept)
     blanked = SH_UI_DQ.sub(lambda m: "\n" * m.group(0).count("\n"),
                            SH_UI_SQ.sub(lambda m: "\n" * m.group(0).count("\n"), text))
     for n, line in enumerate(blanked.splitlines(), 1):
@@ -186,8 +185,8 @@ def check_shell(path, tables, problems):
         if stripped.startswith("#"):
             continue
         if SH_OUTPUT.search(line) and hungarian(line) and not _exempt(path, line):
-            problems.append(f"{path.relative_to(ROOT)}:{n}: ékezetes szöveg kiíró sorban, "
-                            f"a `ui_text`-en kívül: {stripped[:70]!r}")
+            problems.append(f"{path.relative_to(ROOT)}:{n}: accented text in an output line, "
+                            f"outside `ui_text`: {stripped[:70]!r}")
 
 
 def check(paths=None):

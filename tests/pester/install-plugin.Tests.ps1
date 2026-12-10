@@ -1,8 +1,8 @@
-﻿# T1′ — az `install-plugin.ps1` ágai (Pester 5, a `tests/Containerfile` képében). Minden eset
-# fölött egy `# @case` sor mondja meg, mit fed le (a `T0/completeness` ebből számol az
-# `install-plugin.ps1` paramétereire és hibaüzeneteire): switches= paraméterek · errors= a
-# hibaüzenet állandó eleje (`|`-vel több). Az eset-azonosító a T1 (`tests/bats/install-plugin.bats`)
-# párjáé. A telepítő kimenete angol (az őr az `Invoke-Tool`-ban).
+﻿# T1′ — the branches of `install-plugin.ps1` (Pester 5, in the `tests/Containerfile` image). Above every
+# case a `# @case` line says what it covers (`T0/completeness` counts from it for the
+# parameters and error messages of `install-plugin.ps1`): switches= the parameters · errors= the
+# fixed start of the error message (several separated by `|`). The case ID is that of its T1 (`tests/bats/install-plugin.bats`)
+# pair. The installer output is English (the guard is in `Invoke-Tool`).
 
 BeforeAll {
     $script:REPO = if ($env:ALESPEC_REPO) { $env:ALESPEC_REPO } else { '/repo' }
@@ -13,7 +13,7 @@ BeforeAll {
         return $d
     }
 
-    # A forrás másolata: a telepítők a saját mappájukba írják a `history` fájlt.
+    # A copy of the source: the installers write the `history` file into their own folder.
     function New-Source {
         $s = New-TempDir
         foreach ($x in 'prompts', 'docs', 'install.ps1', 'install.sh', 'install-plugin.ps1', 'install-plugin.sh', 'VERSION', '.gitattributes') {
@@ -25,7 +25,7 @@ BeforeAll {
 
     function Strip([string]$t) { return ($t -replace "`e\[[0-9;]*m", '') }
 
-    # Egy telepítő futtatása külön `pwsh` folyamatban; a kilépési kód és a kimenet.
+    # Running an installer in a separate `pwsh` process; the exit code and the output.
     function Invoke-Tool {
         param([string]$Script, [string[]]$ArgList = @(), [string[]]$Stdin = $null, [hashtable]$Env = @{})
         $saved = @{}
@@ -38,10 +38,10 @@ BeforeAll {
         } finally {
             foreach ($k in $saved.Keys) { [Environment]::SetEnvironmentVariable($k, $saved[$k]) }
         }
-        # Az őr: a telepítő felülete angol — a kimenetben nem állhat magyar ékezetes betű.
+        # The guard: the installer interface is English — the output may not contain a Hungarian accented letter.
         $plain = Strip $out
         $hu = @($plain -split "`n" | Where-Object { $_ -cmatch '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' })
-        if ($hu.Count -gt 0) { throw "magyar szöveg a telepítő kimenetében: $($hu[0..([Math]::Min(4, $hu.Count - 1))] -join ' | ')" }
+        if ($hu.Count -gt 0) { throw "Hungarian text in the installer output: $($hu[0..([Math]::Min(4, $hu.Count - 1))] -join ' | ')" }
         return [pscustomobject]@{ Code = $code; Out = $plain }
     }
 
@@ -50,15 +50,15 @@ BeforeAll {
         return Invoke-Tool -Script $script:PLUGIN -ArgList $ArgList -Stdin $Stdin -Env $Env
     }
 
-    # A keret telepítése a célprojektbe (a plugin-telepítő előfeltétele).
+    # Install the framework into the target project (a prerequisite of the plugin installer).
     function Install-Framework([string[]]$Platforms) {
         foreach ($p in $Platforms) {
             $r = Invoke-Tool -Script $script:INSTALL -ArgList @('-Platform', $p, '-PromptLang', 'en', '-ProjectLang', 'en', '-Path', $script:PROJ)
-            if ($r.Code -ne 0) { throw "a keret telepítése bukott (rc=$($r.Code)):`n$($r.Out)" }
+            if ($r.Code -ne 0) { throw "the framework install failed (rc=$($r.Code)):`n$($r.Out)" }
         }
     }
 
-    # Egy gyári plugin sorszáma a listában (a `prompts/plugins/` név szerinti, ordinális sorrendje).
+    # The number of a factory plugin in the list (the ordinal name order of `prompts/plugins/`).
     function Get-PNum([string]$Name) {
         $names = @(Get-ChildItem -Directory (Join-Path $script:SRC 'prompts/plugins') | ForEach-Object { $_.Name })
         [Array]::Sort($names, [StringComparer]::Ordinal)
@@ -69,7 +69,7 @@ BeforeAll {
         & python3 (Join-Path $script:REPO 'tests/bats/fake_plugin.py') $script:SRC $Name $Mode
     }
 
-    # Egy gyári plugin verziója a forrásmásolat `plugin.json`-jából.
+    # The version of a factory plugin from the `plugin.json` of the source copy.
     function Get-PVer([string]$Name) {
         return (Get-Content (Join-Path $script:SRC "prompts/plugins/$Name/plugin.json") -Raw | ConvertFrom-Json).version
     }
@@ -88,12 +88,12 @@ Describe 'install-plugin.ps1' {
         $script:INSTALL = Join-Path $script:SRC 'install.ps1'
         $script:PLUGIN = Join-Path $script:SRC 'install-plugin.ps1'
         $env:NO_COLOR = '1'
-        # a gépen lévő telepítések listája alapból ki; a listát mérő esetek kapcsolják be
+        # the list of installations on the machine is off by default; the cases measuring the list turn it on
         $env:ALESPEC_NO_HISTORY = '1'
     }
 
     # @case T1-201 switches=Help
-    It 'T1-201 -Help / -h: angol súgó (módok, paraméterek, példák, .\alespec.ps1 plugin setup)' {
+    It 'T1-201 -Help / -h: English help (modes, parameters, examples, .\alespec.ps1 plugin setup)' {
         $r = Invoke-Plugin -ArgList @('-Help')
         $r.Code | Should -Be 0
         foreach ($t in 'Usage:', '-List', '-Uninstall <name>', '-Path <dir>', 'interactive', 'Examples:', '.\alespec.ps1 plugin setup <code>', 'no -From') {
@@ -105,7 +105,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-202 switches=List,Path
-    It 'T1-202 -List: minden gyári plugin, az alap hármas installed, a többi üres' {
+    It 'T1-202 -List: every factory plugin, the base three installed, the rest empty' {
         Install-Framework @('claude')
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 0
@@ -121,7 +121,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-203 switches=List
-    It 'T1-203 -List: platformonként jelöl; az újabb forrás-verzió „available”' {
+    It 'T1-203 -List: marks per platform; a newer source version is "available"' {
         Install-Framework @('claude', 'codex')
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 0
@@ -139,7 +139,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-204 switches=Names,Path errors="The target folder does not exist"
-    It 'T1-204 <név>… -Path: minden platformra, csak kód, a nyilvántartásban; a végén ./alespec plugin setup' {
+    It 'T1-204 <name>… -Path: onto every platform, code only, in the registry; ./alespec plugin setup at the end' {
         Install-Framework @('claude', 'codex')
         $r = Invoke-Plugin -ArgList @('semgrep', 'webhook', '-Path', $PROJ)
         $r.Code | Should -Be 0
@@ -160,7 +160,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-205 switches=Uninstall errors="Not installed in"
-    It 'T1-205 -Uninstall: a kód kikerül, a példányok maradnak és felsorolva' {
+    It 'T1-205 -Uninstall: the code is removed, the instances stay and are listed' {
         Install-Framework @('claude', 'codex')
         New-Item -ItemType Directory -Force (Join-Path $PROJ '.alespec-plugins/01-sonar-local') | Out-Null
         Set-Content (Join-Path $PROJ '.alespec-plugins/01-sonar-local/config.json') '{"plugin": "sonar-local", "enabled": true}'
@@ -178,7 +178,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-206 switches=From errors="There is no --from"
-    It 'T1-206 -From: nincs más forrás → hiba, írás nélkül' {
+    It 'T1-206 -From: no other source → error, without writing' {
         Install-Framework @('claude')
         $r = Invoke-Plugin -ArgList @('-From', '/tmp/x', 'semgrep', '-Path', $PROJ)
         $r.Code | Should -Be 2
@@ -187,7 +187,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-207 errors="Unknown plugin|Unknown option:|Give either plugin names to install, --uninstall or --list, not several of them."
-    It 'T1-207 ismeretlen plugin, ismeretlen kapcsoló, vegyes mód → hiba' {
+    It 'T1-207 unknown plugin, unknown switch, mixed mode → error' {
         Install-Framework @('claude')
         $r = Invoke-Plugin -ArgList @('nope', '-Path', $PROJ)
         $r.Code | Should -Be 1
@@ -201,7 +201,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-208 errors="No ale-spec installation in|No target folder: give -Path"
-    It 'T1-208 telepített keret nélkül: run install.sh first; célmappa nélkül: -Path' {
+    It 'T1-208 without an installed framework: run install.sh first; without a target folder: -Path' {
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ)
         $r.Code | Should -Be 3
         $r.Out | Should -Match 'No ale-spec installation in'
@@ -217,7 +217,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-209 errors="The plugin"
-    It 'T1-209 ellenőrzés és önteszt: belső import, régi szerződés, rossz válasz elutasítva; a környezeti FAIL_FATAL figyelmeztetéssel települ' {
+    It 'T1-209 check and self-test: internal import, old contract, bad answer rejected; an environmental FAIL_FATAL installs with a warning' {
         Install-Framework @('claude')
         New-Fake 'fk-import' 'internal-import'
         New-Fake 'fk-old' 'old-contract'
@@ -245,7 +245,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-210 errors="is up to date - nothing to install or update."
-    It 'T1-210 interaktív: a history mappája, két jelölő-oszlop (Install, Update), a naprakész nem jelölhető, minden platformra; history vissza' {
+    It 'T1-210 interactive: the history folder, two marker columns (Install, Update), an up-to-date one cannot be ticked, onto every platform; history back' {
         Install-Framework @('claude', 'codex')
         Set-Content (Join-Path $SRC 'history') @('# h', "LAST_PROJECT_PATH=$PROJ", 'LAST_PLATFORM=claude')
         $r = Invoke-Plugin -Stdin @('', (Get-PNum 'mcp'), (Get-PNum 'semgrep'), (Get-PNum 'webhook'), (Get-PNum 'webhook'), '', 'y') -Env @{ ALESPEC_NO_HISTORY = '' }
@@ -265,7 +265,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-211 errors="No input - cancelled.|Unknown choice:"
-    It 'T1-211 interaktív: a = mind, q = kilépés írás nélkül; ismeretlen válasz; bemenet vége' {
+    It 'T1-211 interactive: a = all, q = quit without writing; unknown answer; end of input' {
         Install-Framework @('claude')
         Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $SRC 'history')
         $r = Invoke-Plugin -Stdin @($PROJ, 'a', 'x', 'q') -Env @{ ALESPEC_NO_HISTORY = '' }
@@ -279,7 +279,7 @@ Describe 'install-plugin.ps1' {
             Join-Path $PROJ ".claude/scripts/plugins/$($d.Name)/plugin.json" | Should -Exist
         }
         Get-Content (Join-Path $SRC 'history') | Should -Contain "LAST=$PROJ"
-        # a bemenet vége (a `history` nélkül: az üres sor nem fogad el mappát)
+        # the end of input (without `history`: an empty line does not accept a folder)
         Remove-Item -Force (Join-Path $SRC 'history')
         $r = Invoke-Plugin
         $r.Code | Should -Be 1
@@ -287,7 +287,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-212
-    It 'T1-212 a keret újratelepítése: a telepített pluginok maradnak és frissülnek, az eltávolított nem jön vissza' {
+    It 'T1-212 reinstalling the framework: the installed plugins stay and are updated, the removed one does not come back' {
         Install-Framework @('claude')
         (Invoke-Plugin -ArgList @('semgrep', '-Path', $PROJ)).Code | Should -Be 0
         (Invoke-Plugin -ArgList @('-Uninstall', 'sonar-local', '-Path', $PROJ)).Code | Should -Be 0
@@ -301,7 +301,7 @@ Describe 'install-plugin.ps1' {
     }
 
     # @case T1-213 errors="Python was not found on the system! The framework needs at least Python 3.9."
-    It 'T1-213 Python nélkül → megáll' {
+    It 'T1-213 without Python → stops' {
         $r = Invoke-Plugin -ArgList @('-List', '-Path', $PROJ) -Env @{ PATH = '/nonexistent' }
         $r.Code | Should -Be 1
         $r.Out | Should -Match 'Python was not found on the system!'

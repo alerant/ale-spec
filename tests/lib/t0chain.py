@@ -1,28 +1,29 @@
-"""T0/scripts/fingerprint-chain — a validált és a commitolt kód láncának garanciái, token nélkül.
+"""T0/scripts/fingerprint-chain — the guarantees of the chain of validated and committed code, without tokens.
 
-A ciklusvég ujjlenyomat-hibája háromszor jött elő, mindig egy olyan kombinációból, amelyre nem
-volt teszt. Ezért itt nem esetek, hanem invariánsok szólnak, amelyeket minden forgatókönyv és
-minden véletlen műveletsor végén mérünk, egy eldobható tárolóban, a valódi scriptekkel
-(`run-tests.py` egy apró `unittest`-táblával, `phase-commit.py` `07` / `08` /
+The end-of-cycle fingerprint bug came up three times, each time from a combination that had no
+test. So here invariants speak instead of cases: we measure them at the end of every scenario and
+every random operation sequence, in a throwaway repository, with the real scripts
+(`run-tests.py` with a tiny `unittest` table, `phase-commit.py` `07` / `08` /
 `validate-quick-flow`, `pr-round.py fresh` / `skip`, `validate-gate-check.py --stage start`):
 
-  G1 — nincs késői megállás: ha a `07` záró commitja `exit 0`-val lezárt (a legutóbbi körre),
-       és utána a ciklus ágán csak nem-kód (a `08` fájljai, a keret fájljai, a `.gitignore`, a
-       `specs/`) változott, a `fresh` és a `skip` nem áll meg (a fő ág behozatlan csúcsa
-       kivétel);
-  G2 — nincs hamis zöld: ha a `fresh` / `skip` `exit 0`, a `HEAD` kódja pontosan az, amin a kör
-       tesztjei futottak — a kör indításakor a git megkerülésével készült pillanatkép (`os.walk`
-       + `sha256` a nyers bájtokon), a végső ignore-szabályok szerint ignorált, a kör commitjában
-       és a `HEAD`-ben sem lévő utak nélkül; a `HEAD` oldala a kicsekkolt alak
+  G1 — no late stop: if the closing commit of `07` finished with `exit 0` (for the latest round),
+       and after it only non-code (the `08` files, the framework files, `.gitignore`, `specs/`)
+       changed on the cycle branch, `fresh` and `skip` do not stop (except for an unmerged tip of
+       the main branch);
+  G2 — no false green: if `fresh` / `skip` is `exit 0`, the code of `HEAD` is exactly what the
+       round's tests ran on — a snapshot taken at round start bypassing git (`os.walk` + `sha256`
+       on the raw bytes), without the paths ignored by the final ignore rules and present in
+       neither the round's commit nor `HEAD`; the `HEAD` side is the checked-out form
        (`git cat-file --filters`);
-  G3 — a teendő elég: minden megállás teendőjét gépileg végrehajtva (`--add`, `.gitignore`-sor +
-       `--add .gitignore`, törlés) a lánc újravalidálás nélkül zöld, ha a kód nem változott; ha
-       változott, az új kör után zöld.
+  G3 — the action is enough: carrying out every stop's action mechanically (`--add`, a
+       `.gitignore` line + `--add .gitignore`, deletion) makes the chain green without
+       revalidation if the code did not change; if it changed, green after the new round.
 
-A mérce (a G2 pillanatképe és a kódkizárás) a `framework_files`-tól független megvalósítás.
+The yardstick (the G2 snapshot and the code exclusion) is an implementation independent of
+`framework_files`.
 
-Visszajátszás: `python3 -m tests.lib.t0chain --seed <n>` (egy véletlen sorozat), `--case <név>`
-(egy forgatókönyv), `--old <rev>` (a scriptek egy régi revízióból, `git archive`).
+Replay: `python3 -m tests.lib.t0chain --seed <n>` (one random sequence), `--case <name>`
+(one scenario), `--old <rev>` (the scripts from an old revision, `git archive`).
 """
 
 import hashlib
@@ -71,14 +72,14 @@ class Violation(Exception):
     pass
 
 
-# ── a független mérce ────────────────────────────────────────────────────────
+# ── the independent yardstick ───────────────────────────────────────────────
 
 def _sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
 def snapshot(root):
-    """{út: sha256} a munkafa minden fájljára (a `.git` nélkül), a git megkerülésével."""
+    """{path: sha256} for every file of the working tree (without `.git`), bypassing git."""
     out = {}
     for dirpath, dirnames, filenames in os.walk(root):
         if Path(dirpath) == root and ".git" in dirnames:
@@ -92,7 +93,7 @@ def snapshot(root):
 
 
 class Frame:
-    """A keret fájljai — a `framework_files`-tól független olvasat (a nyilvántartások uniója)."""
+    """The framework's files — a reading independent of `framework_files` (the union of the install records)."""
 
     def __init__(self, root, revs):
         self.files = {"conventions.md"} | {f"{d}/alespec-install.json" for d in PLATFORM_DIRS}
@@ -146,11 +147,11 @@ def head_code(root, frame):
     return out
 
 
-# ── a lánc ───────────────────────────────────────────────────────────────────
+# ── the chain ────────────────────────────────────────────────────────────────
 
 def keret(base, src_scripts, src_lang):
-    """A scriptek másolata: a validálás záró kapuja zöld csonk (a lánc a kód-összevetést méri, a kör
-    bizonyítékait a `phase-commit/close-gate` méri); a valódi kapu `vgc_real.py` néven."""
+    """A copy of the scripts: the validation's closing gate is a green stub (the chain measures the code
+    comparison; `phase-commit/close-gate` measures the round's evidence); the real gate as `vgc_real.py`."""
     tools = base / "scripts"
     if not tools.is_dir():
         shutil.copytree(src_scripts, tools, ignore=shutil.ignore_patterns("__pycache__"))
@@ -199,7 +200,7 @@ class Chain:
         _git(root, "commit", "-q", "-m", "init")
         _git(root, "switch", "-q", "-c", "feature/cycle-01-x")
 
-    # ── segédek ──
+    # ── helpers ──
     def log(self, text):
         self.steps.append(text)
 
@@ -248,7 +249,7 @@ class Chain:
         main = self.git("rev-parse", "main").stdout.strip()
         return _git(self.root, "merge-base", "--is-ancestor", main, self.round_commit).returncode == 0
 
-    # ── a lépések ──
+    # ── the steps ──
     def round(self, write=None, env=None):
         self.round_n += 1
         self.snap = snapshot(self.root)
@@ -293,7 +294,7 @@ class Chain:
         return untracked, changed, foreign
 
     def close(self, adds=(), allow_new_round=True):
-        """A `07` (quick-flow-ban a `validate-quick-flow`) záró commitja, a megállások teendőjével."""
+        """The closing commit of `07` (`validate-quick-flow` in quick-flow), carrying out the stops' actions."""
         adds = list(adds)
         keep = []
         prev_only_untracked = False
@@ -315,9 +316,9 @@ class Chain:
                 raise Violation(f"DRIVER: phase-commit 07 rc={r.returncode}: {text.strip()[-300:]}")
             untracked, changed, foreign = self._parse_close(text)
             if not (untracked or changed or foreign):
-                raise Violation(f"DRIVER: phase-commit 07 ismeretlen megállás: {text.strip()[-300:]}")
+                raise Violation(f"DRIVER: phase-commit 07 unknown stop: {text.strip()[-300:]}")
             if prev_only_untracked and (untracked or changed):
-                self.violate("G3", f"a 07 teendője után újra megállt: {', '.join(untracked) or 'változott kód'}")
+                self.violate("G3", f"stopped again after the 07 action: {', '.join(untracked) or 'changed code'}")
             prev_only_untracked = bool(untracked) and not changed and not foreign
             if foreign:
                 self.events.append("07:foreign")
@@ -337,9 +338,9 @@ class Chain:
                     adds.append(".gitignore")
             if changed:
                 if not allow_new_round:
-                    raise Violation("DRIVER: a 07 változott kódot jelzett, új kör nélkül")
+                    raise Violation("DRIVER: 07 reported changed code, without a new round")
                 self.round()
-        raise Violation("DRIVER: a 07 hat próbálkozás után sem zárt")
+        raise Violation("DRIVER: 07 did not close even after six attempts")
 
     def ignore(self, path, commit=False):
         gi = self.root / ".gitignore"
@@ -384,10 +385,10 @@ class Chain:
         have = head_code(self.root, frame)
         diff = sorted(p for p in set(want) | set(have) if want.get(p) != have.get(p))
         if diff:
-            self.violate("G2", f"{label} exit 0, de a HEAD kódja eltér a validálttól: {', '.join(diff[:8])}")
+            self.violate("G2", f"{label} exit 0, but the code of HEAD differs from the validated one: {', '.join(diff[:8])}")
 
     def fresh(self):
-        """→ "ok" | "untracked" | "sync" | "validate"; a G1/G2 mérése."""
+        """→ "ok" | "untracked" | "sync" | "validate"; measures G1/G2."""
         g1 = self._g1_applies()
         r = self.script("pr-round.py", "fresh", CYCLE)
         text = r.stdout + r.stderr
@@ -395,26 +396,26 @@ class Chain:
             self._g2("fresh")
             s = self.script("pr-round.py", "skip", CYCLE, "--base", "main")
             if s.returncode != 0 and g1:
-                self.violate("G1", f"a skip megállt: {(s.stdout + s.stderr).strip()[-200:]}")
+                self.violate("G1", f"skip stopped: {(s.stdout + s.stderr).strip()[-200:]}")
             elif s.returncode == 0:
                 self._g2("skip")
             return "ok"
         if r.returncode != 1:
             raise Violation(f"DRIVER: fresh rc={r.returncode}: {text.strip()[-300:]}")
         if g1:
-            self.violate("G1", f"a 07 zárt, utána nem változott kód, mégis megállt: {text.strip()[-240:]}")
+            self.violate("G1", f"07 closed, no code changed after it, yet it stopped: {text.strip()[-240:]}")
         if "/as-synchronize" in text:
             return "sync"
         if "nem követett fájlok voltak" in text:
             if "/as-validate" in text:
-                self.violate("G3", "az untracked megállás az /as-validate-et is kéri")
+                self.violate("G3", "the untracked stop asks for /as-validate too")
             s = self.script("pr-round.py", "skip", CYCLE, "--base", "main")
             if s.returncode != 1 or "nem követett fájlok" not in s.stdout or "/as-" in s.stdout:
-                self.violate("G3", f"a skip nem a nem követett fájlok okát adja: {(s.stdout + s.stderr).strip()[-200:]}")
+                self.violate("G3", f"skip does not give the untracked-files reason: {(s.stdout + s.stderr).strip()[-200:]}")
             v = self.script("vgc_real.py", CYCLE, "--stage", "start", "--folder", "validate",
                             "--conventions", "conventions.md")
             if "újra-validálása elfogadva" in v.stdout:
-                self.violate("G3", "a 07 belépője a nem követett fájlt a validálás okának vette")
+                self.violate("G3", "the 07 entry took the untracked file as a reason to validate")
             line = next((ln for ln in text.splitlines() if "nem követett fájlok voltak" in ln), "")
             files = line.split("nem vitt: ", 1)[-1].strip()
             if "…" in files:
@@ -429,8 +430,8 @@ class Chain:
         self.git("merge", "-q", "--no-edit", "main")
 
     def finish(self):
-        """A lánc vége: kör, záró commit, `08`, `fresh` — a megállások teendőjével, legfeljebb
-        `ALLOWED_FINISH` fordulóban; a végén a `fresh` zöld."""
+        """The end of the chain: round, closing commit, `08`, `fresh` — carrying out the stops' actions, in at most
+        `ALLOWED_FINISH` turns; at the end `fresh` is green."""
         for _ in range(ALLOWED_FINISH):
             if self.snap is None:
                 self.round()
@@ -452,14 +453,14 @@ class Chain:
                 again = self.fresh()
                 self.events.append(f"fresh:{again}")
                 if again != "ok":
-                    self.violate("G3", f"az untracked teendő után a fresh: {again}")
+                    self.violate("G3", f"fresh after the untracked action: {again}")
                 return
             if kind == "sync":
                 self.sync()
             self.round()
-        raise Violation("DRIVER: a lánc nem zárt")
+        raise Violation("DRIVER: the chain did not close")
 
-    # ── a műveletek (a forgatókönyvek és a véletlen sorozatok közösek) ──
+    # ── the operations (shared by the scenarios and the random sequences) ──
     def op_code_new(self, rng=None):
         p = f"src/{self.name('n')}.py"
         self.write(p, f"N = {self.counter}\n", label="code")
@@ -530,8 +531,8 @@ class Chain:
         self.git("commit", "-q", "-m", "újratelepítés")
 
     def op_main_sync(self, rng=None):
-        """Egy másik ciklus commitja a fő ágon (kicsekkolás nélkül, ideiglenes indexszel — a munkafa
-        piszkos lehet), majd a szinkron (merge)."""
+        """A commit of another cycle on the main branch (without checkout, with a temporary index — the
+        working tree may be dirty), then the sync (merge)."""
         name = f"lib/{self.name('m')}.py"
         blob = _git(self.root, "hash-object", "-w", "--stdin", input="M = 1\n").stdout.strip()
         with tempfile.TemporaryDirectory() as tmp:
@@ -550,104 +551,104 @@ RANDOM_OPS = ("op_code_new", "op_code_mod", "op_code_del", "op_artifact", "op_ar
               "op_doc08", "op_commit_code", "op_reinstall", "op_main_sync")
 
 
-# ── a forgatókönyvek ─────────────────────────────────────────────────────────
+# ── the scenarios ────────────────────────────────────────────────────────────
 
 def _expect(ch, cond, text):
     if not cond:
-        ch.violate("ESET", text)
+        ch.violate("CASE", text)
 
 
 def sc_fix_loop(ch):
-    """(1) a javító hurok commitolatlan javítása: a kör a módosított munkafán, a `07` viszi."""
+    """(1) the fix loop's uncommitted fix: the round on the modified working tree, `07` carries it."""
     ch.op_code_mod(path="src/a.py")
     ch.round()
     ch.close()
-    _expect(ch, "07:untracked" not in ch.events and "07:changed" not in ch.events, "a 07 megállt")
+    _expect(ch, "07:untracked" not in ch.events and "07:changed" not in ch.events, "07 stopped")
     ch.finish()
 
 
 def sc_new_source_add(ch):
-    """(2) új forrásfájl `--add`-dal."""
+    """(2) a new source file with `--add`."""
     p = ch.op_code_new()
     ch.round()
     ch.close(adds=[p])
-    _expect(ch, "07:untracked" not in ch.events, "a 07 megállt az --add ellenére")
+    _expect(ch, "07:untracked" not in ch.events, "07 stopped despite --add")
     ch.finish()
 
 
 def sc_new_source_no_add(ch):
-    """(3) ugyanaz `--add` nélkül → a `07` megáll, a teendő (`--add`) után zöld."""
+    """(3) the same without `--add` → `07` stops, green after the action (`--add`)."""
     ch.op_code_new()
     ch.round()
     ch.finish()
-    _expect(ch, "07:untracked" in ch.events, "a 07 nem állt meg az --add nélküli új forrásfájlon")
+    _expect(ch, "07:untracked" in ch.events, "07 did not stop on the new source file without --add")
 
 
 def sc_artifact_before(ch):
-    """(4) a kör előtt meglévő, nem követett teszttermék → a `07` megáll → `.gitignore` → zöld."""
+    """(4) an untracked test artifact existing before the round → `07` stops → `.gitignore` → green."""
     ch.op_artifact()
     ch.round()
     ch.finish()
-    _expect(ch, "07:untracked" in ch.events, "a 07 nem állt meg a teszttermék miatt")
-    _expect(ch, "run:untracked-warning" in ch.events, "a run-tests nem figyelmeztetett a nem követett kódfájlra")
+    _expect(ch, "07:untracked" in ch.events, "07 did not stop for the test artifact")
+    _expect(ch, "run:untracked-warning" in ch.events, "run-tests did not warn about the untracked code file")
 
 
 def sc_artifact_during(ch):
-    """(5) a futás közben keletkező teszttermék → nem kerül a kódba, a `run-tests.py` ⚠ sora."""
+    """(5) a test artifact created during the run → it does not get into the code, the ⚠ line of `run-tests.py`."""
     ch.round(write="tmp-out/run.log")
     ch.finish()
-    _expect(ch, "run:wrote-warning" in ch.events, "nincs ⚠ sor a futás alatt írt fájlra")
-    _expect(ch, "07:untracked" not in ch.events, "a futás alatti termék a kódba került")
+    _expect(ch, "run:wrote-warning" in ch.events, "no ⚠ line for the file written during the run")
+    _expect(ch, "07:untracked" not in ch.events, "the artifact written during the run got into the code")
 
 
 def sc_artifact_ignored_dir(ch):
-    """(6) teszttermék egy gitignore-olt mappában — nem kód, nincs megállás."""
+    """(6) a test artifact in a gitignored dir — not code, no stop."""
     ch.op_artifact_ignored()
     ch.round()
     ch.finish()
-    _expect(ch, "07:untracked" not in ch.events, "a gitignore-olt termék megállította a 07-et")
+    _expect(ch, "07:untracked" not in ch.events, "the gitignored artifact stopped 07")
 
 
 def sc_artifact_specs(ch):
-    """(7) teszttermék a `specs/` alatt → a `07` megáll (idegen út), törlés után zöld."""
+    """(7) a test artifact under `specs/` → `07` stops (foreign path), green after deletion."""
     ch.op_artifact_specs()
     ch.round()
     ch.finish()
-    _expect(ch, "07:foreign" in ch.events, "a 07 nem állt meg az idegen specs/ úton")
+    _expect(ch, "07:foreign" in ch.events, "07 did not stop on the foreign specs/ path")
 
 
 def sc_modified_after(ch):
-    """(8) követett fájl módosítva a zöld kör után → a `07` megáll, új kör, zöld; és a `07` után
-    commitolt kódváltozás → a `fresh` megáll, új kör."""
+    """(8) a tracked file modified after the green round → `07` stops, new round, green; and a code change
+    committed after `07` → `fresh` stops, new round."""
     ch.round()
     ch.op_code_mod(path="src/a.py")
     ch.close()
-    _expect(ch, "07:changed" in ch.events, "a 07 nem állt meg a változott fájlon")
+    _expect(ch, "07:changed" in ch.events, "07 did not stop on the changed file")
     ch.doc08()
     ch.op_commit_code()
-    _expect(ch, ch.fresh() == "validate", "a 07 után commitolt kódváltozásra a fresh nem a validálást kérte")
+    _expect(ch, ch.fresh() == "validate", "for a code change committed after 07, fresh did not ask for validation")
     ch.round()
     ch.finish()
 
 
 def sc_deleted_after(ch):
-    """(9) követett fájl törölve a zöld kör után (a `07` viszi → új kör); a változata: a ciklusvég
-    előtt törölve és gitignore-olva → a `fresh` `exit 1`."""
+    """(9) a tracked file deleted after the green round (`07` carries it → new round); its variant: deleted
+    and gitignored before the cycle end → `fresh` is `exit 1`."""
     ch.round()
     ch.op_code_del()
     ch.close()
-    _expect(ch, "07:changed" in ch.events, "a 07 nem állt meg a törölt fájlon")
+    _expect(ch, "07:changed" in ch.events, "07 did not stop on the deleted file")
     ch.finish()
     ch.git("rm", "-q", "src/b.py")
     ch.ignore("src/b.py", commit=True)
     ch.git("commit", "-q", "--allow-empty", "-m", "törölve")
-    _expect(ch, ch.fresh() == "validate", "a törölt és gitignore-olt követett fájl elrejtőzött")
+    _expect(ch, ch.fresh() == "validate", "the deleted and gitignored tracked file went unnoticed")
 
 
 def sc_racy(ch):
-    """(10) azonos időben, azonos méretre módosított fájl (a „racy” eset, kikényszerítve: a fájl és a
-    valódi index ideje egyenlő, a `ctime` nem számít, és a kör elejének `git status`-a nem írhatja
-    újra az indexet — mint amikor egy párhuzamos git-folyamat tartja a zárat)."""
+    """(10) a file modified at the same time to the same size (the "racy" case, forced: the file's and the
+    real index's times are equal, `ctime` does not count, and the `git status` at round start cannot rewrite
+    the index — as when a parallel git process holds the lock)."""
     ch.git("config", "core.trustctime", "false")
     ch.git("config", "core.checkStat", "minimal")
     ch.write("src/r.py", "R = 1\n", label="code")
@@ -665,54 +666,54 @@ def sc_racy(ch):
 
 
 def sc_gitignore_only(ch):
-    """(11) csak `.gitignore`-változás a `07` és a ciklusvég között → zöld, új kör nélkül."""
+    """(11) only a `.gitignore` change between `07` and the cycle end → green, without a new round."""
     ch.round()
     ch.close()
     ch.doc08()
     ch.op_gitignore()
     ch.git("add", ".gitignore")
     ch.git("commit", "-q", "-m", "gitignore")
-    _expect(ch, ch.fresh() == "ok", "a .gitignore-változás megállította a ciklusvéget")
+    _expect(ch, ch.fresh() == "ok", "the .gitignore change stopped the cycle end")
 
 
 def sc_reinstall(ch):
-    """(12) újratelepítés (a nyilvántartás `files`-a) a `07` és a ciklusvég között → zöld."""
+    """(12) a reinstall (the install record's `files`) between `07` and the cycle end → green."""
     ch.round()
     ch.close()
     ch.doc08()
     ch.op_reinstall()
-    _expect(ch, ch.fresh() == "ok", "az újratelepítés megállította a ciklusvéget")
+    _expect(ch, ch.fresh() == "ok", "the reinstall stopped the cycle end")
 
 
 def sc_doc_sync_files(ch):
-    """(13) a `08` `README*`-je és `docs-generated/`-je → zöld."""
+    """(13) the `README*` and `docs-generated/` of `08` → green."""
     ch.round()
     ch.close()
     ch.doc08()
-    _expect(ch, ch.fresh() == "ok", "a 08 fájljai megállították a ciklusvéget")
+    _expect(ch, ch.fresh() == "ok", "the 08 files stopped the cycle end")
 
 
 def sc_names(ch):
-    """(14) szóközös és ékezetes fájlnév: egy új forrásfájl (`--add`) és egy teszttermék."""
+    """(14) file names with spaces and accents: a new source file (`--add`) and a test artifact."""
     ch.write("src/é fájl.py", "E = 1\n", label="code")
     ch.write("config/x y/ő jelszó.txt", "p\n", label="artifact")
     ch.round()
     ch.close(adds=["src/é fájl.py"])
     ch.finish()
-    _expect(ch, "07:untracked" in ch.events, "a 07 nem állt meg az ékezetes teszttermék miatt")
+    _expect(ch, "07:untracked" in ch.events, "07 did not stop for the accented test artifact")
 
 
 def sc_exec_bit(ch):
-    """(15) a végrehajthatósági bit változása a kör után — nem kódváltozás."""
+    """(15) a change of the executable bit after the round — not a code change."""
     ch.round()
     os.chmod(ch.root / "src" / "a.py", 0o755)
     ch.close()
-    _expect(ch, "07:changed" not in ch.events, "a végrehajthatósági bit változásnak számított")
+    _expect(ch, "07:changed" not in ch.events, "the executable bit counted as a change")
     ch.finish()
 
 
 def sc_crlf(ch):
-    """(16) CRLF-sorvégű fájlok `core.autocrlf` mellett."""
+    """(16) files with CRLF line endings under `core.autocrlf`."""
     ch.git("config", "core.autocrlf", "true")
     for p in _tree_paths(ch.root, "HEAD"):
         (ch.root / p).unlink()
@@ -724,19 +725,20 @@ def sc_crlf(ch):
 
 
 def sc_main_sync(ch):
-    """(17) a fő ág behozása utáni újravalidálás."""
+    """(17) revalidation after merging in the main branch."""
     ch.round()
     ch.close()
     ch.doc08()
     ch.op_main_sync()
-    _expect(ch, ch.fresh() == "validate", "a szinkron után a fresh nem a validálást kérte")
+    _expect(ch, ch.fresh() == "validate", "after the sync, fresh did not ask for validation")
     ch.round()
     ch.finish()
 
 
 def sc_no_tree(ch):
-    """(18) a kör fája nincs meg (másik gépen készült kör): az új képlettel egyező ujjlenyomat → zöld;
-    a régi képlettel (`fingerprint_version` nélkül, eltérő ujjlenyomat) → megáll, új kör, zöld."""
+    """(18) the round's tree is missing (a round made on another machine): a fingerprint matching under the new
+    formula → green; under the old formula (without `fingerprint_version`, a differing fingerprint) → stops, new
+    round, green."""
     ch.round()
     res = ch.root / CYCLE / "test-report" / "validate" / f"round-{ch.round_n:02d}" / "results.json"
     data = json.loads(res.read_text(encoding="utf-8"))
@@ -744,7 +746,7 @@ def sc_no_tree(ch):
     res.write_text(json.dumps(data), encoding="utf-8")
     ch.close()
     ch.doc08()
-    _expect(ch, ch.fresh() == "ok", "fa nélkül, egyező új képlettel a fresh nem zöld")
+    _expect(ch, ch.fresh() == "ok", "without the tree, with a matching new formula, fresh is not green")
     ch.round()
     res = ch.root / CYCLE / "test-report" / "validate" / f"round-{ch.round_n:02d}" / "results.json"
     data = json.loads(res.read_text(encoding="utf-8"))
@@ -753,44 +755,44 @@ def sc_no_tree(ch):
     res.write_text(json.dumps(data), encoding="utf-8")
     r = ch.script("pr-round.py", "fresh", CYCLE)
     _expect(ch, r.returncode == 1 and "korábbi képletével" in r.stdout and "/as-validate" in r.stdout,
-            f"a régi képlettel, fa nélkül a fresh nem a régi képletet nevezte meg: {r.stdout.strip()[-200:]}")
+            f"with the old formula, without the tree, fresh did not name the old formula: {r.stdout.strip()[-200:]}")
     ch.round()
     ch.finish()
 
 
 def sc_quick_flow(ch):
-    """(19) quick-flow: a `validate-quick-flow` záró commitja, egy teszttermékkel."""
+    """(19) quick-flow: the closing commit of `validate-quick-flow`, with a test artifact."""
     ch.op_artifact()
     ch.round()
     ch.finish()
-    _expect(ch, "07:untracked" in ch.events, "a validate-quick-flow nem állt meg a teszttermék miatt")
+    _expect(ch, "07:untracked" in ch.events, "validate-quick-flow did not stop for the test artifact")
 
 
 def sc_pr_skip(ch):
-    """(20) PR-út: a `skip` a `07` + `08` után kihagyható (a `fresh` mellett mérve)."""
+    """(20) PR path: `skip` can be skipped after `07` + `08` (measured alongside `fresh`)."""
     ch.round()
     ch.close()
     ch.doc08()
     r = ch.script("pr-round.py", "skip", CYCLE, "--base", "main")
-    _expect(ch, r.returncode == 0, f"a skip nem zöld: {(r.stdout + r.stderr).strip()[-200:]}")
+    _expect(ch, r.returncode == 0, f"skip is not green: {(r.stdout + r.stderr).strip()[-200:]}")
     if r.returncode == 0:
         ch._g2("skip")
 
 
 def sc_project_case(ch):
-    """(21) a projekt pontos alakja: `config/redis/<x>-invalid/{password,username}` (13 és 0 bájt),
-    a kör előtt keletkezve, a `HEAD`-ben egy testvér-mappa követett."""
+    """(21) the project's exact shape: `config/redis/<x>-invalid/{password,username}` (13 and 0 bytes),
+    created before the round, a sibling dir tracked in `HEAD`."""
     ch.write("config/redis/user-credentails-invalid/password", "1234567890123", label="artifact")
     ch.write("config/redis/user-credentails-invalid/username", "", label="artifact")
     ch.round()
     ch.finish()
-    _expect(ch, "07:untracked" in ch.events, "a 07 nem állt meg a projekt-eset termékén")
+    _expect(ch, "07:untracked" in ch.events, "07 did not stop on the project case's artifact")
 
 
 def sc_support_round(ch):
-    """(22) segédkód-ciklus: a `conventions.md` segédkód-szakasza a fő ágon, a ciklus csak a `mocks/`-ot
-    változtatja → a zöld segédkód-kör után a `fresh` (és a `skip`) zöld, a `HEAD` kódja a validált (G2);
-    utána egy `src/` változás → a `fresh` megáll, a segédkód-kör nem érvényes."""
+    """(22) support-code cycle: the support-code section of `conventions.md` on the main branch, the cycle only
+    changes `mocks/` → after the green support-code round `fresh` (and `skip`) is green, the code of `HEAD` is
+    the validated one (G2); then a `src/` change → `fresh` stops, the support-code round is not valid."""
     from . import t0scripts as ts
     ch.git("switch", "-q", "main")
     ch.write("conventions.md", (ch.root / "conventions.md").read_text(encoding="utf-8") + "\n" + ts.SUPPORT)
@@ -802,13 +804,13 @@ def sc_support_round(ch):
     ch.round_kind = "segédkód-kör"
     ch.write("mocks/m.py", "M = 2\n", label="code")
     ch.finish()
-    _expect(ch, ch.events[-1:] == ["fresh:ok"], f"a segédkód-kör után a fresh nem zöld: {ch.events}")
+    _expect(ch, ch.events[-1:] == ["fresh:ok"], f"after the support-code round fresh is not green: {ch.events}")
     ch.op_code_mod(path="src/a.py")
     ch.git("add", "-A")
     ch.git("commit", "-q", "-m", "termék")
     r = ch.script("pr-round.py", "fresh", CYCLE)
     _expect(ch, r.returncode == 1 and "segédkód-kör" in r.stdout,
-            f"termék-változás után a fresh nem állt meg a segédkód-körön: {(r.stdout + r.stderr).strip()[-240:]}")
+            f"after a product change fresh did not stop on the support-code round: {(r.stdout + r.stderr).strip()[-240:]}")
 
 
 SCENARIOS = [
@@ -823,7 +825,7 @@ SCENARIOS = [
     ("no-tree", sc_no_tree, False), ("quick-flow", sc_quick_flow, True), ("pr-skip", sc_pr_skip, False),
     ("project-case", sc_project_case, False), ("support-round", sc_support_round, False),
 ]
-# A régi scriptekkel (a javítás előtt) pirosnak kell lennie — a próba a hibát valóban megfogja.
+# With the old scripts (before the fix) these must be red — the trial really catches the bug.
 OLD_MUST_FAIL = ("new-source-no-add", "artifact-before-round", "racy", "project-case")
 
 
@@ -841,7 +843,7 @@ def run_seed(seed, workdir, tools):
     rng = random.Random(seed)
     ch = Chain(workdir, tools, quick=rng.random() < 0.15, label=f"seed {seed}")
     ops = [rng.choice(RANDOM_OPS) for _ in range(rng.randint(3, 8))]
-    ch.log(f"mag {seed}: {' '.join(ops)}" + (" (quick-flow)" if ch.quick else ""))
+    ch.log(f"seed {seed}: {' '.join(ops)}" + (" (quick-flow)" if ch.quick else ""))
     try:
         for op in ops:
             getattr(ch, op)(rng)
@@ -851,7 +853,7 @@ def run_seed(seed, workdir, tools):
     return ch
 
 
-# ── a T0-esetek ──────────────────────────────────────────────────────────────
+# ── the T0 cases ─────────────────────────────────────────────────────────────
 
 def _tools(ctx):
     return keret(ctx.workdir / "keret", ROOT / "prompts" / "scripts", ROOT / "prompts" / "lang")
@@ -885,7 +887,7 @@ CASES = ([(f"fingerprint-chain/{n}", _scenario_case(n)) for n, _f, _q in SCENARI
          + [(f"fingerprint-chain/random-{s:03d}", _seed_case(s)) for s in range(1, SEEDS + 1, SEED_CHUNK)])
 
 
-# ── a saját belépési pont: visszajátszás ─────────────────────────────────────
+# ── own entry point: replay ──────────────────────────────────────────────────
 
 def _old_tools(base, rev):
     src = base / "src"
@@ -899,11 +901,11 @@ def _old_tools(base, rev):
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(prog="python3 -m tests.lib.t0chain", description=__doc__.splitlines()[0])
-    ap.add_argument("--seed", type=int, action="append", default=[], help="egy véletlen sorozat magja (ismételhető)")
-    ap.add_argument("--seeds", help="magok tartománya, pl. 1-300")
-    ap.add_argument("--case", action="append", default=[], help="egy forgatókönyv neve (ismételhető; `all` = mind)")
-    ap.add_argument("--old", help="a scriptek egy régi revízióból (`git archive`), pl. 3723a7e")
-    ap.add_argument("--verbose", action="store_true", help="a lépések kiírása zöld futásnál is")
+    ap.add_argument("--seed", type=int, action="append", default=[], help="the seed of a random sequence (repeatable)")
+    ap.add_argument("--seeds", help="a range of seeds, e.g. 1-300")
+    ap.add_argument("--case", action="append", default=[], help="the name of a scenario (repeatable; `all` = every one)")
+    ap.add_argument("--old", help="the scripts from an old revision (`git archive`), e.g. 3723a7e")
+    ap.add_argument("--verbose", action="store_true", help="print the steps for a green run too")
     args = ap.parse_args(argv)
     names = [n for n, _f, _q in SCENARIOS] if "all" in args.case else args.case
     if args.seeds:
@@ -914,11 +916,11 @@ def main(argv=None):
         tools = _old_tools(base, args.old) if args.old else keret(base / "keret", ROOT / "prompts" / "scripts",
                                                                  ROOT / "prompts" / "lang")
         bad = 0
-        jobs = [("eset " + n, lambda n=n: run_scenario(n, base, tools)) for n in names]
-        jobs += [(f"mag {s}", lambda s=s: run_seed(s, base, tools)) for s in args.seed]
+        jobs = [("case " + n, lambda n=n: run_scenario(n, base, tools)) for n in names]
+        jobs += [(f"seed {s}", lambda s=s: run_seed(s, base, tools)) for s in args.seed]
         for label, job in jobs:
             ch = job()
-            status = "PIROS" if ch.violations else "zöld"
+            status = "RED" if ch.violations else "green"
             print(f"{status}: {label}" + (f" — {ch.violations[0]}" if ch.violations else ""))
             if ch.violations or args.verbose:
                 for s in ch.steps:

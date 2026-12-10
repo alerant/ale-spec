@@ -1,9 +1,9 @@
-"""A telepítési mátrix — a telepítő saját listáiból, nem rögzített számból.
+"""The installation matrix — from the installer's own lists, not from a fixed number.
 
-platformok × prompt-nyelvek × projekt-nyelvek × (izolált + CI-ágensenként egy centralizált)
+platforms × prompt languages × project languages × (isolated + one centralized per CI agent)
 
-Egy új platform vagy CI-ágens így magától bekerül; a T0 teljesség-ellenőrzése jelez,
-ha nincs hozzá eset.
+A new platform or CI agent thus gets in by itself; T0's completeness check reports it if it has
+no case.
 """
 
 import importlib.util
@@ -18,7 +18,7 @@ _PLATFORM_CASE = re.compile(r'^\s*([a-z|-]+)\)\s*PLATFORM_CHOICE="\$2"', re.MULT
 
 @lru_cache(maxsize=1)
 def install_helper():
-    """Az `install-helper.py` modulként betöltve (a listái és a függvényei kellenek)."""
+    """`install-helper.py` loaded as a module (its lists and functions are needed)."""
     path = ROOT / "prompts" / "scripts" / "install-helper.py"
     spec = importlib.util.spec_from_file_location("alespec_install_helper", path)
     module = importlib.util.module_from_spec(spec)
@@ -28,11 +28,11 @@ def install_helper():
 
 @lru_cache(maxsize=1)
 def platforms():
-    """Az `install.sh` `--platform` ágának elfogadott értékei, a forrás sorrendjében."""
+    """The accepted values of the `--platform` branch of `install.sh`, in source order."""
     text = (ROOT / "install.sh").read_text(encoding="utf-8")
     match = _PLATFORM_CASE.search(text)
     if not match:
-        raise SystemExit("matrix: az install.sh --platform ágában nem találom a platformlistát")
+        raise SystemExit("matrix: cannot find the platform list in the --platform branch of install.sh")
     return tuple(match.group(1).split("|"))
 
 
@@ -45,7 +45,7 @@ def ci_agents():
 
 
 def lang_pairs():
-    """A prompt-nyelv × projekt-nyelv mind a négy (általánosan: n²) párja."""
+    """All four (in general: n²) pairs of prompt language × project language."""
     return tuple((p, q) for p in langs() for q in langs())
 
 
@@ -54,8 +54,8 @@ class Combo:
     platform: str
     prompt_lang: str
     project_lang: str
-    ci_agent: str = ""          # üres = izolált mód
-    training: bool = False      # gyakorló telepítés (`--training-mode`) — csak izolált módban
+    ci_agent: str = ""          # empty = isolated mode
+    training: bool = False      # training installation (`--training-mode`) — only in isolated mode
 
     @property
     def sdd_mode(self):
@@ -67,7 +67,7 @@ class Combo:
         return f"{self.platform}/{self.prompt_lang}-{self.project_lang}/{mode}" + ("/training" if self.training else "")
 
     def install_args(self, path):
-        """Az `install.sh` kapcsolói ehhez a kombinációhoz."""
+        """The `install.sh` switches for this combination."""
         args = ["--platform", self.platform, "--prompt-lang", self.prompt_lang,
                 "--project-lang", self.project_lang, "--path", str(path), "--force",
                 "--sdd-mode", self.sdd_mode]
@@ -80,7 +80,7 @@ class Combo:
         return args
 
 
-# A `command` CI-ág rögzített, tesztre szánt parancs-sablonja.
+# The fixed command template of the `command` CI branch, meant for tests.
 COMMAND_TEMPLATE = "claude -p {prompt} --dangerously-skip-permissions"
 
 
@@ -95,13 +95,13 @@ def full_matrix():
 
 
 def training_combos():
-    """A gyakorló telepítés platformonként, a két egynyelvű párral (`hu-hu`, `en-en`) — nem része a
-    144-es mátrixnak; a `T0/training-mode/*` és a `T1p/equal` méri."""
+    """The training installation per platform, with the two single-language pairs (`hu-hu`, `en-en`) —
+    not part of the 144 matrix; measured by `T0/training-mode/*` and `T1p/equal`."""
     return [Combo(platform, lang, lang, training=True) for platform in platforms() for lang in ("hu", "en")]
 
 
 def formula():
-    """A mátrix képlete és a tényleges darabszám (a `summary.md`-be)."""
+    """The matrix formula and the actual count (for `summary.md`)."""
     p, l, c = len(platforms()), len(langs()), len(ci_agents())
-    return (f"{p} platform × {l} prompt-nyelv × {l} projekt-nyelv × (izolált + {c} CI-ágens) "
+    return (f"{p} platforms × {l} prompt languages × {l} project languages × (isolated + {c} CI agents) "
             f"= {p * l * l * (1 + c)}")

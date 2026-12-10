@@ -1,14 +1,13 @@
-"""T1 — az `install.sh` ágai (`bats`), és a CI-belépők tokenköltség nélküli esetei.
+"""T1 — the branches of `install.sh` (`bats`), and the token-free cases of the CI entry points.
 
-- `T1/bats/<T1-NNN>` — a `tests/bats/install.bats` és az `install-plugin.bats` (az
-  `install-plugin.sh`) esetei, egyenként (`bats -f`); a lefedettséget a `# @case` sor mondja
-  meg (kapcsolók, hibaüzenetek, platformok, CI-ágensek);
-- `T1/bash32/<T1-NNN>` — a telepítőt a standard bemenetről hajtó (interaktív) esetek még
-  egyszer, a `tests/Containerfile.bash32` képében: a telepítőt bash 3.2 futtatja (a macOS
-  gyári bash-e), a `bats` a kép bash 5-ével fut;
-- `T1/selftest/<kombináció>` — minden centralizált telepítésen a
-  `.ci/ci-run-skill.sh --selftest` (a parancs-összeállítás, a végrehajtható fájl és a
-  kapu-scriptek, hitelesítés nélkül).
+- `T1/bats/<T1-NNN>` — the cases of `tests/bats/install.bats` and `install-plugin.bats` (for
+  `install-plugin.sh`), one by one (`bats -f`); the `# @case` line states the coverage
+  (switches, error messages, platforms, CI agents);
+- `T1/bash32/<T1-NNN>` — the cases that drive the installer from standard input (interactive)
+  once more, in the `tests/Containerfile.bash32` image: bash 3.2 runs the installer (the
+  stock macOS bash), `bats` runs with the image's bash 5;
+- `T1/selftest/<combination>` — `.ci/ci-run-skill.sh --selftest` on every centralized
+  install (command assembly, the executable and the gate scripts, without authentication).
 """
 
 import os
@@ -21,7 +20,7 @@ from .cases import Case, Result
 from .config import ROOT, TESTS
 
 BATS_DIR = TESTS / "bats"
-# a telepítő-szkript → a bats-fájlja (az eset-azonosítók a fájlok közt egyediek)
+# installer script → its bats file (case IDs are unique across the files)
 BATS_FILES = {"install.sh": BATS_DIR / "install.bats",
               "install-plugin.sh": BATS_DIR / "install-plugin.bats"}
 BASH32_CONTAINERFILE = TESTS / "Containerfile.bash32"
@@ -31,7 +30,7 @@ _ATTR = re.compile(r'(\w+)=("[^"]*"|\S+)')
 
 
 def parse_annotations(path):
-    """{eset: {"switches": set, "errors": set, "platforms": set, "ci": set}}."""
+    """{case: {"switches": set, "errors": set, "platforms": set, "ci": set}}."""
     out = {}
     for m in _CASE.finditer(path.read_text(encoding="utf-8")):
         attrs = {"switches": set(), "errors": set(), "platforms": set(), "ci": set()}
@@ -46,7 +45,7 @@ def parse_annotations(path):
 
 
 def case_files():
-    """{eset: a bats-fájlja}."""
+    """{case: its bats file}."""
     out = {}
     for path in BATS_FILES.values():
         for case_id in parse_annotations(path):
@@ -55,8 +54,8 @@ def case_files():
 
 
 def catalog():
-    """Az `install.sh` lefedettsége a fő kulcsokon; az `install-plugin.sh`-é a
-    `plugin_switches` / `plugin_errors` kulcson."""
+    """The coverage of `install.sh` under the main keys; that of `install-plugin.sh` under the
+    `plugin_switches` / `plugin_errors` keys."""
     ann = parse_annotations(BATS_FILES["install.sh"])
     pann = parse_annotations(BATS_FILES["install-plugin.sh"])
     cat = {"switches": set(), "errors": set(), "platforms": set(), "ci_agents": set(),
@@ -69,7 +68,7 @@ def catalog():
     for a in pann.values():
         cat["plugin_switches"] |= a["switches"]
         cat["plugin_errors"] |= a["errors"]
-    # a selftest minden platform × CI-ágens kombinációt lefed
+    # the selftest covers every platform × CI agent combination
     cat["ci_agents"] |= set(matrix.ci_agents())
     return cat
 
@@ -77,7 +76,7 @@ def catalog():
 def _bats_case(case_id, path):
     def run(ctx):
         if not shutil.which("bats"):
-            return Result("fail", "a `bats` nincs telepítve (dnf/apt install bats)")
+            return Result("fail", "`bats` is not installed (dnf/apt install bats)")
         r = ctx.run(["bats", "--tap", "-f", f"^{case_id} ", str(path)],
                     cwd=TESTS, stdin_devnull=True)
         if r.returncode == 0 and re.search(r"^ok \d+ ", r.stdout, re.MULTILINE):
@@ -88,7 +87,7 @@ def _bats_case(case_id, path):
 
 
 def interactive_cases(path=None):
-    """Az esetek, amelyek a telepítőt a standard bemenetről hajtják (`… | '$INSTALL'`,
+    """The cases that drive the installer from standard input (`… | '$INSTALL'`,
     `… | '$PLUGIN'`)."""
     out = []
     for p in ([path] if path else BATS_FILES.values()):
@@ -111,7 +110,7 @@ def _bash32_case(case_id, path):
                 t1p.image_tag(BASH32_CONTAINERFILE, BASH32_IMAGE)]
         v = ctx.run(base + ["/usr/local/bin/bash", "-c", "echo $BASH_VERSION"], stdin_devnull=True)
         if not v.stdout.startswith("3.2"):
-            return Result("fail", f"a kép bash-e nem 3.2: {v.stdout.strip() or v.stderr.strip()}"[:300])
+            return Result("fail", f"the image's bash is not 3.2: {v.stdout.strip() or v.stderr.strip()}"[:300])
         r = ctx.run(base + ["PATH=/bin:/usr/bin:/sbin:/usr/sbin", "ALESPEC_TEST_BASH=/usr/local/bin/bash",
                             "bats", "--tap", "-f", f"^{case_id} ", f"/repo/tests/bats/{path.name}"],
                     stdin_devnull=True)
@@ -122,10 +121,10 @@ def _bash32_case(case_id, path):
     return run
 
 
-# A CI-ágens a skillt név szerint hívja, a látott telepítésből. A `copilot` ág selftestje
-# ezt ellenőrzi is (`copilot skill list`): ha a projekt telepítése olyan platformé, amelynek
-# a skilljeit a Copilot nem olvassa (mérve: a `.cursor/skills/`-et nem; a `.claude/` és az
-# `.agents/` alattit igen), a helyes eredmény a piros selftest, az újratelepítés parancsával.
+# The CI agent calls the skill by name, from the install it sees. The selftest of the `copilot`
+# branch checks this too (`copilot skill list`): if the project is installed for a platform whose
+# skills Copilot does not read (measured: not `.cursor/skills/`; yes under `.claude/` and
+# `.agents/`), the correct result is a red selftest with the reinstall command.
 COPILOT_MISMATCH_MARK = "--platform copilot"
 
 
@@ -135,11 +134,11 @@ def _selftest_case(combo):
         dest.mkdir()
         res = layout.install(combo, dest)
         if res.returncode != 0:
-            return Result("fail", f"a telepítés bukott (rc={res.returncode})")
+            return Result("fail", f"the install failed (rc={res.returncode})")
         env = dict(os.environ)
         if combo.ci_agent == "antigravity" and not env.get("GEMINI_API_KEY"):
-            # a T1 tokenköltség nélküli: a selftest csak a kulcs MEGLÉTÉT nézi, a
-            # valódi hitelesítést a tesztkészlet nem méri (a CI-ágensek viselkedése nincs tesztelve)
+            # T1 is token-free: the selftest only checks that the key EXISTS; the suite does not
+            # measure real authentication (the CI agents' behavior is not tested)
             env["GEMINI_API_KEY"] = "t1-selftest-dummy"
         r = ctx.run(["bash", ".ci/ci-run-skill.sh", "--selftest"], cwd=dest, stdin_devnull=True,
                     timeout=120, env=env)
@@ -149,8 +148,8 @@ def _selftest_case(combo):
             return Result("pass")
         if r.returncode == 2 and combo.ci_agent == "copilot" and combo.platform != "copilot" \
                 and COPILOT_MISMATCH_MARK in out and len(bad) == 1:
-            return Result("pass", "", {"expected": "a Copilot nem látja ennek a platformnak a skilljeit — "
-                                                   "a selftest ezt jelzi"})
+            return Result("pass", "", {"expected": "Copilot does not see this platform's skills — "
+                                                   "the selftest reports it"})
         return Result("fail", f"--selftest rc={r.returncode}: {' | '.join(bad[:3])}"[:300])
     return run
 

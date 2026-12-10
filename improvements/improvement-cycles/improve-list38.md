@@ -1070,6 +1070,18 @@ skip_exemptions: []
   a puszta `D2` számít, a `can-implement` ugyanígy, a `can-merge` a nem változott oldalt nevezi, a „nem érintett” sort
   kihagyja, a lezárt kör nem mért, a list38 zöld). Célzott futás `20261210T012131Z-targeted`: 1069 pass, 15,6 perc;
   `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
+- 2026-12-10 — `P12` kész (`L38-D24`): az asdev eszköz és a keret-teszt angol. Az `improvement-gate.py`, az
+  `improvement-status.py` és az `improvements/install.sh` súgója, üzenetei, megjegyzései angolok (`ZÁR` → `BLOCKED`,
+  `HIBA` → `ERROR`; a kör szókincse — állapotnevek, szakaszcímek — a listából olvasva magyar marad, indoklással); a
+  futtató kimenete, a `summary.md` szövege és a `summary.json` szöveges értékei angolok (a kulcsok változatlanok); a
+  `tests/lib/*.py`, a bats- és a Pester-fájlok megjegyzései, docstringjei, esetnevei angolok, a magyar termék-adat (a
+  termék kimenetével összevetett minták, fixture-szöveg, `tests/answers/`, `tests/t0-data/`) bájtra változatlan. Az
+  idéző helyek: `asdev-merge-and-release` (`BLOCKED`), meta-prompt; más idézet nincs (grep). Új őr:
+  `T0/static/asdev-english` (`tests/lib/asdev_english.py`) — megjegyzés, docstring, bats `@test`, Pester-név magyar betűt
+  csak idézett termék-szóban tartalmazhat. Mérve (`E21`/`E22`): a `--help` angol, a list38 olvasható (`can-implement`,
+  `doc-check` zöld), az esetszám pontosan eggyel nőtt (1154 → 1155, az őr). A referencia-jegyzék újra elfogadva (a fejléce
+  angol lett). Célzott futás `20261210T061533Z-targeted`: 1155 pass, 28,3 perc; `lang-parity` (alap, `--strict`),
+  `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

@@ -57,7 +57,7 @@
   - [ ] elfogadási próba: `E32`
 - [x] `P20` — kötelező dokumentáció: `doc-check`, `can-implement`, `can-merge`
   - [ ] elfogadási próba: `E33`
-- [ ] `P12` — angol asdev eszköz és keret-teszt
+- [x] `P12` — angol asdev eszköz és keret-teszt
   - [ ] elfogadási próba: `E21`, `E22`
 - [ ] `P14` — a teszt-LLD az asdev eszközben
   - [ ] elfogadási próba: `E26`

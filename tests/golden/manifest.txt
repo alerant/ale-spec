@@ -1,6 +1,6 @@
-# A T0 referencia-jegyzéke: kombináció · relatív út · SHA-256 (a forrás refje <REF>-re
-# cserélve). A centralizált kombinációk az izolált párjukhoz mért eltérést tárolják
-# (`-` = a fájl ott nincs). Csak `tests/run-framework-test.py --level 0 --accept` írja.
+# The T0 reference manifest: combination · relative path · SHA-256 (the source ref replaced
+# by <REF>). The centralized combinations store their difference from their isolated pair
+# (`-` = the file is not there). Written only by `tests/run-framework-test.py --level 0 --accept`.
 antigravity-legacy/en-en/antigravity	.ci/ci-run-review-merge.sh	95d3d66346cbe0442f1dc6cfdb1f49dfa14e6062d4860550f920b931179570c0
 antigravity-legacy/en-en/antigravity	.ci/ci-run-skill.sh	2633345c1ba0bb575b66970f12498ad0badaa1eb97d2724c09d6edc155972821
 antigravity-legacy/en-en/antigravity	.ci/ci-status.sh	baec0b00785d7b856928dfa7865a20d893650b079b93f96856c36cd2dbb5cef9

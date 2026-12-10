@@ -1,9 +1,9 @@
-"""T0/scripts — a `gitleaks` gyári plugin, token nélkül (a minta: `tests/lib/t0plugins_factory.py`).
+"""T0/scripts — the `gitleaks` factory plugin, without a token (the pattern: `tests/lib/t0plugins_factory.py`).
 
-A konténert egy hamis `podman` adja (a `PATH` elején): a `-v <gazda>:<konténer>` csatolásokból és a
-kimeneti kapcsolóból (`--report-path`, `--output`, `-J`) kiszámolja, hová írna az eszköz, és oda
-másolja a `FAKE_OUT_<MÓD>` fájlt (a mód a parancs `dir` / `git` / `fs` szava, különben `DEFAULT`).
-A `trivy-fs` és a `zap` esetei ugyanezt a futtatót használják.
+The container comes from a fake `podman` (at the front of `PATH`): from the `-v <host>:<container>` mounts and the
+output switch (`--report-path`, `--output`, `-J`) it works out where the tool would write, and copies the
+`FAKE_OUT_<MODE>` file there (the mode is the command's `dir` / `git` / `fs` word, otherwise `DEFAULT`).
+The `trivy-fs` and `zap` cases use the same runtime.
 """
 
 import json
@@ -17,7 +17,7 @@ PLUGINS = ROOT / "prompts" / "plugins"
 PY = sys.executable
 
 FAKE_RUNTIME = r'''#!{py}
-"""Hamis podman / docker: a kért kimeneti fájlba a FAKE_OUT_<MÓD> tartalmát másolja."""
+"""Fake podman / docker: copies the FAKE_OUT_<MODE> content into the requested output file."""
 import os, sys, shutil
 args = sys.argv[1:]
 with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as fh:
@@ -77,7 +77,7 @@ def run_point(ctx, root, point, n, env, round_dir=None):
 
 
 def shape(ctx, name, problems):
-    """`plugin_loader.py validate` és `selftest`."""
+    """`plugin_loader.py validate` and `selftest`."""
     r = _run(ctx, ctx.workdir, PLUGINS, "validate", str(PLUGINS / name), script="plugin_loader.py")
     expect(r, 0, f"`{name}` (command,", problems=problems, label=f"validate {name}")
     r = _run(ctx, ctx.workdir, PLUGINS, "selftest", str(PLUGINS / name), script="plugin_loader.py")
@@ -91,12 +91,12 @@ def _leak(rule, file, secret, line, commit=""):
 
 
 def _gitleaks(ctx):
-    """E9 — a `gitleaks`: a `validate` és a `selftest` zöld; a munkafa és a ciklus commitjai is
-    futnak (két scan, a commit-tartomány a ciklus alap- és fej-commitja); ugyanaz a titok a
-    munkafában és egy commitban egy tétel, a gitignore-olt fájl (`.alespec-secrets/`) találata nem tétel, a sor elmozdulása után is ugyanazzal az `id`-vel
-    (`gitleaks:<szabály>:<fájl>:<ujjlenyomat>`), két különböző titok két tétel; a titok értéke
-    sem a válaszban, sem a kimeneti mappában nincs; tiszta → `PASS`; futtató nélkül
-    `FAIL_FATAL` (a `check` is); olvashatatlan riport → `FAIL_FATAL`."""
+    """E9 — `gitleaks`: `validate` and `selftest` are green; both the working tree and the cycle's commits are
+    scanned (two scans, the commit range is the cycle's base and head commit); the same secret in the
+    working tree and in a commit is one item, a hit in a gitignored file (`.alespec-secrets/`) is no item, with the same `id` after the line moves
+    (`gitleaks:<rule>:<file>:<fingerprint>`), two different secrets are two items; the secret's value
+    is neither in the response nor in the output folder; clean → `PASS`; without a runtime
+    `FAIL_FATAL` (`check` too); unreadable report → `FAIL_FATAL`."""
     problems = []
     shape(ctx, "gitleaks", problems)
     root, _ = _project(ctx)
@@ -118,42 +118,42 @@ def _gitleaks(ctx):
         git_json.write_text(json.dumps([_leak("github-pat", "app.py", secret_a, line + 1, commit="abcdef1234567")]),
                             encoding="utf-8")
         r, rd = run_point(ctx, root, "validate_scan", n, env)
-        expect(r, 1, "03-gitleaks (gitleaks, command): FAIL_FIXABLE", "rotate", problems=problems, label=f"{n}. kör")
+        expect(r, 1, "03-gitleaks (gitleaks, command): FAIL_FIXABLE", "rotate", problems=problems, label=f"round {n}")
         out = root / rd / "plugins/validate_scan/03-gitleaks"
         try:
             res = _result(root, f"{rd}/plugins/validate_scan/03-gitleaks/result.json")
             ids.append(sorted(it["id"] for it in res.get("items", [])))
         except (OSError, ValueError) as e:
-            problems.append(f"{n}. kör: a válasz nem olvasható: {e}")
+            problems.append(f"round {n}: the response is not readable: {e}")
         text = r.stdout + r.stderr + "".join(p.read_text(encoding="utf-8", errors="replace")
                                              for p in out.rglob("*") if p.is_file())
         if secret_a in text or secret_b in text:
-            problems.append(f"{n}. kör: a titok értéke a válaszban vagy a kimeneti mappában")
+            problems.append(f"round {n}: the secret's value is in the response or in the output folder")
     if len(ids) == 2 and (len(ids[0]) != 2 or ids[0] != ids[1]
                           or not all(i.startswith(("gitleaks:github-pat:app.py:", "gitleaks:aws-access-token:conf.py:"))
                                      for i in ids[0])):
-        problems.append(f"a tételek: nem két tétel, vagy nem stabil az id a sor elmozdulásakor: {ids}")
+        problems.append(f"the items: not two items, or the id is not stable when the line moves: {ids}")
     log = (ctx.workdir / "runtime.log").read_text(encoding="utf-8") if (ctx.workdir / "runtime.log").is_file() else ""
     base = git(root, "merge-base", "main", "HEAD").stdout.strip()
     if " dir " not in log or " git " not in log or f"{base}.." not in log:
-        problems.append(f"a két scan (munkafa és a ciklus commitjai) nem futott: {log[-300:]}")
-    # tiszta
+        problems.append(f"the two scans (working tree and the cycle's commits) did not run: {log[-300:]}")
+    # clean
     dir_json.write_text("[]", encoding="utf-8")
     git_json.write_text("[]", encoding="utf-8")
     r, _ = run_point(ctx, root, "validate_scan", 3, env)
-    expect(r, 0, "03-gitleaks (gitleaks, command): PASS", problems=problems, label="tiszta")
-    # olvashatatlan riport
+    expect(r, 0, "03-gitleaks (gitleaks, command): PASS", problems=problems, label="clean")
+    # unreadable report
     dir_json.write_text("{not json", encoding="utf-8")
     r, _ = run_point(ctx, root, "validate_scan", 4, env)
-    expect(r, 2, "FAIL_FATAL", "no readable report", problems=problems, label="olvashatatlan riport")
-    # futtató nélkül
+    expect(r, 2, "FAIL_FATAL", "no readable report", problems=problems, label="unreadable report")
+    # without a runtime
     r, _ = run_point(ctx, root, "validate_scan", 5, no_runtime_env(ctx))
     expect(r, 2, "03-gitleaks (gitleaks, command): FAIL_FATAL", "Install podman or docker", problems=problems,
-           label="nincs futtató")
+           label="no runtime")
     r = _run(ctx, root, PLUGINS, "--check", "03-gitleaks", env=no_runtime_env(ctx))
-    expect(r, 2, "FAIL_FATAL", problems=problems, label="check nincs futtató")
+    expect(r, 2, "FAIL_FATAL", problems=problems, label="check, no runtime")
     r = _run(ctx, root, PLUGINS, "--check", "03-gitleaks", env=env)
-    expect(r, 0, "03-gitleaks: PASS", problems=problems, label="check van futtató")
+    expect(r, 0, "03-gitleaks: PASS", problems=problems, label="check, runtime present")
     return done(ctx, problems)
 
 

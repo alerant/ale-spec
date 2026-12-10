@@ -1,4 +1,4 @@
-"""A telepített fa platformonként — a rétegek ezt használják (egy helyen él)."""
+"""The installed tree per platform — the layers use this (it lives in one place)."""
 
 import os
 import subprocess
@@ -21,7 +21,7 @@ PLATFORM_DIR = {
 
 
 def agent_file(platform, name):
-    """Az ágens telepített fájlja a projekt gyökeréhez képest."""
+    """The agent's installed file relative to the project root."""
     return {
         "claude": f".claude/agents/{name}.md",
         "codex": f".codex/agents/{name}.toml",
@@ -37,7 +37,7 @@ def skill_file(platform, stem):
 
 
 def install(combo, dest, src_root=None, env=None, timeout=300, extra_args=()):
-    """`install.sh` a kombinációval egy (meglévő) célmappába; a kimenet visszaadva."""
+    """`install.sh` with the combination into an (existing) target folder; returns the output."""
     src = Path(src_root or ROOT)
     run_env = dict(os.environ if env is None else env)
     run_env.setdefault("NO_COLOR", "1")

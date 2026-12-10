@@ -1,6 +1,6 @@
-"""Az ütemező: a helyi rétegek (`local`) és a végigfutás (`e2e`) külön sorban, a sorok
-párhuzamosan, a soron belül is párhuzamosan a felső határig; esetenkénti időkorlát; kemény
-leállítás 60 percnél."""
+"""The scheduler: the local layers (`local`) and the end-to-end run (`e2e`) in separate queues,
+the queues in parallel, and in parallel within a queue up to the limit; a timeout per case; a hard
+stop at 60 minutes."""
 
 import json
 import threading
@@ -28,8 +28,8 @@ def _load_times():
 
 
 def estimate(cases):
-    """A futás becsült ideje (s) a korábbi futásidőkből; ismeretlen esetnél a réteg
-    átlaga, ennek híján az időkorlát fele. A sorok párhuzamosak → a leglassabb sor."""
+    """The run's estimated time (s) from earlier run times; for an unknown case the layer's
+    average, failing that half the timeout. The queues run in parallel → the slowest queue."""
     times = _load_times()
     by_layer = {}
     for cid, sec in times.items():
@@ -53,8 +53,8 @@ def estimate(cases):
 
 
 def _critical_path(cases, times):
-    """A végigfutás ideje: a leghosszabb út a lépések `after` láncán (a lépés a szülőjére vár);
-    a még nem mért lépés `config.E2E_STEP_ESTIMATE`."""
+    """The end-to-end run's time: the longest path along the steps' `after` chain (a step waits
+    for its parent); a step not measured yet counts as `config.E2E_STEP_ESTIMATE`."""
     by_id = {c.id: c for c in cases}
     memo = {}
 
@@ -76,7 +76,7 @@ def _save_times(records):
         if rec["status"] not in ("pass", "fail") or not rec.get("duration"):
             continue
         if rec["queue"] == "e2e":
-            # a lépés-eset a szülőjére is vár: a saját ideje a CLI-hívásé; az összesítő nem lépés
+            # a step case also waits for its parent: its own time is the CLI call's; the total is not a step
             own = (rec.get("details") or {}).get("seconds")
             if rec["tags"].get("after") == "*" or (own is None and rec["tags"].get("after")):
                 continue
@@ -88,7 +88,7 @@ def _save_times(records):
 
 
 def run_all(cases, cases_dir, progress=print):
-    """Lefuttatja az eseteket; a visszatérés eset-rekordok listája (a bemenet sorrendjében)."""
+    """Runs the cases; returns a list of case records (in the order of the input)."""
     started = time.monotonic()
     hard_deadline = started + config.HARD_DEADLINE_SECONDS
     registry = ProcessRegistry()
@@ -105,18 +105,18 @@ def run_all(cases, cases_dir, progress=print):
         t0 = time.monotonic()
         try:
             if stop.is_set():
-                result = Result("fail", "nem futott le: a futás elérte a 60 perces határidőt")
+                result = Result("fail", "did not run: the run reached the 60-minute deadline")
             else:
                 result = case.run(ctx)
                 if not isinstance(result, Result):
-                    result = Result("fail", f"az eset nem adott eredményt: {result!r}")
+                    result = Result("fail", f"the case returned no result: {result!r}")
         except TimeoutError as exc:
-            result = Result("fail", f"időtúllépés: {exc}")
-        except Exception as exc:  # noqa: BLE001 — az eset hibája `fail`, nem a futtatóé
+            result = Result("fail", f"timeout: {exc}")
+        except Exception as exc:  # noqa: BLE001 — the case's error is a `fail`, not the runner's
             ctx.log(traceback.format_exc())
-            result = Result("fail", f"kivétel: {type(exc).__name__}: {exc}")
+            result = Result("fail", f"exception: {type(exc).__name__}: {exc}")
         if stop.is_set() and result.status == "pass" and time.monotonic() > hard_deadline:
-            result = Result("fail", "a 60 perces határidő után fejeződött be")
+            result = Result("fail", "finished after the 60-minute deadline")
         duration = time.monotonic() - t0
         if result.status == "fail":
             ctx.keep_workdir()
@@ -160,7 +160,7 @@ def run_all(cases, cases_dir, progress=print):
         done, pending = wait(pending, timeout=min(timeout, 5), return_when=FIRST_COMPLETED)
     if pending:
         stop.set()
-        progress("  ✗ a futás elérte a 60 perces határidőt — a futó esetek leállnak")
+        progress("  ✗ the run reached the 60-minute deadline — the running cases are stopped")
         registry.kill_all()
         for pool in pools.values():
             pool.shutdown(wait=False, cancel_futures=True)
@@ -174,7 +174,7 @@ def run_all(cases, cases_dir, progress=print):
         if rec is None:
             rec = {"id": case.id, "layer": case.layer, "queue": case.queue, "tags": case.tags,
                    "status": "fail", "duration": 0.0, "log": None, "details": {},
-                   "reason": "nem futott le: a futás elérte a 60 perces határidőt"}
+                   "reason": "did not run: the run reached the 60-minute deadline"}
         out.append(rec)
     _save_times(out)
     return out, time.monotonic() - started, stop.is_set()

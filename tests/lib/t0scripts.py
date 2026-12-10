@@ -1,12 +1,12 @@
-"""T0/scripts — a keret scriptjeinek ágai, token nélkül, eldobható git-tárolóban.
+"""T0/scripts — the branches of the framework's scripts, token-free, in a throwaway git repository.
 
-Minden eset a repó `prompts/scripts/` alatti scriptjét hívja (a nyelvi tábla a repó magyar
-szelete), egy ideiglenes projektben: `conventions.md`, szükség szerint ciklusmappa, git
-(vagy No-VCS), csupasz helyi távoli. Az esetek a kimenet kódját és a szövegét mérik — a
-megállás mellett a javaslatot és a kimásolható parancsot is (`/as-…`, `--keep`, a script
-hívása).
+Every case calls a script under the repo's `prompts/scripts/` (the language table is the repo's
+Hungarian slice), in a temporary project: `conventions.md`, a cycle folder when needed, git
+(or No-VCS), a bare local remote. The cases measure the exit code and the text of the output —
+besides the stop, the suggestion and the copyable command too (`/as-…`, `--keep`, the script's
+invocation).
 
-  T0/scripts/<script>/<eset>
+  T0/scripts/<script>/<case>
 """
 
 import json
@@ -25,7 +25,7 @@ SCRIPTS = ROOT / "prompts" / "scripts"
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
 
-# ── a minta-`conventions.md` darabjai ────────────────────────────────────────
+# ── the pieces of the sample `conventions.md` ────────────────────────────────
 
 MARKER = "**Konvenciók formátuma:** 10\n\n"
 GIT = "## Git és branching konvenciók\n\n- **Verziókezelő:** git\n- **Fő branch:** `main`\n" \
@@ -45,8 +45,8 @@ DEPLOY = ("## Deploy a teszt-környezetre\n\n**Deploy állapota:** `{dev}`\n**Ci
           "**Dev deploy a validálásban:** {devval}\n**Dev deploy útvonala:** {route}\n\n")
 TLS = "## HTTPS és tanúsítványok\n\n**HTTPS mindenhol:** {https}\n**Helyi tanúsítványok:** `local-tls.py`\n\n"
 TESTS = ("## Teszt-futtatás\n\n**Teszt-kategóriák:** unit\n\n")
-# A mai sablon többi nem-mag szakasza: a jelölővel bíró fájlból hiányzó szakasz el nem
-# döntött, ezért a minta mindet hordozza (egy eset a `rest=""`-tel hagyja el őket).
+# The other non-core sections of today's template: a section missing from a file with the marker is
+# undecided, so the sample carries all of them (one case drops them with `rest=""`).
 REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n| Modul | Munkakönyvtár | Verzió-szinkron parancs |\n|---|---|---|\n| — | — | — |\n\n"
         "## Projekt referenciák\n\nnincs\n\n## Ale-spec hibajelentés\n\n**Cél:** helyben\n\n")
 
@@ -54,7 +54,7 @@ REST = ("## Teszt-riportolás\n\nnincs előírás\n\n## Verziózás\n\n| Modul |
 def conventions(marker=True, vcs=True, arch=ARCH, pr="no", skip="no", dev="not-needed — nincs",
                 trial="not-needed — nincs", mode="—", https="nem — helyi", rest=REST, devval="`undecided`",
                 route="—", cdt=None):
-    # a `Ciklusvégi dev-teszt`: a `ready` mintákban `igen` (a régi viselkedés: a ciklusvég telepít), különben `nem`
+    # `Ciklusvégi dev-teszt`: `igen` in the `ready` samples (the old behavior: the cycle end deploys), otherwise `nem`
     cdt = cdt or ("igen" if str(dev).startswith("ready") else "nem")
     return ("# Projekt konvenciók\n\n" + (MARKER if marker else "") + (GIT if vcs else NO_VCS) + arch
             + RM.format(pr=pr, skip=skip) + DEPLOY.format(dev=dev, trial=trial, mode=mode, devval=devval,
@@ -69,17 +69,17 @@ def git(cwd, *args):
                           env=dict(os.environ, **GIT_ENV))
 
 
-# A gyakorló figyelmeztetés a tesztek saját commitjaiban (`T0/scripts/training-banner/gates-*`): a
-# szálhoz kötött kapcsoló alatt a `git commit` előtt a commitba kerülő hatókörbeli Markdown-fájlok
-# elé kerül a blokk — ahogy egy gyakorló telepítésben a `phase-commit.py` teszi. A meglévő
-# kapu-esetek így olyan projekten futnak, amelynek minden commitolt ciklus-fájlja a blokkal kezdődik.
+# The training warning in the tests' own commits (`T0/scripts/training-banner/gates-*`): under the
+# thread-bound switch, before `git commit` the block is put in front of the in-scope Markdown files
+# going into the commit — as `phase-commit.py` does in a training install. The existing gate cases
+# thus run on a project whose every committed cycle file starts with the block.
 import threading  # noqa: E402
 
 _TB = threading.local()
 
 
 def _banner_no_vcs(cwd):
-    """Git nélküli próbaprojektben a hívás előtt minden hatókörbeli fájl a blokkal kezdődik."""
+    """In a git-less trial project, before the call every in-scope file starts with the block."""
     sys.path.insert(0, str(SCRIPTS))
     try:
         import training_banner
@@ -119,7 +119,7 @@ def _banner_before_commit(cwd, all_tracked):
 
 
 def project(ctx, conv_text, vcs=True, cycle=None, files=None, remote=False, branch=None):
-    """Egy ideiglenes projekt: (útvonal). A `files` {út: tartalom}."""
+    """A temporary project: (path). `files` is {path: content}."""
     root = ctx.workdir / "proj"
     root.mkdir(parents=True, exist_ok=True)
     (root / "conventions.md").write_text(conv_text, encoding="utf-8")
@@ -161,11 +161,11 @@ def script(ctx, name, *args, cwd, env=None):
 def expect(r, code, *needles, problems, label):
     text = (r.stdout or "") + (r.stderr or "")
     if r.returncode != code:
-        problems.append(f"{label}: rc={r.returncode} (várt {code}) — {text.strip()[-240:]}")
+        problems.append(f"{label}: rc={r.returncode} (expected {code}) — {text.strip()[-240:]}")
         return
     for n in needles:
         if n not in text:
-            problems.append(f"{label}: a kimenetben nincs: {n!r} — {text.strip()[-240:]}")
+            problems.append(f"{label}: not in the output: {n!r} — {text.strip()[-240:]}")
 
 
 def done(ctx, problems):
@@ -174,7 +174,7 @@ def done(ctx, problems):
     return Result("fail", problems[0][:300]) if problems else Result("pass")
 
 
-# ── main-ahead-check — a fázis belépője ──────────────────────────────────────
+# ── main-ahead-check — the phase's entry ─────────────────────────────────────
 
 def _mac_old_format(skill, env=None):
     def run(ctx):
@@ -188,10 +188,10 @@ def _mac_old_format(skill, env=None):
 
 
 def _mac_cycle_prereq(ctx):
-    """Az `/as-add-cycles` belépője a ciklusok előfeltételén: `undecided` architektúra és referenciák, az LLD
-    mutatója nélküli referenciák (üres, helyőrző, „nincs”) és a hiányzó `specs/test-conventions.md` → `exit 1`, mindhárom tétel a pótlás parancsával és példával; a
-    „még nincs megadva” nyilatkozat (`specs/test-conventions.md`) és a kitöltött szakaszok mellett `exit 0`;
-    a TC8 kapu a nyilatkozatot kihagyja."""
+    """The `/as-add-cycles` entry on the cycles' prerequisite: `undecided` architecture and references,
+    references without the LLD pointer (empty, placeholder, „nincs”) and the missing `specs/test-conventions.md` → `exit 1`, all three items with the command and an example to fill them in; with
+    the „még nincs megadva” declaration (`specs/test-conventions.md`) and filled sections `exit 0`;
+    the TC8 gate skips the declaration."""
     keys = _rs_keys()
     problems = []
     rest = REST.replace("## Projekt referenciák\n\nnincs\n", "## Projekt referenciák\n\n`undecided`\n")
@@ -199,23 +199,23 @@ def _mac_cycle_prereq(ctx):
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     expect(r, 1, keys["mac_prereq_head"].split("(")[0], "/as-project-setup architecture",
            "/as-project-setup references", "/as-project-setup test-conventions", "docs/design/lld.md",
-           problems=problems, label="mind a három hiányzik")
+           problems=problems, label="all three missing")
     (root / "conventions.md").write_text(conventions(), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     expect(r, 1, "/as-project-setup references", "LLD", "/as-project-setup test-conventions", problems=problems,
-           label="referenciák „nincs” — az LLD hiányzik")
+           label="references „nincs” — the LLD is missing")
     lld = REST.replace("## Projekt referenciák\n\nnincs\n",
                        "## Projekt referenciák\n\n- **HLD (High Level Design):** nincs még — később\n"
                        "- **LLD (Low Level Design):** _(pl. docs/design/lld.md)_\n")
     (root / "conventions.md").write_text(conventions(rest=lld), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
-    expect(r, 1, "/as-project-setup references", problems=problems, label="az LLD sablon-helyőrző")
+    expect(r, 1, "/as-project-setup references", problems=problems, label="the LLD is a template placeholder")
     lld = lld.replace("_(pl. docs/design/lld.md)_", "docs/design/lld.md")
     (root / "conventions.md").write_text(conventions(rest=lld), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
-    expect(r, 1, "/as-project-setup test-conventions", problems=problems, label="csak a teszt-konvenciók hiányoznak")
+    expect(r, 1, "/as-project-setup test-conventions", problems=problems, label="only the test conventions are missing")
     if "/as-project-setup architecture" in (r.stdout or "") or "/as-project-setup references" in (r.stdout or ""):
-        problems.append("a kitöltött architektúrát vagy LLD-t is hiányolja")
+        problems.append("it also asks for the filled architecture or LLD")
     (root / "specs").mkdir(exist_ok=True)
     (root / "specs" / "test-conventions.md").write_text(
         "# Teszt konvenciók\n\n**Állapot:** még nincs megadva — a tesztkörnyezet most épül\n", encoding="utf-8")
@@ -223,9 +223,9 @@ def _mac_cycle_prereq(ctx):
     expect(r, 0, problems=problems, label="nyilatkozattal")
     (root / "specs" / "test-conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycle-before-current", cwd=root)
-    expect(r, 1, "/as-project-setup test-conventions", problems=problems, label="előrevett ciklus, teszt-konvenciók nélkül")
+    expect(r, 1, "/as-project-setup test-conventions", problems=problems, label="cycle added before, without test conventions")
     r = script(ctx, "cycle-renumber.py", "--check-running", cwd=root)
-    expect(r, 1, "/as-add-cycles", problems=problems, label="előrevett ciklus, futó ciklus nélkül")
+    expect(r, 1, "/as-add-cycles", problems=problems, label="cycle added before, without a running cycle")
     (root / "specs" / "test-conventions.md").write_text(
         "# Teszt konvenciók\n\n**Állapot:** még nincs megadva — a tesztkörnyezet most épül\n", encoding="utf-8")
     r = script(ctx, "tc8-gate-check.py", cwd=root)
@@ -234,8 +234,8 @@ def _mac_cycle_prereq(ctx):
 
 
 def _tc8_setup_marker(ctx):
-    """TC8 4. check: a `00` által a beállításkor ellenőrzött `R01` recept `Utolsó futás: 00-project-setup`
-    jelölője friss marker (nem `FAIL`); a jelölő nélküli (`—`) recept `FAIL`."""
+    """TC8 check 4: the `Utolsó futás: 00-project-setup` mark of recipe `R01`, checked by `00` at setup,
+    is a fresh marker (not `FAIL`); a recipe without the mark (`—`) is `FAIL`."""
     problems = []
     root = ctx.workdir / "tc8"
     (root / "specs").mkdir(parents=True)
@@ -249,67 +249,67 @@ def _tc8_setup_marker(ctx):
         r = script(ctx, "tc8-gate-check.py", cwd=root)
         has = "recept `R01`" in (r.stdout or "") and "FAIL" in (r.stdout or "").split("recept `R01`")[0][-30:]
         if has != fail:
-            problems.append(f"{marker}: a marker-FAIL {has} (várt {fail}) — {(r.stdout or '')[-400:]}")
+            problems.append(f"{marker}: marker-FAIL {has} (expected {fail}) — {(r.stdout or '')[-400:]}")
     return done(ctx, problems)
 
 
 def _mac_old_format_sync(ctx):
-    """A szinkron belépője régi formátumú (és hibás kötött értékű) `conventions.md` mellett nem áll
-    meg: a fő ág frissített fájlját épp a szinkron hozza át; ugyanott az `as-analyze` (a következő
-    fázis) a `/as-project-setup frissítés`-sel továbbra is megáll."""
+    """The sync's entry does not stop on an old-format (and wrong bound-value) `conventions.md`:
+    the sync is exactly what brings over the main branch's updated file; on the same project `as-analyze`
+    (the next phase) still stops with `/as-project-setup frissítés`."""
     problems = []
     root = project(ctx, conventions(marker=False))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-synchronize", cwd=root)
-    expect(r, 0, problems=problems, label="szinkron, régi formátum")
+    expect(r, 0, problems=problems, label="sync, old format")
     if "/as-project-setup" in (r.stdout or ""):
-        problems.append(f"szinkron, régi formátum: frissítést kér — {(r.stdout or '').strip()[-240:]}")
+        problems.append(f"sync, old format: asks for an update — {(r.stdout or '').strip()[-240:]}")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-analyze", cwd=root)
-    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="as-analyze, régi formátum")
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="as-analyze, old format")
     bad = ctx.workdir / "bad"
     bad.mkdir()
     (bad / "conventions.md").write_text(bound_conventions(merge="merge commit, hogy látsszon"), encoding="utf-8")
     git(bad, "init", "-q", "-b", "main"); git(bad, "add", "-A"); git(bad, "commit", "-q", "-m", "init")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-synchronize", cwd=bad)
-    expect(r, 0, problems=problems, label="szinkron, hibás kötött érték")
+    expect(r, 0, problems=problems, label="sync, wrong bound value")
     return done(ctx, problems)
 
 def _mac_format_2(ctx):
-    """A `2`-es jelölő (a régi Sonar-mezők alakja) régi formátum: a belépő a `frissítés`-re küld."""
+    """Marker `2` (the shape of the old Sonar fields) is an old format: the entry points to `frissítés`."""
     root = project(ctx, set_marker(conventions(), 2))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     problems = []
-    expect(r, 1, "/as-project-setup frissítés", "`2`", problems=problems, label="jelölő 2")
+    expect(r, 1, "/as-project-setup frissítés", "`2`", problems=problems, label="marker 2")
     return done(ctx, problems)
 
 
 def _mac_format_3(ctx):
-    """A `3`-as jelölő (a kategória-oszlop nélküli riport-tábla alakja) régi formátum: a
-    belépő a `frissítés`-re küld."""
+    """Marker `3` (the report table's shape without the category column) is an old format: the
+    entry points to `frissítés`."""
     root = project(ctx, set_marker(conventions(), 3))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     problems = []
-    expect(r, 1, "/as-project-setup frissítés", "`3`", problems=problems, label="jelölő 3")
+    expect(r, 1, "/as-project-setup frissítés", "`3`", problems=problems, label="marker 3")
     return done(ctx, problems)
 
 
-# ── conventions-check — a kötött értékű mezők ────────────────────────────────
+# ── conventions-check — the bound-value fields ───────────────────────────────
 
 MS = ("## Merge stratégia\n\n- **Szolgáltató:** {provider}\n- **Merge típusa:** {merge}\n"
       "_a ciklus ága a történetben is látsszon_\n\n")
 
 
 def bound_conventions(merge="merge commit", provider="Lokális (nincs PR)", **kw):
-    """A minta-`conventions.md` a `## Merge stratégia` szakasszal (a kötött mezők közül a
-    `Szolgáltató` és a `Merge típusa`)."""
+    """The sample `conventions.md` with the `## Merge stratégia` section (of the bound fields,
+    `Szolgáltató` and `Merge típusa`)."""
     return conventions(**kw) + MS.format(provider=provider, merge=merge)
 
 
 def _cc_values(ctx):
-    """`values`: a tiszta fájl `exit 0`; a farok `exit 1` a hellyel, a javaslattal és a
-    paranccsal; az ismeretlen érték javaslat nélkül; a `Szolgáltató` mindkét nyelvi lokális
-    értéke és a `Skip PR validation if unchanged: n/a` tiszta; az `SDD mode: n/a` hiba; a
-    `HTTPS mindenhol` ismeretlen szava hiba, a `nem — <indok>` alakja nem; `conventions.md`
-    nélkül `exit 2`."""
+    """`values`: the clean file `exit 0`; a tail `exit 1` with the location, the suggestion and the
+    command; an unknown value without a suggestion; both language-local values of `Szolgáltató`
+    and `Skip PR validation if unchanged: n/a` are clean; `SDD mode: n/a` is an error; an unknown
+    word in `HTTPS mindenhol` is an error, its `nem — <reason>` form is not; without `conventions.md`
+    `exit 2`."""
     problems = []
     root = project(ctx, bound_conventions(skip="n/a"))
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben",
@@ -317,37 +317,37 @@ def _cc_values(ctx):
     for provider in ("Local (no PR)", "GitHub"):
         (root / "conventions.md").write_text(bound_conventions(provider=provider), encoding="utf-8")
         expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, problems=problems,
-               label=f"Szolgáltató: {provider}")
+               label=f"provider: {provider}")
     (root / "conventions.md").write_text(
         bound_conventions(merge="merge commit, hogy a ciklus ága a történetben is látsszon"), encoding="utf-8")
     line = next(i for i, l in enumerate((root / "conventions.md").read_text().splitlines(), 1)
                 if "Merge típusa" in l)
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}",
            "Merge típusa", "csak `merge commit` kerüljön", "/as-project-setup review-and-merge",
-           problems=problems, label="farok")
+           problems=problems, label="tail")
     (root / "conventions.md").write_text(bound_conventions(merge="fast-forward"), encoding="utf-8")
     r = script(ctx, "conventions-check.py", "values", cwd=root)
-    expect(r, 1, "`fast-forward`", "válaszd az egyiket", problems=problems, label="ismeretlen")
+    expect(r, 1, "`fast-forward`", "válaszd az egyiket", problems=problems, label="unknown")
     if "kerüljön" in (r.stdout or ""):
-        problems.append("ismeretlen: javaslat nem állhat")
+        problems.append("unknown: there must be no suggestion")
     sdd = bound_conventions().replace("**SDD mode:** isolated", "**SDD mode:** n/a")
     (root / "conventions.md").write_text(sdd, encoding="utf-8")
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, "SDD mode",
            problems=problems, label="SDD mode: n/a")
     (root / "conventions.md").write_text(bound_conventions(https="talán"), encoding="utf-8")
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, "HTTPS mindenhol", "/as-project-setup https",
-           problems=problems, label="HTTPS ismeretlen")
+           problems=problems, label="HTTPS unknown")
     (root / "conventions.md").write_text(bound_conventions(https="nem — csak helyi próba"), encoding="utf-8")
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, problems=problems,
-           label="HTTPS nem — indok")
+           label="HTTPS nem — reason")
     (root / "conventions.md").unlink()
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 2, "conventions.md",
-           problems=problems, label="nincs fájl")
+           problems=problems, label="no file")
     return done(ctx, problems)
 
 
 def _cc_json(ctx):
-    """`values --json`: ugyanazok a tételek gépi alakban (mező, talált, megengedett, javaslat, parancs)."""
+    """`values --json`: the same items in machine form (field, found, allowed, suggestion, command)."""
     problems = []
     root = project(ctx, bound_conventions(merge="merge commit (közvetlen)", https="talán"))
     r = script(ctx, "conventions-check.py", "values", "--json", cwd=root)
@@ -356,38 +356,38 @@ def _cc_json(ctx):
         data = json.loads(r.stdout)
         keys = sorted(e["key"] for e in data["errors"])
         if keys != ["https-everywhere", "merge-type"]:
-            problems.append(f"json: a tételek {keys}")
+            problems.append(f"json: the items are {keys}")
         mt = next(e for e in data["errors"] if e["key"] == "merge-type")
         if mt["suggestion"] != "merge commit" or "squash" not in mt["allowed"] or \
                 "review-and-merge" not in mt["command"]:
-            problems.append(f"json: a merge-type tétele {mt}")
+            problems.append(f"json: the merge-type item is {mt}")
     except (ValueError, KeyError, StopIteration) as exc:
-        problems.append(f"json: nem olvasható ({exc}) — {r.stdout[-200:]}")
+        problems.append(f"json: not readable ({exc}) — {r.stdout[-200:]}")
     return done(ctx, problems)
 
 
 def _cc_get(ctx):
-    """`get merge-type`: tiszta értékre a normalizált érték (`exit 0`), farkosra `exit 1`;
-    ismeretlen kulcsra `exit 2`."""
+    """`get merge-type`: for a clean value the normalized value (`exit 0`), for one with a tail `exit 1`;
+    for an unknown key `exit 2`."""
     problems = []
     root = project(ctx, bound_conventions(merge="`Merge Commit`"))
     r = script(ctx, "conventions-check.py", "get", "merge-type", cwd=root)
     expect(r, 0, problems=problems, label="get tiszta")
     if r.stdout.strip() != "merge commit":
-        problems.append(f"get tiszta: a kimenet {r.stdout.strip()!r}")
+        problems.append(f"get clean: the output is {r.stdout.strip()!r}")
     (root / "conventions.md").write_text(bound_conventions(merge="merge commit, hogy x"), encoding="utf-8")
     expect(script(ctx, "conventions-check.py", "get", "merge-type", cwd=root), 1, "merge commit",
-           problems=problems, label="get farok")
+           problems=problems, label="get tail")
     expect(script(ctx, "conventions-check.py", "get", "nincs-ilyen", cwd=root), 2, "merge-type",
-           problems=problems, label="get ismeretlen kulcs")
+           problems=problems, label="get unknown key")
     return done(ctx, problems)
 
 
 def _mac_bad_value(ctx):
-    """A belépő 1b. lépése: a hibás `Merge típusa` mellett a fázis `exit 1`-gyel áll meg (a
-    `⛔` sor, a hely, a javaslat, a parancs); az `as-project-setup` és az `as-report-bug`
-    átmegy; az `as-cycle-status` csak figyelmeztet; a `--format-only` `exit 1` a CI-szöveggel;
-    tiszta fájlon mind `exit 0`."""
+    """Step 1b of the entry: with a wrong `Merge típusa` the phase stops with `exit 1` (the
+    `⛔` line, the location, the suggestion, the command); `as-project-setup` and `as-report-bug`
+    pass; `as-cycle-status` only warns; `--format-only` is `exit 1` with the CI text;
+    on a clean file all `exit 0`."""
     problems = []
     root = project(ctx, bound_conventions(merge="merge commit, hogy a ciklus ága látsszon"))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
@@ -397,20 +397,20 @@ def _mac_bad_value(ctx):
         r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
         expect(r, 0, problems=problems, label=skill)
         if "Merge típusa" in (r.stdout or ""):
-            problems.append(f"{skill}: a kötött mező hibáját kiírta")
+            problems.append(f"{skill}: printed the bound field's error")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
     expect(r, 0, "⚠", "Merge típusa", problems=problems, label="cycle-status")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     expect(r, 1, "a PR köre nem indul", "Merge típusa", "push a PR ágára", problems=problems, label="--format-only")
     if "a fázis itt megáll" in (r.stdout or ""):
-        problems.append("--format-only: a helyi skillnek szóló szöveg")
+        problems.append("--format-only: the text meant for the local skill")
     (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
     git(root, "commit", "-q", "-am", "tiszta")
     for args in (("--skill", "as-write-spec"), ("--skill", "as-cycle-status"), ("--format-only",)):
         r = script(ctx, "main-ahead-check.py", *args, cwd=root)
-        expect(r, 0, problems=problems, label="tiszta " + " ".join(args))
+        expect(r, 0, problems=problems, label="clean " + " ".join(args))
         if "Merge típusa" in (r.stdout or ""):
-            problems.append(f"tiszta {args}: kötött-mező sor")
+            problems.append(f"clean {args}: bound-field line")
     return done(ctx, problems)
 
 
@@ -421,22 +421,22 @@ PLUGINS_ONLY = ("# Projekt konvenciók\n\n" + MARKER.strip() + "\n**Setup state:
 
 
 def _mac_plugins_only(ctx):
-    """E14 — a félkész `conventions.md` (`Setup state: plugins-only`): minden fázis `exit 1`-gyel áll meg a
-    `/as-project-setup` paranccsal (a formátum- és a kötött-mező hibát nem írja ki), az `as-project-setup` és
-    az `as-help` átmegy, az `as-cycle-status` csak figyelmeztet, a CI-belépő `--format-only`-ja `exit 1` a
-    CI-szöveggel; a mező törlése után a fázis a mai módon fut tovább (itt: a ciklusok előfeltétele állít meg)."""
+    """E14 — the half-finished `conventions.md` (`Setup state: plugins-only`): every phase stops with `exit 1` with
+    the `/as-project-setup` command (it does not print the format and the bound-field error), `as-project-setup` and
+    `as-help` pass, `as-cycle-status` only warns, the CI entry's `--format-only` is `exit 1` with the
+    CI text; after deleting the field the phase runs on as today (here: the cycles' prerequisite stops it)."""
     problems = []
     root = project(ctx, PLUGINS_ONLY)
     for skill in ("as-add-cycles", "as-write-spec", "as-report-bug", "as-synchronize"):
         r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
         expect(r, 1, "⛔", "Setup state: plugins-only", "/as-project-setup", problems=problems, label=skill)
         if "régi formátumú" in (r.stdout or "") or "Merge típusa" in (r.stdout or ""):
-            problems.append(f"{skill}: a félkész fájlra formátum- vagy kötött-mező hibát írt")
+            problems.append(f"{skill}: wrote a format or bound-field error for the half-finished file")
     for skill in ("as-project-setup", "as-help"):
         r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
         expect(r, 0, problems=problems, label=skill)
         if "plugins-only" in (r.stdout or ""):
-            problems.append(f"{skill}: a kivételes skillnek is megállást írt")
+            problems.append(f"{skill}: wrote a stop for the exempt skill too")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
     expect(r, 0, "⚠", "plugins-only", problems=problems, label="cycle-status")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
@@ -445,24 +445,24 @@ def _mac_plugins_only(ctx):
                                          encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
     if "plugins-only" in (r.stdout or ""):
-        problems.append("a mező törlése után is a félkész állapotot jelzi")
-    # a félkész fájlt a `./alespec plugin` írja, a jelölő a `CONVENTIONS_FORMAT`-ból (nem a skill mintájából)
-    # az első kérdés alatt a lépések: telepítés, az MCP-szerver, példányonként a `./alespec plugin setup`
+        problems.append("still signals the half-finished state after deleting the field")
+    # the half-finished file is written by `./alespec plugin`, the marker from `CONVENTIONS_FORMAT` (not the skill's sample)
+    # under the first question the steps: install, the MCP server, per instance `./alespec plugin setup`
     for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <code>",
                                  "(B) no — I continue the setup without a plugin")),
                           ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <kód>",
                                  "(B) nem — plugin nélkül folytatom a beállítást"))):
         text = (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8")
         head = text.split("**The second run" if lang == "en" else "**A második futás")[0]
-        problems.extend(f"{lang}: az első kérdés alatt nincs ott: {n}" for n in needles if n not in head)
+        problems.extend(f"{lang}: not under the first question: {n}" for n in needles if n not in head)
         if "/as-project-setup plugins" in text:
-            problems.append(f"{lang}: a `00` még a megszűnt `plugins` ágra mutat")
+            problems.append(f"{lang}: `00` still points to the removed `plugins` branch")
     return done(ctx, problems)
 
 
 def _ci_pre_values(ctx):
-    """A `CE-PRE` formátum-próbája a kötött mezőket is méri: a hibás `Merge típusa` mellett a
-    `--local --dry-run` `✗` sorral és `exit 2`-vel áll meg, az ágens előtt."""
+    """The format probe of `CE-PRE` measures the bound fields too: with a wrong `Merge típusa`
+    `--local --dry-run` stops with a `✗` line and `exit 2`, before the agent."""
     problems = []
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
         provider="GitHub", merge="merge commit, hogy a ciklus ága látsszon")
@@ -474,9 +474,9 @@ def _ci_pre_values(ctx):
 
 
 def _ci_no_merge(ctx):
-    """A CI-belépő nem olvaszt be: a head SHA-n kint lévő zöld pipa mellett a CE9 `exit 0`-val
-    zár a „beolvasztás a PR-en az emberé” sorral — a CI-ben (`CLEAN`) és a `--local` körben
-    (`DIRTY` mellett is) —, a csonk naplójában nincs `pr merge`, a PR `OPEN` marad."""
+    """The CI entry does not merge: with a green check out on the head SHA CE9 closes with `exit 0`
+    with the „beolvasztás a PR-en az emberé” line — in CI (`CLEAN`) and in the `--local` round
+    (with `DIRTY` too) —, there is no `pr merge` in the stub's log, the PR stays `OPEN`."""
     problems = []
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
         provider="GitHub", merge="merge commit")
@@ -490,7 +490,7 @@ def _ci_no_merge(ctx):
                   "-f", "context=alespec/review-and-test-runner"]):
         r = subprocess.run([str(stub / "gh"), *argv], cwd=root, capture_output=True, text=True, env=genv)
         if r.returncode != 0:
-            problems.append(f"a csonk előkészítése bukott: {argv[0]} — {r.stderr[-200:]}")
+            problems.append(f"preparing the stub failed: {argv[0]} — {r.stderr[-200:]}")
             return done(ctx, problems)
     state_file = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.json")
     log_file = Path(str(ctx.workdir / "ce8.git") + ".gh-stub.log")
@@ -507,10 +507,10 @@ def _ci_no_merge(ctx):
         expect(r, 0, "CE9", "a beolvasztás a PR-en az emberé", problems=problems, label=label)
         log = log_file.read_text() if log_file.exists() else ""
         if re.search(r"^pr merge\b", log, re.M):
-            problems.append(f"{label}: `gh pr merge` a csonk naplójában — {log[-300:]}")
+            problems.append(f"{label}: `gh pr merge` in the stub's log — {log[-300:]}")
         st = json.loads(state_file.read_text())
         if not st["prs"] or any(pr.get("state") != "OPEN" for pr in st["prs"]):
-            problems.append(f"{label}: a PR nem `OPEN` — {st['prs']}")
+            problems.append(f"{label}: the PR is not `OPEN` — {st['prs']}")
     return done(ctx, problems)
 
 
@@ -522,9 +522,9 @@ def _cis_resolve(ctx, root, head_ref):
 
 
 def _cis_resolve_merged(ctx):
-    """`--resolve-cycle` beolvadt PR-en: a ciklus-ág a cél-ágba olvasztva (a különbség üres) →
-    `exit 0`, a ciklus mappája a kimeneten, a tájékoztató sor a stderr-en; ciklusmappa nélküli,
-    nem beolvadt ág → `exit 2` a lehetséges okokkal; beolvadt, de szám nélküli ágnév → `exit 2`."""
+    """`--resolve-cycle` on a merged PR: the cycle branch merged into the target branch (the diff is empty) →
+    `exit 0`, the cycle folder on the output, the informing line on stderr; a branch without a cycle folder,
+    not merged → `exit 2` with the possible causes; merged, but a branch name without a number → `exit 2`."""
     problems = []
     root = project(ctx, conventions(), remote=True, files={"specs/roadmap.md": "# Roadmap\n"})
     for branch, folder in (("feature/cycle-01-health", "specs/cycle-01-health"), ("feature/health", "specs/cycle-02-x")):
@@ -538,29 +538,29 @@ def _cis_resolve_merged(ctx):
         git(root, "push", "-q", "origin", "main", branch)
     git(root, "switch", "-q", "feature/cycle-01-health")
     r = _cis_resolve(ctx, root, "feature/cycle-01-health")
-    expect(r, 0, "specs/cycle-01-health", "beolvadt", problems=problems, label="beolvadt ciklus-ág")
+    expect(r, 0, "specs/cycle-01-health", "beolvadt", problems=problems, label="merged cycle branch")
     if (r.stdout or "").strip() != "specs/cycle-01-health":
-        problems.append(f"beolvadt ciklus-ág: a stdout `{(r.stdout or '').strip()}`")
+        problems.append(f"merged cycle branch: the stdout is `{(r.stdout or '').strip()}`")
     git(root, "switch", "-q", "-c", "feature/docs", "main")
     (root / "README.md").write_text("doksi\n", encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "doksi")
     r = _cis_resolve(ctx, root, "feature/docs")
-    expect(r, 2, "Lehetséges okok", "AS_BASE_REF", problems=problems, label="ciklus nélküli ág")
+    expect(r, 2, "Lehetséges okok", "AS_BASE_REF", problems=problems, label="branch without a cycle")
     if "szűrőjének ki kellett volna" in (r.stderr or ""):
-        problems.append("ciklus nélküli ág: a régi, a pipeline-t hibáztató mondat")
+        problems.append("branch without a cycle: the old sentence blaming the pipeline")
     git(root, "switch", "-q", "feature/health")
     r = _cis_resolve(ctx, root, "feature/health")
-    expect(r, 2, "cycle-NN", "specs/cycle-NN-", problems=problems, label="beolvadt, szám nélküli ágnév")
+    expect(r, 2, "cycle-NN", "specs/cycle-NN-", problems=problems, label="merged, branch name without a number")
     return done(ctx, problems)
 
 
 def _cis_no_merge_skill(ctx):
-    """A CI nem futtat beolvasztó skillt: a `command` ággal telepített `.ci/ci-run-skill.sh
-    as-merge <ciklus>` és ciklus-út nélkül is `exit 2` a `cis_x00` sorral, a ciklus feloldása
-    nélkül, és a csonk-ágens (a sablonja egy jelzőfájlt írna) nem fut; ellenpróba: az
-    `as-create-pr` mellett a csonk-ágens lefut (a jelzőfájl létrejön). Az `as-create-pr` előtt a
-    két create-pr pont példányainak előellenőrzése: hiányzó titoknál az ágens nem indul."""
+    """CI does not run a merging skill: `.ci/ci-run-skill.sh as-merge <cycle>`, installed with the
+    `command` branch, is `exit 2` with the `cis_x00` line even without a cycle path, without resolving
+    the cycle, and the stub agent (its template would write a marker file) does not run; counter-check:
+    with `as-create-pr` the stub agent runs (the marker file is created). Before `as-create-pr` the
+    pre-check of the two create-pr points' instances: on a missing secret the agent does not start."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -571,7 +571,7 @@ def _cis_no_merge_skill(ctx):
                          extra_args=["--sdd-mode", "centralized", "--ci-agent", "command",
                                      "--ci-agent-command", f"touch {marker} {{prompt}}"])
     if res.returncode != 0:
-        problems.append(f"a telepítés bukott (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
+        problems.append(f"the install failed (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
         return done(ctx, problems)
     env = {k: v for k, v in os.environ.items() if not k.startswith("AS_")}
     env.update(GIT_ENV, AS_BASE_REF="main", AS_HEAD_REF="feature/cycle-01-x")
@@ -585,14 +585,14 @@ def _cis_no_merge_skill(ctx):
         expect(r, 2, "ismeretlen skill: 'as-merge'", "az ember olvasztja be", problems=problems, label=label)
         text = (r.stdout or "") + (r.stderr or "")
         if "feloldva" in text or "specs/cycle-*/" in text:
-            problems.append(f"{label}: a ciklus feloldása lefutott — {text[-200:]}")
+            problems.append(f"{label}: the cycle resolution ran — {text[-200:]}")
         if marker.exists():
-            problems.append(f"{label}: a csonk-ágens lefutott")
+            problems.append(f"{label}: the stub agent ran")
     run("as-create-pr", "specs/cycle-01-x")
     if not marker.exists():
-        problems.append("ellenpróba (as-create-pr): a csonk-ágens nem futott — a jelzőfájl nem jelez")
-    # E10 — az `as-create-pr` előellenőrzése a két create-pr pontra, az ágens indítása ELŐTT: egy
-    # hiányzó titok megállít (`exit 2`, a csonk-ágens nem fut); a review kör pontjai nem számítanak.
+        problems.append("counter-check (as-create-pr): the stub agent did not run — the marker file does not signal")
+    # E10 — the pre-check of `as-create-pr` for the two create-pr points, BEFORE starting the agent: a
+    # missing secret stops (`exit 2`, the stub agent does not run); the review round's points do not count.
     marker.unlink()
     d = root / ".alespec-plugins" / "02-pr-hook"
     d.mkdir(parents=True)
@@ -604,19 +604,19 @@ def _cis_no_merge_skill(ctx):
     env["AS_PLUGIN_CODE_DIR"] = str(ROOT / "prompts" / "plugins")
     r = run("as-create-pr", "specs/cycle-01-x")
     expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", "az ágens indítása előtt", problems=problems,
-           label="as-create-pr: a before_create_pr példányának hiányzó titka")
+           label="as-create-pr: missing secret of the before_create_pr instance")
     if marker.exists():
-        problems.append("as-create-pr: a hiányzó titok mellett is elindult az ágens")
+        problems.append("as-create-pr: the agent started despite the missing secret")
     env["TEAM_SLACK_02_WEBHOOK_URL"] = "https://hooks.example.invalid/t0"
     run("as-create-pr", "specs/cycle-01-x")
     if not marker.exists():
-        problems.append("as-create-pr: a titokkal az ágens nem indult el")
+        problems.append("as-create-pr: the agent did not start with the secret")
     return done(ctx, problems)
 
 
 def _pcm_ci_skip_ci(ctx):
-    """`AS_CI_RUN=1` mellett a fázis-commit üzenete ` [skip ci]`-vel végződik (az önellenőrzés
-    ezt az üzenetet veti össze), nélküle a régi üzenet áll."""
+    """With `AS_CI_RUN=1` the phase commit's message ends with ` [skip ci]` (the self-check
+    compares this message), without it the old message stands."""
     problems = []
     root, c = _pcm_repo(ctx)
     for env, subject in (({"AS_CI_RUN": "1"}, "cycle-01: 07-validate [skip ci]"),
@@ -624,7 +624,7 @@ def _pcm_ci_skip_ci(ctx):
         (root / "src" / "app.py").write_text(f"x = {len(env) + 2}\n", encoding="utf-8")
         r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=_pcm_green_gate(ctx), env=env)
         if r.returncode != 0 or _subject(root) != subject:
-            problems.append(f"{env or 'helyben'}: rc={r.returncode}, tárgy `{_subject(root)}` (várt `{subject}`) — "
+            problems.append(f"{env or 'local'}: rc={r.returncode}, subject `{_subject(root)}` (expected `{subject}`) — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
@@ -633,10 +633,10 @@ PUSH_EVIDENCE_FUNCS = ("ui_text", "ci_git", "remote_head", "cycle_prefix", "push
 
 
 def _ci_push_skip_guard(ctx):
-    """A CE6 védőhálója (`push_evidence`, a `prompts/ci/ci-run-review-merge.sh`-ból
-    kivágva): a feltolandó, `[skip ci]` nélküli fej-commitra a push előtt egy üres
-    `cycle-01: ci — [skip ci]` commit kerül, és ez lesz a távoli fej; ha a `HEAD` a távoli
-    fej, nincs üres commit és nincs push; a `[skip ci]`-s fej változatlanul megy fel."""
+    """CE6's safety net (`push_evidence`, cut out of `prompts/ci/ci-run-review-merge.sh`):
+    before the push, an empty `cycle-01: ci — [skip ci]` commit is put on the head commit to be
+    pushed that has no `[skip ci]`, and it becomes the remote head; if `HEAD` is the remote
+    head, there is no empty commit and no push; a head with `[skip ci]` goes up unchanged."""
     problems = []
     root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"},
                    remote=True, branch="feature/cycle-01-x")
@@ -646,7 +646,7 @@ def _ci_push_skip_guard(ctx):
     for name in PUSH_EVIDENCE_FUNCS:
         m = re.search(rf"^{name}\(\) \{{.*?^\}}$", src, re.M | re.S)
         if not m:
-            problems.append(f"a `{name}` függvény nincs a CI-belépőben")
+            problems.append(f"the `{name}` function is not in the CI entry")
             return done(ctx, problems)
         defs.append(m.group(0))
     harness = ctx.workdir / "push-evidence.sh"
@@ -664,47 +664,47 @@ def _ci_push_skip_guard(ctx):
     git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: 07-validate")
     skill = git(root, "rev-parse", "HEAD").stdout.strip()
     r = run()
-    expect(r, 0, "nem hordoz [skip ci]-t", problems=problems, label="[skip ci] nélküli fej")
+    expect(r, 0, "nem hordoz [skip ci]-t", problems=problems, label="head without [skip ci]")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     if remote() != head or head == skill:
-        problems.append(f"[skip ci] nélküli fej: a távoli fej {remote()[:8]}, a HEAD {head[:8]}, a skill commitja {skill[:8]}")
+        problems.append(f"head without [skip ci]: the remote head is {remote()[:8]}, HEAD {head[:8]}, the skill's commit {skill[:8]}")
     if _subject(root) != "cycle-01: ci — [skip ci]" or git(root, "rev-parse", "HEAD~1").stdout.strip() != skill:
-        problems.append(f"[skip ci] nélküli fej: a tárgy `{_subject(root)}`, a szülő nem a skill commitja")
+        problems.append(f"head without [skip ci]: the subject is `{_subject(root)}`, the parent is not the skill's commit")
     r = run()
-    expect(r, 0, problems=problems, label="HEAD = távoli fej")
+    expect(r, 0, problems=problems, label="HEAD = remote head")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head or "[skip ci]" in (r.stdout or ""):
-        problems.append("HEAD = távoli fej: új commit vagy védőháló-sor")
+        problems.append("HEAD = remote head: a new commit or a safety-net line")
     git(root, "commit", "-q", "--allow-empty", "-m", "cycle-01: ci — validálás (zöld) [skip ci]")
     own = git(root, "rev-parse", "HEAD").stdout.strip()
     r = run()
     expect(r, 0, problems=problems, label="[skip ci]-s fej")
     if remote() != own or git(root, "rev-parse", "HEAD").stdout.strip() != own:
-        problems.append("[skip ci]-s fej: a fej nem változatlanul ment fel")
+        problems.append("head with [skip ci]: the head did not go up unchanged")
     return done(ctx, problems)
 
 
 def _rl_open_wrong_form(ctx):
-    """`round-log.py open <ciklus> --folder pr-validate`: `exit 2`, a riport nem jön létre, a
-    kimenetben a kimásolható helyes hívás (a riport útja, `--type full`, `--timestamp`); a
-    hiányzó `--timestamp` ugyanígy; a helyes alak változatlanul működik."""
+    """`round-log.py open <cycle> --folder pr-validate`: `exit 2`, the report is not created, in the
+    output the copyable correct call (the report's path, `--type full`, `--timestamp`); a
+    missing `--timestamp` likewise; the correct form works unchanged."""
     problems = []
     root = project(ctx, conventions(), cycle="cycle-01-health")
     r = script(ctx, "round-log.py", "open", "specs/cycle-01-health", "--folder", "pr-validate", cwd=root)
     expect(r, 2, "open specs/cycle-01-health/test-report/pr-validate/validation-report.md --type full --timestamp",
-           "date '+%Y-%m-%d %H:%M'", problems=problems, label="a ciklus mappája")
+           "date '+%Y-%m-%d %H:%M'", problems=problems, label="the cycle's folder")
     if (root / "specs/cycle-01-health/test-report").exists():
-        problems.append("a ciklus mappája: a rossz hívás írt")
+        problems.append("the cycle's folder: the wrong call wrote")
     report = "specs/cycle-01-health/test-report/validate/validation-report.md"
     r = script(ctx, "round-log.py", "open", report, "--type", "full", cwd=root)
-    expect(r, 2, f"open {report} --type full --timestamp", problems=problems, label="--timestamp nélkül")
+    expect(r, 2, f"open {report} --type full --timestamp", problems=problems, label="without --timestamp")
     r = script(ctx, "round-log.py", "open", report, "--type", "full", "--timestamp", "2026-10-15 10:00", cwd=root)
     expect(r, 0, "round-subdir:", problems=problems, label="a helyes alak")
     return done(ctx, problems)
 
 
 def _rt_phase_folder(ctx):
-    """`run-tests.py <terv> --phase pr-validate`: `exit 2`, a kimenetben `--phase validate`; az
-    ismeretlen szó a fázisok listájával; a helyes `--phase validate` nem ezen a hibán áll meg."""
+    """`run-tests.py <plan> --phase pr-validate`: `exit 2`, in the output `--phase validate`; an
+    unknown word with the list of phases; the correct `--phase validate` does not stop on this error."""
     problems = []
     root = project(ctx, conventions(), cycle="cycle-01-x", files={"specs/cycle-01-x/plan.md": "# Terv\n"})
     r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--phase", "pr-validate", "--dry-run", cwd=root)
@@ -713,14 +713,14 @@ def _rt_phase_folder(ctx):
     expect(r, 2, "implement · validate · dev-test · all", problems=problems, label="ismeretlen")
     r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--phase", "validate", "--dry-run", cwd=root)
     if "nem a kör mappája" in (r.stdout or "") + (r.stderr or "") or "ismeretlen `--phase`" in (r.stderr or ""):
-        problems.append("validate: a fázis-hiba szövege a helyes értékre")
+        problems.append("validate: the phase error's text for the correct value")
     return done(ctx, problems)
 
 
 def _install_ci_agent_effort(ctx):
-    """A telepítő `ci_agent_config`-ja: érvénytelen effort (`claude` `ci_agent.effort: "huge"`)
-    → `exit 1` a mező nevével; az `antigravity`-n tier-szó vagy effort → `exit 1`; a Cursor
-    `auto` / `@inherit` modellje mellett effort → `exit 1`; érvényes értékeken a pár."""
+    """The installer's `ci_agent_config`: an invalid effort (`claude` `ci_agent.effort: "huge"`)
+    → `exit 1` with the field's name; on `antigravity` a tier word or effort → `exit 1`; with Cursor's
+    `auto` / `@inherit` model an effort → `exit 1`; on valid values the pair."""
     problems = []
     probe = (
         "import importlib.util, json, sys\n"
@@ -748,10 +748,10 @@ def _install_ci_agent_effort(ctx):
 
 
 def _av_format_line_lang(ctx):
-    """Az `alespec-version.py` `format_line`-ja: `lang` nélkül a projekt nyelvén (a `hu`
-    projektű infóra a mai magyar sor — ezt írja az `/as-version` és a stamp), `lang="en"`-nel
-    angolul, ékezet nélkül (ezt írja a telepítő); git-es, `source: no-git` és `branch: null`
-    infóra."""
+    """`format_line` of `alespec-version.py`: without `lang` in the project's language (for info of a `hu`
+    project today's Hungarian line — `/as-version` and the stamp write this), with `lang="en"`
+    in English, without accents (the installer writes this); for git, `source: no-git` and `branch: null`
+    info."""
     problems = []
     probe = (
         "import importlib.util, json, sys\n"
@@ -780,15 +780,15 @@ def _av_format_line_lang(ctx):
             continue
         got_hu, got_en = json.loads(r.stdout)
         if got_hu != f"{head_hu} — {tail_hu}":
-            problems.append(f"{label}: a lang nélküli sor: {got_hu!r}")
+            problems.append(f"{label}: the line without lang: {got_hu!r}")
         if got_en != f"{head_en} — {tail_en}":
-            problems.append(f"{label}: a lang='en' sor: {got_en!r}")
+            problems.append(f"{label}: the lang='en' line: {got_en!r}")
         if re.search("[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]", got_en):
-            problems.append(f"{label}: ékezet a lang='en' sorban: {got_en!r}")
+            problems.append(f"{label}: accent in the lang='en' line: {got_en!r}")
     return done(ctx, problems)
 
 
-# ── cycle-open — a roadmap: elkezdett és tervezett ciklusok ───────────────────
+# ── cycle-open — the roadmap: started and planned cycles ─────────────────────
 
 def rm_block(num, title, done=False, pre="—", extra=""):
     return (f"## Cycle {num:02d} — {title}{' ✅' if done else ''}\n\n**Viselkedés:** {title}.\n\n"
@@ -812,10 +812,10 @@ def rm_heads(root):
 
 
 def _co_planned_behind(ctx):
-    """A flowx-minta: lezárt `06`, tervezett `07` a lezárt `08` előtt → `--next` = `09`, a
-    `planned_behind` a `07`-re; a `--create --dry-run` az új `09`-et és a `07 → 10`-et mondja, a
-    beszúrás helye a tervezett címsora; a valódi `--create` után a sorrend `06`, `08`, `10`, és az
-    új bejegyzés a helyére írva a `--check-roadmap` `exit 0`."""
+    """The flowx sample: closed `06`, planned `07` before the closed `08` → `--next` = `09`,
+    `planned_behind` for `07`; `--create --dry-run` says the new `09` and `07 → 10`, the
+    insertion point is the planned one's heading; after the real `--create` the order is `06`, `08`, `10`, and
+    with the new entry written in place `--check-roadmap` is `exit 0`."""
     problems = []
     folders = [f"cycle-{n:02d}-c{n}" for n in range(1, 7)] + ["cycle-08_quick-flow_bugfix-for-05_x"]
     text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE", pre="Cycle 04, Cycle 06"),
@@ -830,7 +830,7 @@ def _co_planned_behind(ctx):
             or "Cycle 10 — SSE" not in (d.get("roadmap_insert_before") or "")):
         problems.append(f"--create --dry-run: rc={r.returncode} {d}")
     if "Cycle 07" not in (root / "specs/roadmap.md").read_text():
-        problems.append("--dry-run: a roadmap változott")
+        problems.append("--dry-run: the roadmap changed")
     r, d = _co(ctx, root, "--create", "x", "--flow", "quick-flow")
     heads = rm_heads(root)
     if r.returncode != 0 or [h[9:11] for h in heads] != ["06", "08", "10"] or not d.get("roadmap_written"):
@@ -840,15 +840,15 @@ def _co_planned_behind(ctx):
     t = t.replace("## Cycle 10 — SSE", rm_block(9, "Új") + "## Cycle 10 — SSE")
     rm.write_text(t, encoding="utf-8")
     r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
-    expect(r, 0, "rendben", problems=problems, label="--check-roadmap az új bejegyzéssel")
+    expect(r, 0, "rendben", problems=problems, label="--check-roadmap with the new entry")
     return done(ctx, problems)
 
 
 def _co_planned_refs(ctx):
-    """Tisztán tervezett minta (lezárt `06`, tervezett `07`, `08`; a `08` `Előfeltétel: Cycle 07`,
-    a `Kivezetési tételek` `cycle-07` cellája): az új ciklus `07`, a tervezettek `08`, `09`, a
-    hivatkozások velük; `--planned 08` mellett a `08` címsora lesz `07`, a `07` → `08`, a blokkok a
-    számuk sorrendjében, a `--check-roadmap` `exit 0`."""
+    """A purely planned sample (closed `06`, planned `07`, `08`; `08` has `Előfeltétel: Cycle 07`,
+    the `cycle-07` cell of `Kivezetési tételek`): the new cycle is `07`, the planned ones `08`, `09`, the
+    references with them; with `--planned 08` the heading of `08` becomes `07`, `07` → `08`, the blocks in
+    the order of their numbers, `--check-roadmap` is `exit 0`."""
     problems = []
     table = ("## Kivezetési tételek\n\n| TMP | Létrehozta | Kivezető ciklus |\n|---|---|---|\n"
              "| TMP-01 | cycle-06 | cycle-07 |\n\n")
@@ -859,7 +859,7 @@ def _co_planned_refs(ctx):
     if r.returncode != 0 or d.get("number") != 7 or [h[9:11] for h in rm_heads(root)] != ["06", "08", "09"]:
         problems.append(f"--create: rc={r.returncode} {rm_heads(root)} {d}")
     if "**Előfeltétel:** Cycle 08" not in t or "| cycle-08 |" not in t or "Cycle 09 — Nyolc" not in t:
-        problems.append(f"--create: a hivatkozások nem tolódtak — {t[-400:]}")
+        problems.append(f"--create: the references did not shift — {t[-400:]}")
     root2 = ctx.workdir / "p2"
     root2.mkdir()
     shutil.copytree(root / "specs", root2 / "specs", ignore=shutil.ignore_patterns("cycle-07*"))
@@ -873,48 +873,48 @@ def _co_planned_refs(ctx):
             or heads[2] != "## Cycle 08 — Hét" or "Cycle 07 — Nyolc" not in (d.get("roadmap_entry") or "")):
         problems.append(f"--planned 08: rc={r.returncode} {heads} {d}")
     if "**Előfeltétel:** Cycle 08" not in t:
-        problems.append("--planned 08: az Előfeltétel nem a régi 07 új számára mutat")
+        problems.append("--planned 08: Előfeltétel does not point to the old 07's new number")
     r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root2)
-    expect(r, 0, problems=problems, label="--planned után --check-roadmap")
+    expect(r, 0, problems=problems, label="--check-roadmap after --planned")
     r, d = _co(ctx, root2, "--create", "masik", "--planned", "05")
     if r.returncode != 2:
-        problems.append(f"--planned nem tervezett számra: rc={r.returncode}")
+        problems.append(f"--planned for a non-planned number: rc={r.returncode}")
     return done(ctx, problems)
 
 
 def _co_check_renumber(ctx):
-    """A roadmap invariánsa: lyuk a tervezettek között (`06` ✅, tervezett `08`, `09`) →
-    `--check-roadmap` `exit 1` a `--renumber` paranccsal, a `--renumber` után `07`, `08` a
-    hivatkozásokkal; a fájl-sorrend eltérése → `exit 1`, a `--renumber` után `exit 0`."""
+    """The roadmap's invariant: a gap among the planned ones (`06` ✅, planned `08`, `09`) →
+    `--check-roadmap` `exit 1` with the `--renumber` command, after `--renumber` `07`, `08` with the
+    references; a different file order → `exit 1`, after `--renumber` `exit 0`."""
     problems = []
     text = rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc"), rm_block(9, "Kilenc", pre="Cycle 08"))
     root = rm_project(ctx, text, ["cycle-06-hat"])
     r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
-    expect(r, 1, "--renumber", "nem folytatólagosak", problems=problems, label="lyuk")
+    expect(r, 1, "--renumber", "nem folytatólagosak", problems=problems, label="gap")
     r = script(ctx, "cycle-open.py", "--renumber", "--dry-run", cwd=root)
     expect(r, 0, "`08` → `07`", problems=problems, label="--renumber --dry-run")
     if "Cycle 08 — Nyolc" not in (root / "specs/roadmap.md").read_text():
-        problems.append("--renumber --dry-run: a roadmap változott")
+        problems.append("--renumber --dry-run: the roadmap changed")
     r = script(ctx, "cycle-open.py", "--renumber", cwd=root)
     t = (root / "specs/roadmap.md").read_text(encoding="utf-8")
     if r.returncode != 0 or [h[9:11] for h in rm_heads(root)] != ["06", "07", "08"] or \
             "**Előfeltétel:** Cycle 07" not in t:
         problems.append(f"--renumber: rc={r.returncode} {rm_heads(root)}")
-    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="utána")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="after")
     (root / "specs/roadmap.md").write_text(
         rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc"), rm_block(7, "Hét")), encoding="utf-8")
     expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 1, "fájl-sorrend",
-           problems=problems, label="sorrend")
+           problems=problems, label="order")
     expect(script(ctx, "cycle-open.py", "--renumber", cwd=root), 0, problems=problems, label="sorrend --renumber")
     if [h[9:11] for h in rm_heads(root)] != ["06", "07", "08"]:
-        problems.append(f"sorrend --renumber: {rm_heads(root)}")
-    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="sorrend utána")
+        problems.append(f"order --renumber: {rm_heads(root)}")
+    expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="order after")
     return done(ctx, problems)
 
 
 def _co_drop_planned(ctx):
-    """`--drop-planned 07` (a `08` nem hivatkozik rá) → a `08` → `07`; rá mutató hivatkozásnál
-    `exit 1` a hivatkozó sorral, a roadmap változatlan."""
+    """`--drop-planned 07` (`08` does not refer to it) → `08` → `07`; with a reference pointing to it
+    `exit 1` with the referring line, the roadmap unchanged."""
     problems = []
     root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc")),
                       ["cycle-06-hat"])
@@ -924,15 +924,15 @@ def _co_drop_planned(ctx):
     text = rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc", pre="Cycle 07"))
     (root / "specs/roadmap.md").write_text(text, encoding="utf-8")
     r = script(ctx, "cycle-open.py", "--drop-planned", "07", cwd=root)
-    expect(r, 1, "roadmap.md:", "Előfeltétel:** Cycle 07", problems=problems, label="hivatkozott")
+    expect(r, 1, "roadmap.md:", "Előfeltétel:** Cycle 07", problems=problems, label="referenced")
     if (root / "specs/roadmap.md").read_text(encoding="utf-8") != text:
-        problems.append("hivatkozott: a roadmap változott")
+        problems.append("referenced: the roadmap changed")
     return done(ctx, problems)
 
 
 def _co_roadmap_errors(ctx):
-    """Dupla szám: a `--next` `exit 0`, a `roadmap_errors` nem üres; a `--create` az új ciklus
-    előtt `exit 1`-gyel megáll, ág nélkül. Lógó hivatkozás ugyanígy megállítja a `--create`-et."""
+    """Duplicate number: `--next` is `exit 0`, `roadmap_errors` is not empty; `--create` stops with
+    `exit 1` before the new cycle, without a branch. A dangling reference stops `--create` the same way."""
     problems = []
     root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(7, "Másik")),
                       ["cycle-06-hat"])
@@ -942,24 +942,24 @@ def _co_roadmap_errors(ctx):
     r = script(ctx, "cycle-open.py", "--create", "uj", cwd=root)
     expect(r, 1, "STOP", "dupla", problems=problems, label="dupla --create")
     if git(root, "branch", "--show-current").stdout.strip() != "main":
-        problems.append("dupla --create: ágat nyitott")
+        problems.append("duplicate --create: opened a branch")
     (root / "specs/roadmap.md").write_text(
         rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét", pre="Cycle 12")), encoding="utf-8")
     r = script(ctx, "cycle-open.py", "--create", "uj", cwd=root)
-    expect(r, 1, "Cycle 12", problems=problems, label="lógó hivatkozás --create")
+    expect(r, 1, "Cycle 12", problems=problems, label="dangling reference --create")
     return done(ctx, problems)
 
 
 def _co_history_and_running(ctx):
-    """A flowx mai alakja (`06` ✅, `08` ✅, `09` elkezdve, a `07` lyuk) → `--check-roadmap`
-    `exit 0`, a `07`-re egy tájékoztató sor. Futó ciklus ággal (`feature/cycle-07-x`, a
-    roadmapban címsor jelölés nélkül) elkezdett: nem tolódik, a `--next` = `08`. No-VCS-ben a
-    `--create` ugyanúgy átszámoz."""
+    """Today's shape of flowx (`06` ✅, `08` ✅, `09` started, `07` a gap) → `--check-roadmap`
+    `exit 0`, an informing line for `07`. Started with a running cycle branch (`feature/cycle-07-x`, in the
+    roadmap a heading without a mark): it does not shift, `--next` = `08`. In No-VCS
+    `--create` renumbers the same way."""
     problems = []
     root = rm_project(ctx, rm_text(rm_block(6, "Hat", True), rm_block(8, "Nyolc", True), rm_block(9, "SSE")),
                       ["cycle-06-hat", "cycle-08-nyolc", "cycle-09-sse"])
     r = script(ctx, "cycle-open.py", "--check-roadmap", cwd=root)
-    expect(r, 0, "történeti lyuk", "`07`", problems=problems, label="történeti lyuk")
+    expect(r, 0, "történeti lyuk", "`07`", problems=problems, label="historical gap")
     root2 = ctx.workdir / "p2"
     root2.mkdir()
     (root2 / "specs").mkdir()
@@ -971,11 +971,11 @@ def _co_history_and_running(ctx):
     git(root2, "branch", "feature/cycle-07-fut")
     r, d = _co(ctx, root2, "--next")
     if r.returncode != 0 or d.get("next") != 8 or [x["num"] for x in d.get("planned", [])] != [8]:
-        problems.append(f"futó ág --next: rc={r.returncode} {d}")
+        problems.append(f"running branch --next: rc={r.returncode} {d}")
     r, d = _co(ctx, root2, "--create", "uj", "--dry-run")
     if r.returncode != 0 or d.get("number") != 8 or d.get("renumbered") != [
             {"from": 8, "to": 9, "title": "## Cycle 08 — Terv"}]:
-        problems.append(f"futó ág --create: rc={r.returncode} {d}")
+        problems.append(f"running branch --create: rc={r.returncode} {d}")
     root3 = ctx.workdir / "p3"
     (root3 / "specs/cycle-01-egy").mkdir(parents=True)
     (root3 / "specs/roadmap.md").write_text(rm_text(rm_block(1, "Egy", True), rm_block(2, "Kettő")), encoding="utf-8")
@@ -988,8 +988,8 @@ def _co_history_and_running(ctx):
 
 
 def ab_project(ctx, text, folders=(), cycle_branches=()):
-    """Egy projekt a fő ágon a roadmappal, csupasz helyi `origin`-nel; a `cycle_branches`
-    ágai a fő ágról nyílnak, egy commit-tal, és a távolira is felkerülnek."""
+    """A project on the main branch with the roadmap, with a bare local `origin`; the branches of
+    `cycle_branches` open from the main branch, with one commit, and also go up to the remote."""
     root = rm_project(ctx, text, folders)
     bare = ctx.workdir / "remote.git"
     subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True)
@@ -1004,11 +1004,11 @@ def ab_project(ctx, text, folders=(), cycle_branches=()):
 
 
 def _co_abandon_planned(ctx):
-    """Tervezett `07`, `08`; a `07` elindult (ág, a távolin is), majd `--abandon 07` → a roadmap
-    végén `## Törölt ciklusok` / `### SSE — DELETED` (dátum, ok, ág), a `08` → `07`, a helyi ág
-    törölve, a távoli törlés parancsa kiírva; a távoli ág megvan, mégsem foglal számot (a
-    `--next`, a `--check-roadmap`, a `--list-open` sem számolja); a törölt bejegyzés ágneve
-    változatlan; a `cycle-status.py` az elvetett ciklus mappáját nem listázza."""
+    """Planned `07`, `08`; `07` started (branch, on the remote too), then `--abandon 07` → at the roadmap's
+    end `## Törölt ciklusok` / `### SSE — DELETED` (date, reason, branch), `08` → `07`, the local branch
+    deleted, the remote delete command printed; the remote branch exists, yet takes no number (neither
+    `--next`, `--check-roadmap` nor `--list-open` counts it); the deleted entry's branch name is
+    unchanged; `cycle-status.py` does not list the abandoned cycle's folder."""
     problems = []
     text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE", pre="Cycle 06"), rm_block(8, "Nyolc"))
     root = ab_project(ctx, text, ["cycle-06-hat"], ["feature/cycle-07-sse"])
@@ -1020,38 +1020,38 @@ def _co_abandon_planned(ctx):
     for needle in ("## Törölt ciklusok", "### SSE — DELETED", "**Ok:** a téma elmaradt", "`feature/cycle-07-sse`",
                    "## Cycle 07 — Nyolc"):
         if needle not in t:
-            problems.append(f"a roadmapban nincs: {needle!r}")
+            problems.append(f"not in the roadmap: {needle!r}")
     if "## Cycle 08" in t or "Cycle 07 — SSE" in t:
-        problems.append("a régi címsor maradt")
+        problems.append("the old heading remained")
     if "feature/cycle-07-sse" not in git(root, "branch", "-r").stdout:
-        problems.append("a távoli ág eltűnt (a script nem törölhet távolit)")
+        problems.append("the remote branch disappeared (the script may not delete a remote one)")
     r, d = _co(ctx, root, "--next")
     if d.get("next") != 7:
-        problems.append(f"--next a távoli elvetett ág mellett: {d.get('next')} (várt 07)")
+        problems.append(f"--next with the remote abandoned branch: {d.get('next')} (expected 07)")
     expect(script(ctx, "cycle-open.py", "--check-roadmap", cwd=root), 0, problems=problems, label="--check-roadmap")
     r, d = _co(ctx, root, "--list-open")
     if any("cycle-07-sse" in i["branch"] for i in d.get("open", [])):
-        problems.append(f"--list-open: az elvetett ág nyitottnak látszik — {d}")
+        problems.append(f"--list-open: the abandoned branch looks open — {d}")
     (root / "specs/cycle-07-sse").mkdir()
     r = script(ctx, "cycle-status.py", cwd=root)
     if "cycle-07-sse" in (r.stdout or ""):
-        problems.append("cycle-status: az elvetett ciklus a listában")
+        problems.append("cycle-status: the abandoned cycle is in the list")
     return done(ctx, problems)
 
 
 def _co_abandon_edges(ctx):
-    """A fő ágon nyom nélküli ciklus → csak az ág törlése, roadmap-írás nincs; beolvasztott
-    ciklusra `exit 2`; mögötte elkezdett ciklussal a szám történeti lyuk (tájékoztató sor)."""
+    """A cycle with no trace on the main branch → only the branch is deleted, no roadmap write; for a merged
+    cycle `exit 2`; with a started cycle behind it the number is a historical gap (informing line)."""
     problems = []
     root = ab_project(ctx, rm_text(rm_block(6, "Hat", True)), ["cycle-06-hat"], ["feature/cycle-07-x"])
     before = (root / "specs/roadmap.md").read_text(encoding="utf-8")
     r, d = _co(ctx, root, "--abandon", "07", "--reason", "x")
     if r.returncode != 0 or d.get("roadmap_written") or d.get("local_deleted") != ["feature/cycle-07-x"]:
-        problems.append(f"nyom nélkül: rc={r.returncode} {d}")
+        problems.append(f"no trace: rc={r.returncode} {d}")
     if (root / "specs/roadmap.md").read_text(encoding="utf-8") != before:
-        problems.append("nyom nélkül: a roadmap változott")
+        problems.append("no trace: the roadmap changed")
     r = script(ctx, "cycle-open.py", "--abandon", "06", "--reason", "x", cwd=root)
-    expect(r, 2, "be van olvasztva", problems=problems, label="beolvasztott")
+    expect(r, 2, "be van olvasztva", problems=problems, label="merged")
     text = rm_text(rm_block(6, "Hat", True), rm_block(7, "Hét"), rm_block(8, "Nyolc"))
     root2 = ctx.workdir / "p2"
     root2.mkdir()
@@ -1064,15 +1064,15 @@ def _co_abandon_edges(ctx):
     git(root2, "branch", "feature/cycle-08-nyolc")
     r, d = _co(ctx, root2, "--abandon", "07", "--reason", "x")
     if r.returncode != 0 or not any("`07`" in x for x in d.get("roadmap_info", [])):
-        problems.append(f"történeti lyuk: rc={r.returncode} {d}")
+        problems.append(f"historical gap: rc={r.returncode} {d}")
     if "## Cycle 08 — Nyolc" not in (root2 / "specs/roadmap.md").read_text(encoding="utf-8"):
-        problems.append("történeti lyuk: az elkezdett 08 elmozdult")
+        problems.append("historical gap: the started 08 moved")
     return done(ctx, problems)
 
 
 def _pcm_abandon(ctx):
-    """`phase-commit.py --phase abandon` a fő ágon: rövid ág, a roadmap commitja, `--ff-only`
-    vissza a fő ágra, az ág törölve, tiszta munkafa."""
+    """`phase-commit.py --phase abandon` on the main branch: a short branch, the roadmap's commit, `--ff-only`
+    back to the main branch, the branch deleted, a clean worktree."""
     problems = []
     text = rm_text(rm_block(6, "Hat", True), rm_block(7, "SSE"), rm_block(8, "Nyolc"))
     root = ab_project(ctx, text, ["cycle-06-hat"], ["feature/cycle-07-sse"])
@@ -1080,40 +1080,40 @@ def _pcm_abandon(ctx):
     r = script(ctx, "phase-commit.py", "--phase", "abandon", "--message", "chore: cycle-07 elvetve — x", cwd=root)
     expect(r, 0, "fast-forward", problems=problems, label="abandon")
     if git(root, "log", "-1", "--format=%s", "main").stdout.strip() != "chore: cycle-07 elvetve — x":
-        problems.append("a fő ágon nincs az elvetés commitja")
+        problems.append("the abandon commit is not on the main branch")
     if "abandon-cycle-07" in git(root, "branch").stdout or git(root, "status", "--porcelain").stdout.strip():
-        problems.append("az ág megmaradt, vagy a munkafa piszkos")
+        problems.append("the branch remained, or the worktree is dirty")
     if git(root, "branch", "--show-current").stdout.strip() != "main":
-        problems.append("nem a fő ágon áll")
+        problems.append("not on the main branch")
     return done(ctx, problems)
 
 
 def _mac_pending_proposal(ctx):
-    """Régi jelölőjű `conventions.md` és egy `.alespec-requests/conventions-pending.md` mellett a
-    `--skill as-merge-deploy-test` `exit 1`, az üzenet első sora a függő javaslat (a dátummal és
-    a `/as-project-setup frissítés` paranccsal); a fájl nélkül a mai szöveg; a `--format-only`
-    CI-szövege a fájl mellett is változatlan."""
+    """With an old-marker `conventions.md` and a `.alespec-requests/conventions-pending.md`
+    `--skill as-merge-deploy-test` is `exit 1`, the message's first line is the pending proposal (with the date and
+    the `/as-project-setup frissítés` command); without the file today's text; the CI text of `--format-only`
+    is unchanged even with the file."""
     problems = []
     pending = ("# Függő javaslat\n\n- **Dátum:** 2026-10-14 22:30\n- **Mód:** frissítés\n\n| T01 | … |\n\n"
                "**NEM ALKALMAZVA** — a jóváhagyásodig a `conventions.md` nem változik.\n")
     root = project(ctx, conventions(marker=False), files={".alespec-requests/conventions-pending.md": pending})
     r = script(ctx, "main-ahead-check.py", "--skill", "as-merge-deploy-test", cwd=root)
     first = ((r.stdout or "").strip().splitlines() or [""])[0]
-    expect(r, 1, problems=problems, label="függő javaslattal")
+    expect(r, 1, problems=problems, label="with a pending proposal")
     if "jóváhagyásra vár" not in first or "2026-10-14 22:30" not in first or "/as-project-setup frissítés" not in first:
-        problems.append(f"az első sor nem a függő javaslat: {first!r}")
+        problems.append(f"the first line is not the pending proposal: {first!r}")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
     if "jóváhagyásra vár" in (r.stdout or ""):
-        problems.append("--format-only: a CI-szöveg a függő javaslatot is mondja")
+        problems.append("--format-only: the CI text also mentions the pending proposal")
     (root / ".alespec-requests/conventions-pending.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--skill", "as-merge-deploy-test", cwd=root)
-    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="fájl nélkül")
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="without the file")
     if "jóváhagyásra vár" in (r.stdout or ""):
-        problems.append("fájl nélkül: a függő javaslat sora")
+        problems.append("without the file: the pending proposal's line")
     return done(ctx, problems)
 
 
-# ── report-gate-check — a riport-tábla a futtatási kategóriákhoz kötve ──────
+# ── report-gate-check — the report table bound to the run categories ────────
 
 RG_HEAD = ("## Teszt-riportolás\n\n**Riport-generálás kötelező:** igen\n**Artefaktum-útvonal alapja:** kör-mappa\n"
            "**Riport-fázisok:** validate, dev-test\n\n")
@@ -1135,8 +1135,8 @@ def _rg_project(ctx, table=RG_TABLE, marker=None):
 
 
 def _rg_round(root, folder, ran, files=None):
-    """Egy kör mappája: `results.json` (a lefutott / `NOT_RUN` kategóriákkal, a kezdete egy perccel
-    korábban) és a fájlok {út: tartalom}."""
+    """A round's folder: `results.json` (with the run / `NOT_RUN` categories, its start one minute
+    earlier) and the files {path: content}."""
     import time
     d = root / RG_CYCLE / "test-report" / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -1155,39 +1155,39 @@ def _rg(ctx, root, folder):
 
 
 def _rg_remote_only(ctx):
-    """A jelentés esete: a dev-tesztben csak egy távoli kategória futott — a unit- és a
-    lefedettségi sor kihagyva, okkal, `exit 0` (régen: `exit 1`, a hiányzó unit-riporttal)."""
+    """The report's case: only one remote category ran in the dev test — the unit and the
+    coverage row skipped, with a reason, `exit 0` (formerly: `exit 1`, with the missing unit report)."""
     root = _rg_project(ctx)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"},
               {"e2e-report.html": "<html>dev 1</html>"})
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 0, "kihagyva", "unit", "e2e-report.html", problems=problems, label="csak távoli kategória")
+    expect(r, 0, "kihagyva", "unit", "e2e-report.html", problems=problems, label="only a remote category")
     _rg_round(root, "validate/round-01", {"rest-e2e-remote": "NOT_RUN"})
     r = _rg(ctx, root, "validate/round-01")
-    expect(r, 0, "egyik sor sem kötelező", problems=problems, label="nincs kötelező sor")
+    expect(r, 0, "egyik sor sem kötelező", problems=problems, label="no mandatory row")
     return done(ctx, problems)
 
 
 def _rg_missing_ran(ctx):
-    """Egy lefutott kategória (`ENV` is lefutott) hiányzó artefaktuma `exit 1`, és a bukás
-    szövege nem kér másolást."""
+    """The missing artifact of a category that ran (`ENV` ran too) is `exit 1`, and the failure's
+    text does not ask for copying."""
     root = _rg_project(ctx)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "ENV"},
               {"e2e-report.html": "<html>dev</html>", "coverage/index.html": "<html>c</html>",
                "lcov.info": "TN:\n"})
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 1, "unit-report.html", "NE másold", problems=problems, label="hiányzó unit-riport")
+    expect(r, 1, "unit-report.html", "NE másold", problems=problems, label="missing unit report")
     if "másold az artefaktumot" in (r.stdout or ""):
-        problems.append("a bukás szövege másolást kér")
+        problems.append("the failure's text asks for copying")
     return done(ctx, problems)
 
 
 def _rg_copy(ctx):
-    """`MÁSOLAT`: a `validate/round-02` egyfájlos HTML-riportja és HTML-es mappája bájtra azonos
-    másolatként a `dev-test/`-ben → `exit 1`; az azonos, HTML nélküli `lcov.info` nem bukás; a
-    vizsgált mappa saját köréből (`dev-test/round-03/`) a tetejére került azonos fájl sem."""
+    """`MÁSOLAT`: the single-file HTML report and the HTML folder of `validate/round-02` as byte-identical
+    copies in `dev-test/` → `exit 1`; the identical `lcov.info` without HTML is not a failure; nor is an
+    identical file put on top from the examined folder's own round (`dev-test/round-03/`)."""
     root = _rg_project(ctx)
     same = {"unit-report.html": "<html>unit 2026-10-14 10:00</html>",
             "coverage/index.html": "<html>cov 10:00</html>", "coverage/app.js": "x()",
@@ -1196,9 +1196,9 @@ def _rg_copy(ctx):
     _rg_round(root, "dev-test", {"unit": "PASS", "rest-e2e-remote": "NOT_RUN"}, same)
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 1, "MÁSOLAT", "unit-report.html", "coverage/", problems=problems, label="kimásolt HTML-riport")
+    expect(r, 1, "MÁSOLAT", "unit-report.html", "coverage/", problems=problems, label="copied HTML report")
     if "lcov.info (MÁSOLAT)" in (r.stdout or ""):
-        problems.append("az azonos, HTML nélküli `lcov.info` MÁSOLAT lett")
+        problems.append("the identical `lcov.info` without HTML became MÁSOLAT")
     own = {"unit-report.html": "<html>unit dev 11:00</html>", "coverage/index.html": "<html>cov 11:00</html>",
            "coverage/app.js": "x()", "lcov.info": "TN:\nSF:a.py\nend_of_record\n"}
     _rg_round(root, "dev-test", {"unit": "PASS", "rest-e2e-remote": "NOT_RUN"}, own)
@@ -1206,33 +1206,33 @@ def _rg_copy(ctx):
     (root / RG_CYCLE / "test-report" / "dev-test" / "round-03" / "unit-report.html").write_text(
         own["unit-report.html"], encoding="utf-8")
     r = _rg(ctx, root, "dev-test")
-    expect(r, 0, "lcov.info", problems=problems, label="saját riport, azonos lcov, saját kör")
+    expect(r, 0, "lcov.info", problems=problems, label="own report, identical lcov, own round")
     return done(ctx, problems)
 
 
 def _rg_no_results(ctx):
-    """`results.json` nélkül a futás bizonyítéka hiányzik → `exit 1`, a hiány okával."""
+    """Without `results.json` the evidence of the run is missing → `exit 1`, with the reason for the gap."""
     root = _rg_project(ctx)
     d = root / RG_CYCLE / "test-report" / "dev-test"
     d.mkdir(parents=True)
     (d / "unit-report.html").write_text("<html>u</html>", encoding="utf-8")
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 1, "results.json", "run-tests.py", problems=problems, label="results.json nélkül")
+    expect(r, 1, "results.json", "run-tests.py", problems=problems, label="without results.json")
     return done(ctx, problems)
 
 
 def _rg_old_table(ctx):
-    """A régi, kategória-oszlop nélküli tábla `exit 2`, a `frissítés` paranccsal."""
+    """The old table without the category column is `exit 2`, with the `frissítés` command."""
     root = _rg_project(ctx, table=RG_OLD_TABLE, marker=3)
     _rg_round(root, "dev-test", {"unit": "PASS"}, {"unit-report.html": "<html>u</html>"})
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 2, "Futtatási kategóriák", "/as-project-setup frissítés", problems=problems, label="régi tábla")
+    expect(r, 2, "Futtatási kategóriák", "/as-project-setup frissítés", problems=problems, label="old table")
     return done(ctx, problems)
 
 
-# ── pr-round fresh — a PR nélküli ciklusvég fő ág-ellenőrzése ────────────────
+# ── pr-round fresh — the main-branch check of the cycle end without a PR ─────
 
 FR_CYCLE = "specs/cycle-01-x"
 FR_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — teljes kör — PASS\n\nzöld\n"
@@ -1240,9 +1240,9 @@ FR_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — teljes 
 
 def _fr_repo(ctx, quick=False, remote=False, doc_sync=True, plan="**Telepítést érint:** nem — könyvtár\n",
              trial="not-needed — nincs"):
-    """A ciklus ága egy zöld validálási körrel (a kör commitja a `06` utolsó commitja), a `07`
-    commitjával és — teljes flow-ban — a `08` commitjával (`docs-generated/`, `README.md`). A `trial` a
-    projekt próba-telepítésének állapota (telepítést csak `ready` / `planned` / `needed` mellett kezel)."""
+    """The cycle branch with a green validation round (the round's commit is the last commit of `06`), with
+    the commit of `07` and — in the full flow — the commit of `08` (`docs-generated/`, `README.md`). `trial` is
+    the project's trial-install state (it handles installing only with `ready` / `planned` / `needed`)."""
     files = {"src/a.py": "A = 1\n", "README.md": "# x\n"}
     root = project(ctx, conventions(trial=trial), cycle="cycle-01-x", files=files, remote=remote,
                    branch="feature/cycle-01-x")
@@ -1285,40 +1285,40 @@ def _fr_commit(root, rel, text, msg, branch=None):
 
 
 def _fr_not_moved(ctx):
-    """A fő ág nem mozdult; a `07` köre után csak a `08` írt (`README.md`, `docs-generated/`), utána
-    csak a `specs/` változott → `exit 0`. Remote nélkül csak a helyi fő ág számít."""
+    """The main branch did not move; after the round of `07` only `08` wrote (`README.md`, `docs-generated/`), after that
+    only `specs/` changed → `exit 0`. Without a remote only the local main branch counts."""
     root = _fr_repo(ctx)
     problems = []
-    expect(_fr(ctx, root), 0, "OK:", "main = ", problems=problems, label="nem mozdult")
+    expect(_fr(ctx, root), 0, "OK:", "main = ", problems=problems, label="did not move")
     _fr_commit(root, "specs/roadmap.md", "# r\n", "cycle-01: roadmap")
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="csak specs/ változott")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="only specs/ changed")
     return done(ctx, problems)
 
 
 def _fr_sandbox_free(ctx):
-    """Telepítést érintő ciklus `sandbox` sor nélkül: a `fresh` nem kéri a próba-telepítést → `exit 0`
-    (a `skip` ugyanitt futtatná a PR körét)."""
+    """A cycle that affects the install without a `sandbox` row: `fresh` does not ask for the trial install → `exit 0`
+    (`skip` would run the PR round here)."""
     root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n"
                               "**Telepítés kipróbálása a validálásban:** igen — kipróbáljuk\n", trial="needed")
     problems = []
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="sandbox nélkül")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="without sandbox")
     r = script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)
     expect(r, 1, "RUN:", problems=problems, label="a skip ugyanitt")
     return done(ctx, problems)
 
 
 def _fr_code_after(ctx):
-    """A `08` lezárása után kódváltozás → `exit 1`, a validálás parancsával; a `08` commitjával
-    bekerült kódfájl (a `08` fájljain kívül) → `exit 1`."""
+    """A code change after closing `08` → `exit 1`, with the validation command; a code file that came in
+    with the commit of `08` (outside the files of `08`) → `exit 1`."""
     root = _fr_repo(ctx)
     _fr_commit(root, "src/a.py", "A = 3\n", "kézi javítás")
     problems = []
     r = _fr(ctx, root)
     expect(r, 1, "STOP:", "/as-validate input: @specs/cycle-01-x", "/as-doc-sync input: @specs/cycle-01-x",
            "/as-merge-deploy-test input: @specs/cycle-01-x", "ujjlenyomat nélkül készült", "kód változott",
-           "egyszer újra kell validálni", "számol ujjlenyomatot", problems=problems, label="kód a 08 után")
+           "egyszer újra kell validálni", "számol ujjlenyomatot", problems=problems, label="code after 08")
     if "/as-synchronize" in r.stdout:
-        problems.append("kód a 08 után: a kimenet a szinkront is kéri")
+        problems.append("code after 08: the output also asks for the sync")
     shutil.rmtree(root)
     root = _fr_repo(ctx, doc_sync=False)
     (root / "docs-generated").mkdir()
@@ -1326,80 +1326,80 @@ def _fr_code_after(ctx):
     _fr_commit(root, "src/b.py", "B = 1\n", "cycle-01: 08-doc-sync")
     expect(_fr(ctx, root), 1, "src/b.py", "/as-validate input:", "a doc-sync saját fájljain kívül",
            "ujjlenyomat nélkül készült", "nem igazolhatók", "számol ujjlenyomatot",
-           problems=problems, label="kód a 08 commitjában")
+           problems=problems, label="code in the commit of 08")
     return done(ctx, problems)
 
 
 def _fr_main_ahead(ctx):
-    """A fő ág előrement, nincs behozva → `exit 1` a szinkron, a validálás és a doc-sync parancsával;
-    behozva (merge), de nincs utána zöld kör → `exit 1` a validálás parancsával, szinkron nélkül;
-    a szinkron rebase-e után (a kör commitja nincs az ágon) → `exit 1` a validálás parancsával."""
+    """The main branch moved ahead, not brought in → `exit 1` with the sync, the validation and the doc-sync command;
+    brought in (merge), but no green round after it → `exit 1` with the validation command, without a sync;
+    after the sync's rebase (the round's commit is not on the branch) → `exit 1` with the validation command."""
     root = _fr_repo(ctx)
     _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     problems = []
     expect(_fr(ctx, root), 1, "/as-synchronize input: @specs/cycle-01-x", "/as-validate input:",
-           "/as-doc-sync input:", problems=problems, label="előrement, nincs behozva")
+           "/as-doc-sync input:", problems=problems, label="moved ahead, not brought in")
     git(root, "branch", "-q", "rebased")
     git(root, "merge", "-q", "--no-edit", "main")
     r = _fr(ctx, root)
-    expect(r, 1, "/as-validate input: @specs/cycle-01-x", "main", problems=problems, label="behozva, nincs új kör")
+    expect(r, 1, "/as-validate input: @specs/cycle-01-x", "main", problems=problems, label="brought in, no new round")
     if "/as-synchronize" in r.stdout:
-        problems.append("behozva: a kimenet a szinkront kéri")
+        problems.append("brought in: the output asks for the sync")
     git(root, "switch", "-q", "rebased")
     git(root, "rebase", "-q", "main")
     r = _fr(ctx, root)
-    expect(r, 1, "/as-validate input:", problems=problems, label="rebase után")
+    expect(r, 1, "/as-validate input:", problems=problems, label="after rebase")
     if "/as-synchronize" in r.stdout:
-        problems.append("rebase után: a kimenet a szinkront kéri")
+        problems.append("after rebase: the output asks for the sync")
     return done(ctx, problems)
 
 
 def _fr_local_ahead(ctx):
-    """A helyi fő ág egy commit-tal előrébb jár az `origin`-nál (egy másik ciklus PR nélkül
-    beolvadt, nincs push-olva); a kör commitja csak az `origin` csúcsát tartalmazza → `exit 1` a
-    szinkron parancsával. Push után, a helyi fő ág behozása nélkül is ugyanez."""
+    """The local main branch is one commit ahead of `origin` (another cycle merged without a PR,
+    not pushed); the round's commit contains only the tip of `origin` → `exit 1` with the
+    sync command. After the push, without bringing in the local main branch, the same."""
     root = _fr_repo(ctx, remote=True)
     problems = []
-    expect(_fr(ctx, root), 0, "origin/main = ", problems=problems, label="remote, nem mozdult")
+    expect(_fr(ctx, root), 0, "origin/main = ", problems=problems, label="remote, did not move")
     _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
     git(root, "switch", "-q", "feature/cycle-01-x")
-    expect(_fr(ctx, root), 1, "/as-synchronize", "main", problems=problems, label="a helyi fő ág előrébb")
+    expect(_fr(ctx, root), 1, "/as-synchronize", "main", problems=problems, label="the local main branch is ahead")
     return done(ctx, problems)
 
 
 def _fr_fetch_failed(ctx):
-    """Elérhetetlen `origin`: a `fresh` `exit 2`, a fetch hibájának okával — nincs csendes
-    visszaesés a helyi fő ágra."""
+    """Unreachable `origin`: `fresh` is `exit 2`, with the reason of the fetch error — no silent
+    fallback to the local main branch."""
     root = _fr_repo(ctx)
     git(root, "remote", "add", "origin", str(ctx.workdir / "nincs-ilyen.git"))
     problems = []
-    expect(_fr(ctx, root), 2, "git fetch origin main", problems=problems, label="elérhetetlen origin")
+    expect(_fr(ctx, root), 2, "git fetch origin main", problems=problems, label="unreachable origin")
     return done(ctx, problems)
 
 
 def _fr_quick_flow(ctx):
-    """Quick-flow ciklus (nincs `plan.md`, nincs `08`): a kör commitjától mér; kódváltozásnál a
-    `/as-validate-quick-flow` parancs, doc-sync nélkül."""
+    """Quick-flow cycle (no `plan.md`, no `08`): measures from the round's commit; on a code change the
+    `/as-validate-quick-flow` command, without doc-sync."""
     root = _fr_repo(ctx, quick=True)
     problems = []
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="quick-flow, nem mozdult")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="quick-flow, did not move")
     _fr_commit(root, "src/a.py", "A = 9\n", "kézi javítás")
     r = _fr(ctx, root)
-    expect(r, 1, "/as-validate-quick-flow input: @specs/cycle-01-x", problems=problems, label="quick-flow, kód")
+    expect(r, 1, "/as-validate-quick-flow input: @specs/cycle-01-x", problems=problems, label="quick-flow, code")
     if "/as-doc-sync" in r.stdout:
-        problems.append("quick-flow: a kimenet a doc-syncet kéri")
+        problems.append("quick-flow: the output asks for doc-sync")
     return done(ctx, problems)
 
 
 def _fr_skip_framework_files(ctx):
-    """A zöld kör után csak a keret fájljai változnak — egy újratelepítés (`.ci/x.sh` a
-    nyilvántartással, egy `.alespec-env/` fájl) és egy `conventions.md`-sor → a `skip` és a `fresh`
-    `exit 0`; egy forrásfájl változása → `exit 1`."""
+    """After the green round only the framework's files change — a reinstall (`.ci/x.sh` with the
+    registry, an `.alespec-env/` file) and a `conventions.md` line → `skip` and `fresh`
+    `exit 0`; a change of a source file → `exit 1`."""
     root = _fr_repo(ctx, doc_sync=False)
     problems = []
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
-    expect(skip(), 0, "SKIP:", problems=problems, label="a zöld kör után")
+    expect(skip(), 0, "SKIP:", problems=problems, label="after the green round")
     (root / ".claude").mkdir(exist_ok=True)
     (root / ".claude" / "alespec-install.json").write_text(
         json.dumps({"schema": 2, "files": {".ci/x.sh": "0" * 64}}), encoding="utf-8")
@@ -1407,13 +1407,13 @@ def _fr_skip_framework_files(ctx):
     (root / ".alespec-env" / "deploy.env").write_text("X=1\n", encoding="utf-8")
     _fr_commit(root, ".ci/x.sh", "echo 1\n", "újratelepítés")
     _fr_commit(root, "conventions.md", conventions() + "\n<!-- egy sor -->\n", "conventions")
-    expect(skip(), 0, "SKIP:", problems=problems, label="csak keretfájl és conventions.md")
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh: csak keretfájl és conventions.md")
+    expect(skip(), 0, "SKIP:", problems=problems, label="only a framework file and conventions.md")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh: only a framework file and conventions.md")
     _fr_commit(root, "src/a.py", "A = 5\n", "kézi javítás")
-    expect(skip(), 1, "RUN:", problems=problems, label="forrásfájl változott")
+    expect(skip(), 1, "RUN:", problems=problems, label="a source file changed")
     return done(ctx, problems)
 
-# ── a javító hurok utáni zöld kör a ciklusvégen (a kód ujjlenyomata) ─────────
+# ── the green round at the cycle end after the fix loop (the code fingerprint) ──
 
 def _ff_module():
     sys.path.insert(0, str(SCRIPTS))
@@ -1425,10 +1425,10 @@ def _ff_module():
 
 
 def _fl_repo(ctx, commit_fix=True):
-    """A ciklus ága: a `06` commitja, utána a javító hurok commitolatlan javításai — egy módosított
-    forrásfájl, egy új (nem követett) forrásfájl, egy törölt követett fájl, a `tasks.md` jelölője —,
-    ezeken egy zöld teljes kör (`dirty: true`, a kód ujjlenyomatával, a `run-tests.py` közös
-    számításával), majd a `07` commitja (`commit_fix=False`: a javítás nélkül, csak a ciklus mappája)."""
+    """The cycle branch: the commit of `06`, then the fix loop's uncommitted fixes — a modified
+    source file, a new (untracked) source file, a deleted tracked file, the mark of `tasks.md` —,
+    on these a green full round (`dirty: true`, with the code fingerprint, with `run-tests.py`'s shared
+    computation), then the commit of `07` (`commit_fix=False`: without the fix, only the cycle's folder)."""
     files = {"src/a.py": "A = 1\n", "src/old.py": "O = 1\n", "README.md": "# x\n"}
     root = project(ctx, conventions(), cycle="cycle-01-x", files=files, branch="feature/cycle-01-x")
     c = root / FR_CYCLE
@@ -1469,25 +1469,25 @@ def _fl_doc_sync(root, extra=None):
 
 
 def _fl_fresh(ctx):
-    """A javító hurok utáni, `dirty: true` zöld kör: a `07` (a javítással, az új fájllal, a törléssel) és
-    a `08` (`README.md`, `docs-generated/`) commitja után a `fresh` `exit 0`; utána egy kézi
-    kódváltozás → `exit 1`, a fájl nevével; a `07` commitja a javítás nélkül → `exit 1`; a `08` egy
-    forrásfájlt is ír → `exit 1`; ujjlenyomat nélküli, `dirty: true` kör → `exit 1` (a mai szabály)."""
+    """The `dirty: true` green round after the fix loop: after the commit of `07` (with the fix, the new file, the deletion) and
+    of `08` (`README.md`, `docs-generated/`) `fresh` is `exit 0`; then a manual
+    code change → `exit 1`, with the file's name; the commit of `07` without the fix → `exit 1`; `08` also writes a
+    source file → `exit 1`; a `dirty: true` round without a fingerprint → `exit 1` (today's rule)."""
     problems = []
     root = _fl_repo(ctx)
     _fl_doc_sync(root)
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="a 07 + 08 után")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="after 07 + 08")
     _fr_commit(root, "src/a.py", "A = 4\n", "kézi javítás")
     expect(_fr(ctx, root), 1, "STOP:", "src/a.py", "/as-validate input: @specs/cycle-01-x",
-           problems=problems, label="kézi kódváltozás a 08 után")
+           problems=problems, label="manual code change after 08")
     shutil.rmtree(root)
     root = _fl_repo(ctx, commit_fix=False)
     _fl_doc_sync(root)
-    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", problems=problems, label="a javítás nincs a 07 commitjában")
+    expect(_fr(ctx, root), 1, "STOP:", "src/a.py", problems=problems, label="the fix is not in the commit of 07")
     shutil.rmtree(root)
     root = _fl_repo(ctx)
     _fl_doc_sync(root, extra={"src/b.py": "B = 1\n"})
-    expect(_fr(ctx, root), 1, "src/b.py", problems=problems, label="a 08 forrásfájlt is ír")
+    expect(_fr(ctx, root), 1, "src/b.py", problems=problems, label="08 also writes a source file")
     shutil.rmtree(root)
     root = _fl_repo(ctx)
     results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
@@ -1499,21 +1499,21 @@ def _fl_fresh(ctx):
     r = _fr(ctx, root)
     expect(r, 1, "STOP:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
            "számol ujjlenyomatot", "/as-validate input: @specs/cycle-01-x", problems=problems,
-           label="ujjlenyomat nélkül")
+           label="without fingerprint")
     if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
-        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
+        problems.append("without fingerprint: the old reason text is in the output")
     return done(ctx, problems)
 
 
 def _fl_skip(ctx):
-    """A `skip` ugyanígy: a javító hurok utáni, `dirty: true` zöld kör a `07` commitja után kihagyható
-    (`exit 0`); egy kézi kódváltozás után → `exit 1`, a fájl nevével; ujjlenyomat nélkül → `exit 1`."""
+    """`skip` likewise: the `dirty: true` green round after the fix loop can be skipped after the commit of `07`
+    (`exit 0`); after a manual code change → `exit 1`, with the file's name; without a fingerprint → `exit 1`."""
     problems = []
     root = _fl_repo(ctx)
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
-    expect(skip(), 0, "SKIP:", problems=problems, label="a 07 után")
+    expect(skip(), 0, "SKIP:", problems=problems, label="after 07")
     _fr_commit(root, "src/new.py", "N = 2\n", "kézi javítás")
-    expect(skip(), 1, "RUN:", "src/new.py", problems=problems, label="kézi kódváltozás")
+    expect(skip(), 1, "RUN:", "src/new.py", problems=problems, label="manual code change")
     shutil.rmtree(root)
     root = _fl_repo(ctx)
     results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
@@ -1522,23 +1522,23 @@ def _fl_skip(ctx):
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
     r = skip()
     expect(r, 1, "RUN:", "ujjlenyomat nélkül készült", "dirty: true", "egyszer újra kell validálni",
-           "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélkül")
+           "számol ujjlenyomatot", problems=problems, label="without fingerprint")
     if "nem tiszta munkafán futott (dirty: true, " in (r.stdout or ""):
-        problems.append("ujjlenyomat nélkül: a régi ok-szöveg áll a kimenetben")
+        problems.append("without fingerprint: the old reason text is in the output")
     return done(ctx, problems)
 
 
 def _nf_reason(ctx):
-    """Az ujjlenyomat nélküli kör megállási oka: a `skip` a kör óta változott kódra az új okot és a
-    mostani telepítés „számol” sorát adja; ha a mostani telepítés sem számol (a munkafában egy
-    commit nélküli, beágyazott git-tároló — a `worktree_fingerprint()` ilyenkor nem számol), a
-    `fresh` és a `skip` a jelentés parancsát adja."""
+    """The stop reason of a round without a fingerprint: for code changed since the round `skip` gives the new reason and
+    the „számol” line of the current install; if the current install does not compute either (in the worktree a
+    nested git repository without commits — `worktree_fingerprint()` does not compute then),
+    `fresh` and `skip` give the command for a report."""
     problems = []
     root = _fr_repo(ctx, doc_sync=False)
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
     _fr_commit(root, "src/a.py", "A = 7\n", "kézi javítás")
     expect(skip(), 1, "RUN:", "ujjlenyomat nélkül készült", "kód változott", "egyszer újra kell validálni",
-           "számol ujjlenyomatot", problems=problems, label="skip, kódváltozás")
+           "számol ujjlenyomatot", problems=problems, label="skip, code change")
     shutil.rmtree(root)
     root = _fr_repo(ctx)
     results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
@@ -1548,8 +1548,8 @@ def _nf_reason(ctx):
     (root / "vendor" / "sub").mkdir(parents=True)
     git(root / "vendor" / "sub", "init", "-q")
     if _ff_module().worktree_fingerprint(root, revs=("HEAD",))[0] is not None:
-        problems.append("a beágyazott, commit nélküli tároló mellett is számol az ujjlenyomat")
-    for label, r in (("fresh, nem számol", _fr(ctx, root)), ("skip, nem számol", skip())):
+        problems.append("the fingerprint computes even with the nested repository without commits")
+    for label, r in (("fresh, does not compute", _fr(ctx, root)), ("skip, does not compute", skip())):
         expect(r, 1, "ujjlenyomat nélkül készült", "sem számol ujjlenyomatot", "/as-report-alespec-issue",
                problems=problems, label=label)
     return done(ctx, problems)
@@ -1559,10 +1559,10 @@ UT_FILES = (("config/redis/x-invalid/password", "1234567890123"), ("config/redis
 
 
 def _ut_repo(ctx, doc_sync=True):
-    """A projekt-eset: a kör előtt egy tesztfutás nem követett terméke a munkafában (két fájl egy
-    `config/redis/<x>-invalid/` mappában, a `HEAD`-ben egy követett testvér-mappa), ezen egy zöld
-    teljes kör (a kód ujjlenyomatával és a fájával), a `07` commitja a ciklus mappájával és a
-    követett fájlokkal (`git add -u`) — a termék a munkafában marad; teljes flow-ban a `08` commitja."""
+    """The project case: before the round an untracked product of a test run in the worktree (two files in a
+    `config/redis/<x>-invalid/` folder, in `HEAD` a tracked sibling folder), on this a green
+    full round (with the code fingerprint and its tree), the commit of `07` with the cycle's folder and the
+    tracked files (`git add -u`) — the product stays in the worktree; in the full flow the commit of `08`."""
     files = {"src/a.py": "A = 1\n", "config/redis/ok/password": "secret\n", "README.md": "# x\n"}
     root = project(ctx, conventions(), cycle="cycle-01-x", files=files, branch="feature/cycle-01-x")
     c = root / FR_CYCLE
@@ -1590,7 +1590,7 @@ def _ut_repo(ctx, doc_sync=True):
 
 
 def _ut_commit(root, rel, text, msg):
-    """Egy fájl commitja `git add -A` nélkül — a nem követett termék a munkafában marad."""
+    """A file's commit without `git add -A` — the untracked product stays in the worktree."""
     (root / rel).parent.mkdir(parents=True, exist_ok=True)
     (root / rel).write_text(text, encoding="utf-8")
     git(root, "add", "--", rel)
@@ -1604,24 +1604,24 @@ def _ut_ignore(root):
 
 
 def _fr_untracked_ignored(ctx):
-    """A projekt-eset a ciklusvégen: a validált kódban egy tesztfutás nem követett terméke, a commit
-    nem vitte → a `fresh` `exit 1`; a `.gitignore`-sor és egy commit után → `exit 0`, újravalidálás
-    nélkül (a termék a munkafában marad)."""
+    """The project case at the cycle end: in the validated code an untracked product of a test run, the commit
+    did not take it → `fresh` is `exit 1`; after a `.gitignore` line and a commit → `exit 0`, without
+    revalidation (the product stays in the worktree)."""
     root = _ut_repo(ctx)
     problems = []
-    expect(_fr(ctx, root), 1, "config/redis/x-invalid/password", problems=problems, label="a termék a kör fájában")
+    expect(_fr(ctx, root), 1, "config/redis/x-invalid/password", problems=problems, label="the product in the round's tree")
     _ut_ignore(root)
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label=".gitignore + commit után")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="after .gitignore + commit")
     if not (root / UT_FILES[0][0]).is_file():
-        problems.append("a termék eltűnt a munkafából")
+        problems.append("the product disappeared from the worktree")
     return done(ctx, problems)
 
 
 def _fr_untracked_left(ctx):
-    """`kind: untracked`: a megállás a nem követett fájlokat nevezi meg, a teendő a commit vagy a
-    `.gitignore`, utána az `/as-merge-deploy-test` — `/as-validate` nélkül; a vegyes eltérés (egy
-    követett fájl is változott) a validálás útja, a nem követett fájlok osztályával; a commitolt
-    (változatlan tartalmú) termék után → `exit 0`."""
+    """`kind: untracked`: the stop names the untracked files, the task is the commit or the
+    `.gitignore`, then `/as-merge-deploy-test` — without `/as-validate`; the mixed difference (a
+    tracked file changed too) is the validation path, with the class of untracked files; after the committed
+    (unchanged content) product → `exit 0`."""
     problems = []
     root = _ut_repo(ctx)
     sys.path.insert(0, str(SCRIPTS))
@@ -1637,28 +1637,28 @@ def _fr_untracked_left(ctx):
         os.chdir(cwd)
         sys.path.pop(0)
     if res.get("kind") != "untracked":
-        problems.append(f"a döntés fajtája {res.get('kind')!r}, nem 'untracked'")
+        problems.append(f"the decision's kind is {res.get('kind')!r}, not 'untracked'")
     r = _fr(ctx, root)
     expect(r, 1, "STOP:", "nem követett fájlok", "config/redis/x-invalid/password", "config/redis/x-invalid/username",
            ".gitignore", "/as-merge-deploy-test input: @specs/cycle-01-x", "Újravalidálás nem kell",
            problems=problems, label="untracked")
     if "/as-validate" in (r.stdout or ""):
-        problems.append("untracked: a kimenet az /as-validate-et kéri")
+        problems.append("untracked: the output asks for /as-validate")
     _ut_commit(root, "src/a.py", "A = 3\n", "kézi javítás")
     r = _fr(ctx, root)
     expect(r, 1, "/as-validate input: @specs/cycle-01-x", "src/a.py", "nem követett, a commit nem vitte",
-           problems=problems, label="vegyes eltérés")
+           problems=problems, label="mixed difference")
     shutil.rmtree(root)
     root = _ut_repo(ctx)
     git(root, "add", "--", "config/redis/x-invalid")
     git(root, "commit", "-q", "-m", "a termék a kód része")
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="a termék commitolva")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="the product committed")
     return done(ctx, problems)
 
 
 def _fr_skip_untracked_left(ctx):
-    """A `skip` ugyanígy: a nem követett, a commit által nem vitt fájlra `exit 1`, az új okkal (a commit
-    vagy a `.gitignore`, „ha nem javítod, a PR-validálás lefut”), parancs nélkül; `.gitignore` után
+    """`skip` likewise: for an untracked file the commit did not take `exit 1`, with the new reason (the commit
+    or the `.gitignore`, „ha nem javítod, a PR-validálás lefut”), without a command; after `.gitignore`
     → `exit 0`."""
     root = _ut_repo(ctx, doc_sync=False)
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
@@ -1667,16 +1667,16 @@ def _fr_skip_untracked_left(ctx):
     expect(r, 1, "RUN:", "nem követett fájlok", "config/redis/x-invalid/password", ".gitignore",
            "a PR-validálás lefut", problems=problems, label="skip, untracked")
     if "/as-" in (r.stdout or ""):
-        problems.append("skip, untracked: a kimenet parancsot ad")
+        problems.append("skip, untracked: the output gives a command")
     _ut_ignore(root)
-    expect(skip(), 0, "SKIP:", problems=problems, label="skip, .gitignore után")
+    expect(skip(), 0, "SKIP:", problems=problems, label="skip, after .gitignore")
     return done(ctx, problems)
 
 
 def _fr_old_formula_no_tree(ctx):
-    """A kör fája nincs meg (másik gépen készült kör): `fingerprint_version` nélkül, a régi képlettel
-    (a `.gitignore` még kód) → a `fresh` és a `skip` `exit 1`, a régi képletet nevezi meg, a validálás
-    parancsával; `fingerprint_version: 2` és egyező ujjlenyomat mellett → `exit 0`."""
+    """The round's tree is not there (a round made on another machine): without `fingerprint_version`, with the old formula
+    (`.gitignore` is still code) → `fresh` and `skip` are `exit 1`, they name the old formula, with the validation
+    command; with `fingerprint_version: 2` and a matching fingerprint → `exit 0`."""
     problems = []
     root = _fr_repo(ctx, doc_sync=False)
     _fr_commit(root, ".gitignore", "*.pyc\n", "gitignore")
@@ -1684,43 +1684,43 @@ def _fr_old_formula_no_tree(ctx):
     results = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
     data = json.loads(results.read_text(encoding="utf-8"))
     data["commit"] = git(root, "rev-parse", "HEAD").stdout.strip()
-    # a régi képlet: a `.gitignore` is a kódban (a mai képlet ujjlenyomatától eltér)
+    # the old formula: `.gitignore` is in the code too (differs from today's formula's fingerprint)
     data["code_fingerprint"] = "0" * 64
     data["code_tree"] = "1" * 40
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "régi results.json")
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
     expect(_fr(ctx, root), 1, "korábbi képletével", "/as-validate input: @specs/cycle-01-x",
-           problems=problems, label="fresh, régi képlet")
-    expect(skip(), 1, "RUN:", "korábbi képletével", problems=problems, label="skip, régi képlet")
+           problems=problems, label="fresh, old formula")
+    expect(skip(), 1, "RUN:", "korábbi képletével", problems=problems, label="skip, old formula")
     data["fingerprint_version"] = 2
     data["code_fingerprint"] = ff.rev_fingerprint("HEAD", root)
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "új results.json")
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh, új képlet, egyezik")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="fresh, new formula, matches")
     return done(ctx, problems)
 
 
 def _rt_untracked_warning(ctx):
-    """`run-tests.py` két nem megállító `⚠` sora: a kör elején a validált kódba került, nem követett
-    fájl (`--add` / `.gitignore`), a futás után a teszt által a `specs/` alá írt fájl; a `results.json`
-    `fingerprint_version: 2`-t hordoz; a kör saját mappája nem jelenik meg."""
+    """Two non-stopping `⚠` lines of `run-tests.py`: at the round's start an untracked file that got into the validated code
+    (`--add` / `.gitignore`), after the run a file the test wrote under `specs/`; `results.json`
+    carries `fingerprint_version: 2`; the round's own folder does not appear."""
     cmd = "`python3 -c \"import pathlib; p=pathlib.Path('specs/cycle-26-x'); p.mkdir(parents=True, exist_ok=True); (p/'out.txt').write_text('x')\"`"
     row = f"| unit | gyors | — | {cmd} | — | — | — | lokális | validate |\n"
     conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
     root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
     (root / "config" / "x").mkdir(parents=True)
     (root / "config" / "x" / "password").write_text("p\n", encoding="utf-8")
-    # a futás ELŐTTI fájl: a `run-tests.py` a kezdete − 0,05 s utáni módosítást „a futás írta”-nak veszi —
-    # egy közvetlenül előtte írt fájl gyors indulásnál ebbe az ablakba esne (ingadozó eset), ezért régebbi
+    # the file BEFORE the run: `run-tests.py` takes a modification after its start − 0.05 s as „written by the run” —
+    # a file written right before would fall into this window on a fast start (a flaky case), so it is older
     old = time.time() - 10
     os.utime(root / "config" / "x" / "password", (old, old))
     rd = "specs/cycle-01-x/test-report/validate/round-01"
     r = script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions", "--round-dir", rd, cwd=root)
     problems = []
     expect(r, 0, "VERDICT: PASS", "nem követett fájlok kerültek: config/x/password", "--add",
-           "a munkafába írt", "specs/cycle-26-x/out.txt", problems=problems, label="a két sor")
+           "a munkafába írt", "specs/cycle-26-x/out.txt", problems=problems, label="the two lines")
     wrote = next((ln for ln in (r.stdout or "").splitlines() if "a munkafába írt" in ln), "")
     if "config/x/password" in wrote or "test-report" in wrote:
-        problems.append(f"a futás utáni sor a futás előtti fájlt vagy a kör mappáját is sorolja: {wrote}")
+        problems.append(f"the line after the run also lists the file from before the run or the round's folder: {wrote}")
     try:
         data = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1731,8 +1731,8 @@ def _rt_untracked_warning(ctx):
 
 
 def _vg_untracked_not_revalidate(ctx):
-    """A `07` belépője (`--stage start --folder validate`) a `Kész` ciklusra: a `fresh` `untracked`
-    döntése nem a validálás oka → `exit 1`, a ciklusvég teendőjével (`.gitignore`, `/as-merge-deploy-test`)."""
+    """The entry of `07` (`--stage start --folder validate`) on a `Kész` cycle: the `untracked`
+    decision of `fresh` is not a reason to validate → `exit 1`, with the cycle end's task (`.gitignore`, `/as-merge-deploy-test`)."""
     root = _ut_repo(ctx)
     (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n", encoding="utf-8")
     _ut_commit(root, f"{FR_CYCLE}/tasks.md", "# Taskok\n\n**Státusz:** Kész\n\n- [x] T001 kész\n", "cycle-01: tasks")
@@ -1743,15 +1743,15 @@ def _vg_untracked_not_revalidate(ctx):
     expect(r, 1, "nem újravalidálás kell", ".gitignore", "/as-merge-deploy-test", problems=problems,
            label="untracked, Kész")
     if "újra-validálása elfogadva" in (r.stdout or ""):
-        problems.append("az untracked döntés a validálás oka lett")
+        problems.append("the untracked decision became a reason to validate")
     return done(ctx, problems)
 
 
 def _rt_code_fingerprint(ctx):
-    """`run-tests.py`: a `results.json`-ban a `code_fingerprint` (és a `code_tree`), a kategória-tételben a
-    `formatum` (a futtatási tábla `Formátum` cellája); a `--append` menet
-    ugyanazon a kódon hozzáfűz (`exit 0`); egy új, nem követett fájl után `exit 2`, a hiba sorában a
-    fájl neve és a `.gitignore` javaslata."""
+    """`run-tests.py`: in `results.json` `code_fingerprint` (and `code_tree`), in the category item
+    `formatum` (the `Formátum` cell of the run table); the `--append` pass
+    appends on the same code (`exit 0`); after a new untracked file `exit 2`, in the error's line the
+    file's name and the `.gitignore` suggestion."""
     row = "| unit | gyors | — | `python3 -c pass` | — | — | — | lokális | validate |\n"
     conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
     root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
@@ -1759,27 +1759,27 @@ def _rt_code_fingerprint(ctx):
     run = lambda *extra: script(ctx, "run-tests.py", "conventions.md", "--table-source", "conventions",  # noqa: E731
                                 "--round-dir", rd, *extra, cwd=root)
     problems = []
-    expect(run(), 0, "VERDICT: PASS", problems=problems, label="az első menet")
+    expect(run(), 0, "VERDICT: PASS", problems=problems, label="the first pass")
     try:
         data = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = {}
     if not re.fullmatch(r"[0-9a-f]{64}", str(data.get("code_fingerprint") or "")) or not data.get("code_tree"):
-        problems.append(f"a results.json-ban nincs code_fingerprint / code_tree: {sorted(data)}")
+        problems.append(f"no code_fingerprint / code_tree in results.json: {sorted(data)}")
     fmts = [r.get("formatum") for r in data.get("results") or []]
     if not fmts or not all(isinstance(f, str) and f for f in fmts):
-        problems.append(f"a results.json kategória-tételében nincs `formatum`: {fmts}")
-    expect(run("--append"), 0, problems=problems, label="--append ugyanazon a kódon")
+        problems.append(f"no `formatum` in the category item of results.json: {fmts}")
+    expect(run("--append"), 0, problems=problems, label="--append on the same code")
     (root / "src" / "build.out").write_text("x\n", encoding="utf-8")
     expect(run("--append"), 2, "code_fingerprint", "src/build.out", ".gitignore",
-           problems=problems, label="--append egy új, nem követett fájllal")
+           problems=problems, label="--append with a new untracked file")
     return done(ctx, problems)
 
 def _rt_junit_glob(ctx):
-    """`run-tests.py`: a `Result file` cellája glob (`build/TEST-*.xml`) — MINDEN friss találat a
-    kategória almappájába (`<kör>/unit/`) kerül a saját nevén (nem egy `TEST-*.xml` nevű fájlba), és a
-    darabszám mindegyikből összeadódik (két osztály: 2 + 1 eset → `passed: 3`); egy második kategória
-    azonos nevű mintája (`build2/TEST-*.xml`) a saját almappájába kerül, és nem olvassa az elsőét."""
+    """`run-tests.py`: the `Result file` cell is a glob (`build/TEST-*.xml`) — EVERY fresh match goes into the
+    category's subfolder (`<round>/unit/`) under its own name (not into a file named `TEST-*.xml`), and the
+    count adds up from all of them (two classes: 2 + 1 cases → `passed: 3`); a second category's
+    pattern with the same name (`build2/TEST-*.xml`) goes into its own subfolder, and does not read the first one's."""
     row = ("| unit | gyors | — | `python3 gen.py` | `build/TEST-*.xml` | junit | — | lokális | validate |\n"
            "| integration | gyors | — | `python3 gen2.py` | `build2/TEST-*.xml` | junit | — | lokális | validate |\n")
     conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
@@ -1800,30 +1800,30 @@ def _rt_junit_glob(ctx):
                   "--round-dir", rd, cwd=root), 0, "VERDICT: PASS", problems=problems, label="glob")
     names = sorted(f.name for f in (root / rd / "unit").glob("TEST-*"))
     if names != ["TEST-A.xml", "TEST-B.xml"]:
-        problems.append(f"a unit almappában nem a két fájl a saját nevén: {names}")
+        problems.append(f"the unit subfolder does not hold the two files under their own names: {names}")
     if sorted(f.name for f in (root / rd / "integration").glob("TEST-*")) != ["TEST-C.xml"]:
-        problems.append("az integration almappában nem csak a saját fájlja van")
+        problems.append("the integration subfolder holds more than its own file")
     if list((root / rd).glob("TEST-*")):
-        problems.append("a kör gyökerébe is került eredményfájl")
+        problems.append("a result file also got into the round's root")
     try:
         entries = json.loads((root / rd / "results.json").read_text(encoding="utf-8"))["results"]
         entry, entry2 = entries[0], entries[1]
     except (OSError, ValueError, KeyError, IndexError):
         entry, entry2 = {}, {}
     if entry.get("passed") != 3:
-        problems.append(f"a darabszám nem a két fájl összege (3): {entry.get('passed')}")
+        problems.append(f"the count is not the sum of the two files (3): {entry.get('passed')}")
     if entry2.get("passed") != 1:
-        problems.append(f"a második kategória darabszáma nem 1: {entry2.get('passed')}")
+        problems.append(f"the second category's count is not 1: {entry2.get('passed')}")
     if not str(entry.get("eredmeny", "")).endswith("unit/TEST-*.xml"):
-        problems.append(f"az eredmeny nem a minta a kategória almappájában: {entry.get('eredmeny')}")
+        problems.append(f"eredmeny is not the pattern in the category's subfolder: {entry.get('eredmeny')}")
     if not str(entry2.get("eredmeny", "")).endswith("integration/TEST-C.xml"):
-        problems.append(f"a második kategória eredmeny-e nem a saját almappája: {entry2.get('eredmeny')}")
+        problems.append(f"the second category's eredmeny is not its own subfolder: {entry2.get('eredmeny')}")
     return done(ctx, problems)
 
 def _rt_failed_round(ctx):
-    """Egy validálási kör (`round-NN`) bukott `results.json`-ja nem írható felül egy
-    újrafuttatással: `exit 2`, az új kör parancsával; az új kör mappája (`round-02`) fut;
-    a nem `round-NN` mappa (a `06` futása) felülírható."""
+    """A failed `results.json` of a validation round (`round-NN`) cannot be overwritten by a
+    rerun: `exit 2`, with the new round's command; the new round's folder (`round-02`) runs;
+    a non-`round-NN` folder (the run of `06`) can be overwritten."""
     row = "| unit | gyors | — | `python3 -c \"import sys; sys.exit(int(open('rc').read()))\"` | — | — | — | lokális | validate |\n"
     conv = conventions().replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD + row + "\n")
     root = project(ctx, conv, cycle="cycle-01-x", files={"src/a.py": "A = 1\n", "rc": "1"})
@@ -1833,20 +1833,20 @@ def _rt_failed_round(ctx):
     problems = []
     r = run(f"{base}/validate/round-01")
     if r.returncode == 0:
-        problems.append("a bukó parancs zöld lett")
+        problems.append("the failing command turned green")
     (root / "rc").write_text("0", encoding="utf-8")
-    expect(run(f"{base}/validate/round-01"), 2, "round-log.py open", problems=problems, label="a bukott kör felülírása")
-    expect(run(f"{base}/validate/round-02"), 0, "VERDICT: PASS", problems=problems, label="új kör")
+    expect(run(f"{base}/validate/round-01"), 2, "round-log.py open", problems=problems, label="overwriting the failed round")
+    expect(run(f"{base}/validate/round-02"), 0, "VERDICT: PASS", problems=problems, label="new round")
     (root / "rc").write_text("1", encoding="utf-8")
     run(f"{base}/implement")
     (root / "rc").write_text("0", encoding="utf-8")
-    expect(run(f"{base}/implement"), 0, "VERDICT: PASS", problems=problems, label="a 06 mappája")
+    expect(run(f"{base}/implement"), 0, "VERDICT: PASS", problems=problems, label="the folder of 06")
     return done(ctx, problems)
 
 def _ff_ignored_excluded_dir(ctx):
-    """A kód-ujjlenyomat (`framework_files.worktree_fingerprint`) akkor is számol, ha a kizárt
-    mappák egyike (`test-runs/`) gitignore-olt és létezik — a `git add` kizáró pathspec-je ott
-    hibával állna meg, és az ujjlenyomat csendben elmaradna."""
+    """The code fingerprint (`framework_files.worktree_fingerprint`) computes even if one of the excluded
+    folders (`test-runs/`) is gitignored and exists — the excluding pathspec of `git add` would stop there
+    with an error, and the fingerprint would silently be missing."""
     root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "A = 1\n"})
     (root / ".gitignore").write_text("test-runs/\n", encoding="utf-8")
     git(root, "add", ".gitignore")
@@ -1857,12 +1857,12 @@ def _ff_ignored_excluded_dir(ctx):
              "print(framework_files.worktree_fingerprint(sys.argv[2], revs=('HEAD',))[0])\n")
     r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS), str(root)], cwd=root, stdin_devnull=True, timeout=60)
     ok = re.fullmatch(r"[0-9a-f]{64}", r.stdout.strip() or "")
-    return done(ctx, [] if ok else [f"nincs ujjlenyomat: {r.stdout.strip()!r} — {(r.stderr or '').strip()[-200:]}"])
+    return done(ctx, [] if ok else [f"no fingerprint: {r.stdout.strip()!r} — {(r.stderr or '').strip()[-200:]}"])
 
 
 def _ff_gitignore_not_code(ctx):
-    """A `.gitignore` nem kód: egy új `.gitignore`-sor (a gyökérben és egy almappában) a munkafa és a
-    commit ujjlenyomatát sem változtatja meg; egy forrásfájl változása igen."""
+    """`.gitignore` is not code: a new `.gitignore` line (in the root and in a subfolder) changes neither the worktree's
+    nor the commit's fingerprint; a change of a source file does."""
     ff = _ff_module()
     root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "A = 1\n", ".gitignore": "*.pyc\n"})
     problems = []
@@ -1871,22 +1871,22 @@ def _ff_gitignore_not_code(ctx):
     (root / ".gitignore").write_text("*.pyc\ntmp-out/\n", encoding="utf-8")
     (root / "src" / ".gitignore").write_text("*.log\n", encoding="utf-8")
     if ff.worktree_fingerprint(root, revs=("HEAD",))[0] != before:
-        problems.append("a munkafa ujjlenyomata a .gitignore-sor miatt megváltozott")
+        problems.append("the worktree's fingerprint changed because of the .gitignore line")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "gitignore")
     if ff.rev_fingerprint("HEAD", root) != head:
-        problems.append("a commit ujjlenyomata a .gitignore miatt megváltozott")
+        problems.append("the commit's fingerprint changed because of .gitignore")
     (root / "src" / "a.py").write_text("A = 2\n", encoding="utf-8")
     if ff.worktree_fingerprint(root, revs=("HEAD",))[0] == before:
-        problems.append("a forrásfájl változása nem látszik az ujjlenyomatban")
+        problems.append("the source file's change does not show in the fingerprint")
     return done(ctx, problems)
 
 
 def _ff_ignored_untracked_dropped(ctx):
-    """`tree_fingerprint`: a kör fájában lévő, a kör commitjában és a `HEAD`-ben nem lévő, most
-    ignorált út kimarad (a tesztfutás terméke + `.gitignore`-sor → egyezés); a `HEAD`-ben lévő,
-    ignorált minta alá eső követett fájl nem marad ki; a zöld kör után `git rm` + `.gitignore` →
-    eltérés (a kör commitjában benne volt)."""
+    """`tree_fingerprint`: a path in the round's tree, not in the round's commit and not in `HEAD`, now
+    ignored, is left out (the test run's product + a `.gitignore` line → match); a tracked file in `HEAD`
+    under an ignored pattern is not left out; after the green round `git rm` + `.gitignore` →
+    difference (it was in the round's commit)."""
     ff = _ff_module()
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={"src/a.py": "A = 1\n", "config/redis/ok/password": "secret\n"})
@@ -1897,36 +1897,36 @@ def _ff_ignored_untracked_dropped(ctx):
     fp, tree = ff.worktree_fingerprint(root, revs=("HEAD",))
     problems = []
     if not tree:
-        return done(ctx, ["nincs a munkafának fája"])
+        return done(ctx, ["the worktree has no tree"])
     bases = (commit, "HEAD")
     same = lambda: (ff.tree_fingerprint(tree, root, revs=("HEAD", commit), bases=bases)  # noqa: E731
                     == ff.tree_fingerprint("HEAD", root, revs=("HEAD", commit), bases=bases))
     if same():
-        problems.append("a nem követett, nem ignorált termék mellett is egyezik")
+        problems.append("matches even with the untracked, non-ignored product")
     (root / ".gitignore").write_text("config/redis/x-invalid/\n", encoding="utf-8")
     git(root, "add", ".gitignore")
     git(root, "commit", "-q", "-m", "gitignore")
     if not same():
-        problems.append("a .gitignore-sor után sem egyezik (a termék nem maradt ki)")
-    # a HEAD-ben lévő, ignorált minta alá eső követett fájl kód marad
+        problems.append("does not match even after the .gitignore line (the product was not left out)")
+    # a tracked file in HEAD under an ignored pattern stays code
     (root / ".gitignore").write_text("config/redis/x-invalid/\nconfig/redis/ok/\n", encoding="utf-8")
     entries = ff.tree_entries("HEAD", root, revs=("HEAD",), bases=("HEAD",)) or {}
     if "config/redis/ok/password" not in entries:
-        problems.append("a követett, most ignorált fájl kimaradt a kódból")
-    # a zöld kör után törölt és gitignore-olt követett fájl nem rejtőzik el
+        problems.append("the tracked, now ignored file was left out of the code")
+    # a tracked file deleted and gitignored after the green round does not hide
     git(root, "rm", "-q", "--cached", "config/redis/ok/password")
     git(root, "add", ".gitignore")
     git(root, "commit", "-q", "-m", "rm + gitignore")
     if same():
-        problems.append("a zöld kör után törölt és gitignore-olt követett fájl elrejtőzött")
+        problems.append("the tracked file deleted and gitignored after the green round hid")
     return done(ctx, problems)
 
 
 def _ff_racy_index(ctx):
-    """Az ideiglenes index a valódi index módosítási idejét megtartja: egy, az index írásával azonos
-    időben módosított, azonos méretű fájl új tartalma kerül a fába (a „racy git” eset, a valódi
-    index és a fájl módosítási idejének egyenlővé tételével kikényszerítve; a `ctime` hatását a
-    `core.trustctime=false` és a `core.checkStat=minimal` kapcsolja ki)."""
+    """The temporary index keeps the real index's modification time: the new content of a same-size file
+    modified at the same time as the index write goes into the tree (the „racy git” case, forced by making
+    the real index's and the file's modification time equal; the effect of `ctime` is switched off by
+    `core.trustctime=false` and `core.checkStat=minimal`)."""
     ff = _ff_module()
     root = project(ctx, conventions(), cycle="cycle-01-x", files={"src/a.py": "x=1\n"})
     git(root, "config", "core.trustctime", "false")
@@ -1943,7 +1943,7 @@ def _ff_racy_index(ctx):
     blob = git(root, "rev-parse", f"{tree}:src/a.py").stdout.strip() if tree else ""
     want = subprocess.run(["git", "hash-object", "--stdin"], input="x=2\n", capture_output=True,
                           text=True).stdout.strip()
-    return done(ctx, [] if blob == want else [f"a fában a régi tartalom áll (blob {blob[:7]}, várt {want[:7]})"])
+    return done(ctx, [] if blob == want else [f"the tree holds the old content (blob {blob[:7]}, expected {want[:7]})"])
 
 
 
@@ -1953,10 +1953,10 @@ def _vg_start(ctx, root):
 
 
 def _vg_revalidate(ctx):
-    """A `07` belépője a validált (`Kész`) ciklusra: a szinkron után (a fő ág behozva, a kör
-    commitja nincs az ágon) `exit 0`; a `fresh` zöldje mellett `exit 1` (nincs ok); be nem hozott
-    fő ágnál `exit 1` a szinkron parancsával; elérhetetlen `origin` mellett `exit 1` a fetch
-    hibájának okával (nincs csendes elfogadás)."""
+    """The entry of `07` on a validated (`Kész`) cycle: after the sync (the main branch brought in, the round's
+    commit not on the branch) `exit 0`; with a green `fresh` `exit 1` (no reason); with a main branch not brought
+    in `exit 1` with the sync command; with an unreachable `origin` `exit 1` with the reason of the fetch
+    error (no silent acceptance)."""
     def repo():
         if (ctx.workdir / "proj").exists():
             shutil.rmtree(ctx.workdir / "proj")
@@ -1968,23 +1968,23 @@ def _vg_revalidate(ctx):
         return root
     problems = []
     root = repo()
-    expect(_vg_start(ctx, root), 1, "nincs ok az újra-validálásra", problems=problems, label="Kész, fresh zöld")
+    expect(_vg_start(ctx, root), 1, "nincs ok az újra-validálásra", problems=problems, label="Kész, fresh green")
     _fr_commit(root, "src/m.py", "M = 1\n", "más ciklus", branch="main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     expect(_vg_start(ctx, root), 1, "/as-synchronize input: @specs/cycle-01-x", problems=problems,
-           label="Kész, nincs behozva")
+           label="Kész, not brought in")
     git(root, "rebase", "-q", "main")
-    expect(_vg_start(ctx, root), 0, "újra-validálása elfogadva", problems=problems, label="Kész, a szinkron után")
+    expect(_vg_start(ctx, root), 0, "újra-validálása elfogadva", problems=problems, label="Kész, after the sync")
     root = repo()
     git(root, "remote", "add", "origin", str(ctx.workdir / "nincs-ilyen.git"))
-    expect(_vg_start(ctx, root), 1, "git fetch origin main", problems=problems, label="Kész, elérhetetlen origin")
+    expect(_vg_start(ctx, root), 1, "git fetch origin main", problems=problems, label="Kész, unreachable origin")
     return done(ctx, problems)
 
 
 def _vg_no_fingerprint(ctx):
-    """A `07` belépője (`--stage start --folder validate`): ujjlenyomat nélküli utolsó zöld teljes kör
-    mellett egy nem megállító sor (`exit 0`); ujjlenyomatos körnél és `--folder dev-test` mellett
-    nincs sor; `Kész` `tasks.md` és ujjlenyomat nélküli, `dirty: true` kör mellett pontosan egy sor."""
+    """The entry of `07` (`--stage start --folder validate`): with a last green full round without a fingerprint
+    a non-stopping line (`exit 0`); for a round with a fingerprint and with `--folder dev-test`
+    no line; with a `Kész` `tasks.md` and a `dirty: true` round without a fingerprint exactly one line."""
     word = "ujjlenyomat nélkül készült"
     tasks = "# Taskok\n\n**Státusz:** {}\n\n- [x] T001 kész\n"
     spec = "# Spec\n\n**Státusz:** Kész\n\n- [x] DoD-01 — kész\n"
@@ -1993,7 +1993,7 @@ def _vg_no_fingerprint(ctx):
     (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
     _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
     r = _vg_start(ctx, root)
-    expect(r, 0, word, "számol ujjlenyomatot", problems=problems, label="ujjlenyomat nélküli kör")
+    expect(r, 0, word, "számol ujjlenyomatot", problems=problems, label="round without fingerprint")
     r = script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "dev-test",
                "--conventions", "conventions.md", cwd=root)
     if word in (r.stdout or ""):
@@ -2004,22 +2004,22 @@ def _vg_no_fingerprint(ctx):
     _fr_commit(root, results.relative_to(root).as_posix(), json.dumps(data), "dirty kör")
     _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Kész"), "cycle-01: tasks kész")
     r = _vg_start(ctx, root)
-    expect(r, 0, "újra-validálása elfogadva", word, problems=problems, label="Kész, ujjlenyomat nélkül")
+    expect(r, 0, "újra-validálása elfogadva", word, problems=problems, label="Kész, without fingerprint")
     if (r.stdout or "").count(word) != 1:
-        problems.append(f"Kész, ujjlenyomat nélkül: a sor {(r.stdout or '').count(word)}× áll, nem egyszer")
+        problems.append(f"Kész, without fingerprint: the line appears {(r.stdout or '').count(word)}×, not once")
     shutil.rmtree(root)
     root = _fl_repo(ctx)
     (root / FR_CYCLE / "spec.md").write_text(spec, encoding="utf-8")
     _fr_commit(root, f"{FR_CYCLE}/tasks.md", tasks.format("Validálásra kész"), "cycle-01: tasks")
     r = _vg_start(ctx, root)
     if word in (r.stdout or ""):
-        problems.append("ujjlenyomatos kör: a sor megjelent")
+        problems.append("round with fingerprint: the line appeared")
     return done(ctx, problems)
 
 
 def _pcl_sync_validated(ctx):
-    """A szinkron átadása egy validált ciklusnál (a `validate/` zöld teljes kör): teljes flow-ban
-    az `/as-validate`, quick-flow-ban az `/as-validate-quick-flow` — nem az `/as-analyze`."""
+    """The sync's handoff for a validated cycle (a green full round in `validate/`): in the full flow
+    `/as-validate`, in quick-flow `/as-validate-quick-flow` — not `/as-analyze`."""
     problems = []
     for quick, want in ((False, "/as-validate input: @specs/cycle-01-x"),
                         (True, "/as-validate-quick-flow input: @specs/cycle-01-x")):
@@ -2037,11 +2037,11 @@ def _pcl_sync_validated(ctx):
         label = "quick-flow" if quick else "teljes flow"
         expect(r, 0, want, problems=problems, label=label)
         if "/as-analyze" in (r.stdout or "") or "/as-quick-flow input" in (r.stdout or ""):
-            problems.append(f"{label}: a validált ciklus újraelemzésre / a quick-flow elejére ment")
+            problems.append(f"{label}: the validated cycle went to reanalysis / to the start of quick-flow")
     return done(ctx, problems)
 
 
-# ── a dev-teszt csak a telepített példány elleni teszt ───────────────────────
+# ── the dev test is only a test against the installed instance ───────────────
 
 DT_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./deploy.sh {version}`\n"
             "**Health-check:** `curl -fsS https://dev01.example/health`\n**Visszaállító parancs:** `./rollback.sh`\n"
@@ -2061,8 +2061,8 @@ def _dt_conv(table):
 
 
 def _dt_plan_gate(ctx):
-    """A terv kapuja: a lokális `dev-test` sor (`lokális`, `local`, üres, `lokális + remote`) `Must fix`
-    (`PH3`); a `remote` sor és a nem `dev-test` lokális sor átmegy."""
+    """The plan's gate: the local `dev-test` row (`lokális`, `local`, empty, `lokális + remote`) is `Must fix`
+    (`PH3`); the `remote` row and a non-`dev-test` local row pass."""
     plan = "## {machine_run_table}\n\n" + DT_HEAD.replace("{", "{{").replace("}", "}}")
     cases = []
     for env in list(DT_ENVS.values()) + ["remote (dev01)"]:
@@ -2072,18 +2072,18 @@ def _dt_plan_gate(ctx):
     r, out = _ag_probe(ctx, cases)
     problems = []
     if out is None:
-        problems.append(f"a próba nem futott: {(r.stdout + r.stderr)[-300:]}")
+        problems.append(f"the probe did not run: {(r.stdout + r.stderr)[-300:]}")
         return done(ctx, problems)
     for (name, _env), got in zip(DT_ENVS.items(), out):
         if ["PH3", "03b"] not in got:
-            problems.append(f"{name}: a lokális dev-test sor nem Must fix ({got})")
+            problems.append(f"{name}: the local dev-test row is not Must fix ({got})")
     if out[4] or out[5]:
-        problems.append(f"a remote / a nem dev-test sor is bukik: {out[4]} / {out[5]}")
+        problems.append(f"the remote / the non-dev-test row fails too: {out[4]} / {out[5]}")
     return done(ctx, problems)
 
 
 def _dt_lint(ctx):
-    """`run-tests.py --lint`: a lokális `dev-test` sor `exit 1` (`Környezet`), a `remote` sor zöld."""
+    """`run-tests.py --lint`: the local `dev-test` row is `exit 1` (`Környezet`), the `remote` row green."""
     problems = []
     for name, env in list(DT_ENVS.items()) + [("remote", "remote (dev01)")]:
         if (ctx.workdir / "proj").exists():
@@ -2098,31 +2098,31 @@ def _dt_lint(ctx):
 
 
 def _dt_phase(ctx):
-    """`run-tests.py --phase dev-test`: a projekt-tábla lokális kategóriája a futás előtt `exit 3`, a
-    saját jelölő-sorral (nem a cellahiba szövegével); a `remote` kategória nem áll meg rajta."""
+    """`run-tests.py --phase dev-test`: a local category of the project table is `exit 3` before the run, with
+    its own marker line (not the cell error's text); the `remote` category does not stop on it."""
     problems = []
     table = _dt_row("e2e-local", "lokális", "—") + _dt_row("e2e-remote", "remote (dev01)", "—")
     root = project(ctx, _dt_conv(table), vcs=False)
     r = script(ctx, "run-tests.py", "--table-source", "conventions", "--phase", "dev-test", "--only", "e2e-local",
                "--round-dir", "out", "--dry-run", cwd=root)
     expect(r, 3, "DEV-TESZT: LOKÁLIS KATEGÓRIA", "e2e-local", "telepített példány", problems=problems,
-           label="lokális kategória")
+           label="local category")
     if "cella" in (r.stdout + r.stderr).split("Ez nem cellahiba")[0]:
-        problems.append("a lokális kategória a cellahiba szövegét kapta")
+        problems.append("the local category got the cell error's text")
     r = script(ctx, "run-tests.py", "--table-source", "conventions", "--phase", "dev-test", "--only", "e2e-remote",
                "--round-dir", "out", "--dry-run", cwd=root)
-    expect(r, 0, "e2e-remote", problems=problems, label="remote kategória")
+    expect(r, 0, "e2e-remote", problems=problems, label="remote category")
     return done(ctx, problems)
 
 
-# ── a dev-teszt riportja (`dev-test-report.md`) ──────────────────────────────
+# ── the dev test's report (`dev-test-report.md`) ─────────────────────────────
 
 DTR_DIR = "specs/cycle-01-x/test-report/dev-test"
 
 
 def _dtr_project(ctx, code=1, out="4 passed, 1 failed"):
-    """`ready` deploy, a projekt-táblában egy távoli `dev-test` sor, amely a `t.py`-t futtatja (a
-    kimenete a darabszám, a kilépő kódja a bukás); a visszaállító parancs egy zöld script."""
+    """`ready` deploy, in the project table a remote `dev-test` row that runs `t.py` (its
+    output is the count, its exit code the failure); the rollback command is a green script."""
     table = "| e2e-remote | nehéz | — | `python3 t.py` | — | text | — | remote (dev01) | dev-test |\n"
     root = project(ctx, _dt_conv(table), vcs=False, cycle="cycle-01-x")
     _dtr_tests(root, code, out)
@@ -2153,7 +2153,7 @@ def _dtr_blocks(text):
     return re.split(r"(?m)^(?=## Kísérlet )", text)[1:]
 
 
-# ── a dev deploy a validálásban (`run-tests.py --dev-deploy`) ─────────────────
+# ── the dev deploy in the validation (`run-tests.py --dev-deploy`) ───────────
 
 DD_ROUND = "specs/cycle-01-x/test-report/validate/round-01"
 DD_PLAN = ("# Terv\n\n## Környezeti koordináták\n\n### Telepítés\n\n**Telepítést érint:** {affected}\n"
@@ -2168,9 +2168,9 @@ DD_READY = ("**Deploy állapota:** `ready`\n**Build és deploy parancs:** `./dep
 
 def _dd_project(ctx, deploy=0, health=0, tests=0, devval="`yes`", route="`all`", pr="no", affected="igen — új kulcs",
                 last=True, precheck=None, vcs=False, dev="ready", trial="igen — a validálás kipróbálja"):
-    """Egy teljes flow-s ciklus (`plan.md` a `Telepítést érint` mezővel), `ready` deploy csonk
-    parancsokkal (a deploy a kapott verziót a `deployed.txt`-be írja), a projekt-tábla egy távoli
-    `dev-test` sorával (`t.py`), `VERSION` `1.2.3`, és — ha `last` — egy korábbi sikeres deploy nyoma."""
+    """A full-flow cycle (`plan.md` with the `Telepítést érint` field), `ready` deploy with stub
+    commands (the deploy writes the received version into `deployed.txt`), with a remote `dev-test` row
+    of the project table (`t.py`), `VERSION` `1.2.3`, and — if `last` — the trace of an earlier successful deploy."""
     conv = conventions(dev=dev, devval=devval, route=route, pr=pr)
     ready = DD_READY + (f"**Előfeltétel-ellenőrzés:** `{precheck}`\n" if precheck else "")
     conv = conv.replace("**Deploy állapota:** `ready`\n", ready) if dev == "ready" else conv
@@ -2203,10 +2203,10 @@ def _dd_entry(root, round_dir=DD_ROUND):
 
 
 def _dd_pass(ctx):
-    """A zöld dev deploy: `--dry-run` a döntést írja (`DEV-DEPLOY: igen`, deploy nélkül); a lépés
-    `exit 0`, a deploy a ciklus-címkével fut (`1.2.3-cycle-01-…`), a `dev-test` sor a telepítés után
-    fut, a `round-01/dev-deploy/` mappában a riport és a naplók, a `results.json` `dev-deploy` sora
-    `PASS`; a `DEPLOY_LAST_SUCCESS` változatlan, visszaállítás nincs."""
+    """The green dev deploy: `--dry-run` writes the decision (`DEV-DEPLOY: igen`, without a deploy); the step is
+    `exit 0`, the deploy runs with the cycle tag (`1.2.3-cycle-01-…`), the `dev-test` row runs after the
+    install, in the `round-01/dev-deploy/` folder the report and the logs, the `dev-deploy` row of `results.json`
+    is `PASS`; `DEPLOY_LAST_SUCCESS` unchanged, no rollback."""
     problems = []
     root = _dd_project(ctx)
     r = _dd_run(ctx, root, DD_ROUND, "--dry-run")
@@ -2214,27 +2214,27 @@ def _dd_pass(ctx):
     if (root / "deployed.txt").exists():
         problems.append("--dry-run: a deploy lefutott")
     r = _dd_run(ctx, root)
-    expect(r, 0, "dev-deploy", "PASS", "VERDICT: PASS", problems=problems, label="zöld")
+    expect(r, 0, "dev-deploy", "PASS", "VERDICT: PASS", problems=problems, label="green")
     out = root / DD_ROUND / "dev-deploy"
     for name in ("dev-deploy.md", "deploy.log", "health.log", "dev-test.log", "results.json"):
         if not (out / name).is_file():
-            problems.append(f"zöld: hiányzik: dev-deploy/{name}")
+            problems.append(f"green: missing: dev-deploy/{name}")
     if not (root / "deployed.txt").is_file() or not (root / "deployed.txt").read_text().startswith("1.2.3-cycle-01-"):
-        problems.append("zöld: a deploy nem a ciklus-címkével futott")
+        problems.append("green: the deploy did not run with the cycle tag")
     e = _dd_entry(root)
     if not e or e.get("status") != "PASS" or e.get("passed") != 3:
-        problems.append(f"zöld: a results.json dev-deploy sora: {e}")
+        problems.append(f"green: the dev-deploy row of results.json: {e}")
     if (root / ".alespec-env" / "deploy.env").read_text() != "DEPLOY_LAST_SUCCESS=2026-10-01 1.2.2\n":
-        problems.append("zöld: a DEPLOY_LAST_SUCCESS megváltozott")
+        problems.append("green: DEPLOY_LAST_SUCCESS changed")
     if (out / "rollback.log").exists():
-        problems.append("zöld: visszaállítás futott")
+        problems.append("green: a rollback ran")
     return done(ctx, problems)
 
 
 def _dd_skip_reasons(ctx):
-    """A kimondott kimaradások (`exit 0`, `results.json` `NOT_RUN` okkal, deploy nélkül): a ciklus nem
-    érinti a telepítést; `undecided` (a pótlás parancsával); `no — <indok>`; `no-pr` útvonal PR-es
-    projektben; nem `ready` deploy."""
+    """The stated omissions (`exit 0`, `results.json` `NOT_RUN` with a reason, without a deploy): the cycle does not
+    affect the install; `undecided` (with the command to fill it in); `no — <reason>`; a `no-pr` route in a
+    project with PRs; a non-`ready` deploy."""
     problems = []
     variants = [(dict(affected="nem — csak kód"), "nem érinti a telepítést"),
                 (dict(devval="`undecided`", route="—"), "/as-project-setup deploy"),
@@ -2244,20 +2244,20 @@ def _dd_skip_reasons(ctx):
     for i, (kw, needle) in enumerate(variants):
         root = _dd_project(ctx, **kw)
         r = _dd_run(ctx, root)
-        expect(r, 0, needle, "VERDICT: PASS", problems=problems, label=f"kimaradás {i}: {needle}")
+        expect(r, 0, needle, "VERDICT: PASS", problems=problems, label=f"omission {i}: {needle}")
         e = _dd_entry(root)
         if not e or e.get("status") != "NOT_RUN" or not e.get("kimaradas"):
-            problems.append(f"kimaradás {i}: a results.json sora: {e}")
+            problems.append(f"omission {i}: the row of results.json: {e}")
         if (root / "deployed.txt").exists():
-            problems.append(f"kimaradás {i}: a deploy lefutott")
+            problems.append(f"omission {i}: the deploy ran")
         shutil.rmtree(root)
     return done(ctx, problems)
 
 
 def _dd_fail_diag(ctx):
-    """A bukott dev-teszt a telepített példányon: `exit 1`, a `results.json` `dev-deploy` sora `FAIL` a
-    bukott darabszámmal, a diagnosztika lefutott (`dev-deploy/diagnostics.log`, a `deploy-snapshot.md`
-    az `AS_DIAG_DIR`-be), visszaállítás nincs (az a hurok megállásáé); a bukott health-check is `exit 1`."""
+    """The failed dev test on the installed instance: `exit 1`, the `dev-deploy` row of `results.json` is `FAIL` with the
+    failed count, the diagnostics ran (`dev-deploy/diagnostics.log`, `deploy-snapshot.md`
+    into `AS_DIAG_DIR`), no rollback (that belongs to the loop's stop); a failed health check is `exit 1` too."""
     problems = []
     root = _dd_project(ctx, tests=1)
     r = _dd_run(ctx, root)
@@ -2267,9 +2267,9 @@ def _dd_fail_diag(ctx):
     if not e or e.get("status") != "FAIL" or e.get("failed") != 1:
         problems.append(f"bukott dev-teszt: a results.json sora: {e}")
     if not (out / "diagnostics.log").is_file() or not (out / "deploy-snapshot.md").is_file():
-        problems.append("bukott dev-teszt: a diagnosztika nem futott")
+        problems.append("failed dev test: the diagnostics did not run")
     if (out / "rollback.log").exists():
-        problems.append("bukott dev-teszt: a visszaállítás a hurok előtt lefutott")
+        problems.append("failed dev test: the rollback ran before the loop")
     shutil.rmtree(root)
     root = _dd_project(ctx, health=1)
     r = _dd_run(ctx, root)
@@ -2278,53 +2278,53 @@ def _dd_fail_diag(ctx):
 
 
 def _dd_env_error(ctx):
-    """Környezeti hiba (`exit 4`, `ENV`, nem javító tétel): a bukott előfeltétel-ellenőrzés (deploy
-    nélkül); a deploy-lánc első futásának bukott deployja (`DEPLOY_LAST_SUCCESS` nélkül)."""
+    """Environment error (`exit 4`, `ENV`, not a fix item): the failed precondition check (without a
+    deploy); the failed deploy of the deploy chain's first run (without `DEPLOY_LAST_SUCCESS`)."""
     problems = []
     root = _dd_project(ctx, precheck="false")
     r = _dd_run(ctx, root)
-    expect(r, 4, "VERDICT: ENV", "előfeltétel-ellenőrzés", problems=problems, label="előfeltétel")
+    expect(r, 4, "VERDICT: ENV", "előfeltétel-ellenőrzés", problems=problems, label="precondition")
     if (root / "deployed.txt").exists():
-        problems.append("előfeltétel: a deploy lefutott")
+        problems.append("precondition: the deploy ran")
     shutil.rmtree(root)
     root = _dd_project(ctx, deploy=1, last=False)
     r = _dd_run(ctx, root)
-    expect(r, 4, "VERDICT: ENV", "első futása", problems=problems, label="a lánc első futása")
+    expect(r, 4, "VERDICT: ENV", "első futása", problems=problems, label="the chain's first run")
     e = _dd_entry(root)
     if not e or e.get("status") != "ENV":
-        problems.append(f"a lánc első futása: a results.json sora: {e}")
+        problems.append(f"the chain's first run: the row of results.json: {e}")
     shutil.rmtree(root)
     root = _dd_project(ctx, deploy=1)
-    expect(_dd_run(ctx, root), 1, "a deploy bukott", problems=problems, label="bukott deploy, nem első futás")
+    expect(_dd_run(ctx, root), 1, "a deploy bukott", problems=problems, label="failed deploy, not the first run")
     return done(ctx, problems)
 
 
 def _dd_rollback_on_stop(ctx):
-    """A visszaállítás a hurok megállásakor: a kör-mappára (`test-report/validate`) hívott
-    `--deploy-failure` a legutolsó telepítő kör `dev-deploy/` mappájába a diagnosztikát és a
-    `rollback.log`-ot írja, a `dev-deploy.md`-be a Visszaállítás sorát, `exit 0` (kísérlet-blokk
-    nélkül); ha a validálás nem telepített, `exit 0` és „nincs mit visszaállítani”."""
+    """The rollback at the loop's stop: `--deploy-failure` called on the round folder (`test-report/validate`)
+    writes the diagnostics and `rollback.log` into the `dev-deploy/` folder of the last installing round,
+    the `Visszaállítás` line into `dev-deploy.md`, `exit 0` (without an attempt
+    block); if the validation did not install, `exit 0` and „nincs mit visszaállítani”."""
     problems = []
     root = _dd_project(ctx, tests=1)
     _dd_run(ctx, root)
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
                "specs/cycle-01-x/test-report/validate", cwd=root)
-    expect(r, 0, "rollback.log", problems=problems, label="megállás a bukott kör után")
+    expect(r, 0, "rollback.log", problems=problems, label="stop after the failed round")
     out = root / DD_ROUND / "dev-deploy"
     if not (out / "rollback.log").is_file() or "### Visszaállítás" not in (out / "dev-deploy.md").read_text():
-        problems.append("megállás: nincs rollback.log vagy Visszaállítás sor")
+        problems.append("stop: no rollback.log or Visszaállítás line")
     shutil.rmtree(root)
     root = _dd_project(ctx, devval="`no — kézzel`", route="—")
     _dd_run(ctx, root)
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure",
                "specs/cycle-01-x/test-report/validate", cwd=root)
-    expect(r, 0, "nincs mit visszaállítani", problems=problems, label="telepítés nélkül")
+    expect(r, 0, "nincs mit visszaállítani", problems=problems, label="without an install")
     return done(ctx, problems)
 
 
 def _dd_pr_validate_skip(ctx):
-    """A PR köre (`pr-validate`) nem telepít a dev-környezetre: `exit 0`, a kimaradás okával, `all`
-    útvonal mellett is; deploy nem fut."""
+    """The PR round (`pr-validate`) does not install on the dev environment: `exit 0`, with the omission's reason, even with
+    the `all` route; no deploy runs."""
     problems = []
     root = _dd_project(ctx, pr="yes")
     r = _dd_run(ctx, root, "specs/cycle-01-x/test-report/pr-validate/round-01")
@@ -2335,10 +2335,10 @@ def _dd_pr_validate_skip(ctx):
 
 
 def _rt_quick_flow_deploy_conditions(ctx):
-    """A quick-flow ciklus felismerése a feltétel-táblából (`run-tests.py --deploy-affected`): a diff egy
-    `files` mintára esik → `IGEN` (`exit 0`), `config` sor nélkül is; csak kód változik → `NEM`; `files`
-    sor nélküli táblánál `NEM`, a tábla nevével; a dev deploy a quick-flow ciklusban a projekt-tábla
-    `dev-test` sorával fut (`exit 0`, `dev-deploy` `PASS`)."""
+    """Recognizing the quick-flow cycle from the condition table (`run-tests.py --deploy-affected`): the diff falls on a
+    `files` pattern → `IGEN` (`exit 0`), even without a `config` row; only code changes → `NEM`; for a table
+    without a `files` row `NEM`, with the table's name; the dev deploy in the quick-flow cycle runs with the project table's
+    `dev-test` row (`exit 0`, `dev-deploy` `PASS`)."""
     problems = []
     cyc = "specs/cycle-01_quick-flow_x"
     root = _dd_project(ctx, vcs=True)
@@ -2356,14 +2356,14 @@ def _rt_quick_flow_deploy_conditions(ctx):
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "kód")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 1, "DEPLOY-AFFECTED: no", "DEPLOY-TRIAL: no", problems=problems, label="csak kód")
+    expect(r, 1, "DEPLOY-AFFECTED: no", "DEPLOY-TRIAL: no", problems=problems, label="only code")
     (root / "deploy").mkdir()
     (root / "deploy" / "values.yaml").write_text("a: 1\n", encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "telepítő")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
     expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", "deploy/values.yaml", problems=problems,
-           label="files találat, config sor nélkül")
+           label="files match, without a config row")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--round-dir", f"{cyc}/test-report/validate/round-01",
                "--dev-deploy", cwd=root)
     expect(r, 0, "VERDICT: PASS", problems=problems, label="dev deploy a quick-flow ciklusban")
@@ -2373,19 +2373,19 @@ def _rt_quick_flow_deploy_conditions(ctx):
     conv.write_text(conv.read_text().replace(COND_FILES_ROW, "| `config` | `env` | x |\n"), encoding="utf-8")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
     expect(r, 1, "DEPLOY-AFFECTED: no", "Telepítést érintő változások", "nincs `files` sor", problems=problems,
-           label="files sor nélkül")
+           label="without a files row")
     return done(ctx, problems)
 
 
-# ── a telepítés kipróbálásának döntése (`Telepítés kipróbálása a validálásban`) ──
+# ── the decision on trying out the install (`Telepítés kipróbálása a validálásban`) ──
 
 TRIAL_NO = "nem — csak egy kulcs neve változik, a ciklusvég deployja elég"
 SANDBOX_HOOK_CALLS = "#!/bin/sh\necho \"$1\" >> sandbox-calls.txt\nexit 0\n"
 
 
 def _trial_sandbox_project(ctx, trial):
-    """Telepítést érintő teljes flow-s ciklus, `ready` próba-cél (`sandbox` mód) kitöltött hookkal,
-    amely a hívásait a `sandbox-calls.txt`-be írja."""
+    """A full-flow cycle affecting the install, a `ready` trial target (`sandbox` mode) with a filled hook
+    that writes its calls into `sandbox-calls.txt`."""
     root = _dd_project(ctx, trial=trial, devval="`no — kézzel`", route="—")
     conv = root / "conventions.md"
     conv.write_text(conv.read_text().replace("**Próba-telepítés állapota:** `not-needed — nincs`\n"
@@ -2413,31 +2413,31 @@ def _sb_run(ctx, root, round_dir=DD_ROUND, env=None):
 
 
 def _rt_trial_no_sandbox(ctx):
-    """`Telepítést érint: igen` + `Telepítés kipróbálása a validálásban: nem — …`: a `--sandbox` `exit 0`,
-    a hook nem fut, a kimenet és a `results.json` `NOT_RUN` sora a terv döntését nevezi; `igen`-nel a
-    hook lefut (`down`, `up`, `smoke`)."""
+    """`Telepítést érint: igen` + `Telepítés kipróbálása a validálásban: nem — …`: `--sandbox` is `exit 0`,
+    the hook does not run, the output and the `NOT_RUN` row of `results.json` name the plan's decision; with `igen` the
+    hook runs (`down`, `up`, `smoke`)."""
     problems = []
     root = _trial_sandbox_project(ctx, TRIAL_NO)
     r = _sb_run(ctx, root)
     expect(r, 0, "a terv döntése", "Telepítés kipróbálása a validálásban", problems=problems, label="nem")
     e = _sb_entry(root)
     if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
-        problems.append(f"nem: a results.json sora: {e}")
+        problems.append(f"nem: the row of results.json: {e}")
     if (root / "sandbox-calls.txt").exists():
-        problems.append("nem: a hook lefutott")
+        problems.append("nem: the hook ran")
     shutil.rmtree(root)
     root = _trial_sandbox_project(ctx, "igen — kipróbáljuk")
     r = _sb_run(ctx, root)
     expect(r, 0, problems=problems, label="igen")
     calls = (root / "sandbox-calls.txt").read_text().split() if (root / "sandbox-calls.txt").exists() else []
     if calls[:3] != ["down", "up", "smoke"]:
-        problems.append(f"igen: a hook hívásai: {calls}")
+        problems.append(f"igen: the hook's calls: {calls}")
     return done(ctx, problems)
 
 
 def _rt_trial_ci_runs_sandbox(ctx):
-    """A PR köre: `nem` döntés mellett is próba-telepít — a `pr-validate` mappában és `AS_CI_RUN=1`-gyel
-    a hook lefut."""
+    """The PR round: trial-installs even with a `nem` decision — in the `pr-validate` folder and with `AS_CI_RUN=1`
+    the hook runs."""
     problems = []
     for label, rd, env in (("pr-validate", "specs/cycle-01-x/test-report/pr-validate/round-01", None),
                            ("AS_CI_RUN", DD_ROUND, {"AS_CI_RUN": "1"})):
@@ -2445,23 +2445,23 @@ def _rt_trial_ci_runs_sandbox(ctx):
         r = _sb_run(ctx, root, rd, env)
         expect(r, 0, problems=problems, label=label)
         if not (root / "sandbox-calls.txt").exists():
-            problems.append(f"{label}: a PR köre nem próba-telepített — {(r.stdout or '')[-300:]}")
+            problems.append(f"{label}: the PR round did not trial-install — {(r.stdout or '')[-300:]}")
         shutil.rmtree(root)
     return done(ctx, problems)
 
 
 def _rt_trial_no_dev_deploy(ctx):
-    """`nem` döntés → a `--dev-deploy --dry-run` `DEV-DEPLOY: skip` a terv döntésével; a lépés `exit 0`,
-    `NOT_RUN` a kimaradás okával, deploy nem fut."""
+    """`nem` decision → `--dev-deploy --dry-run` is `DEV-DEPLOY: skip` with the plan's decision; the step is `exit 0`,
+    `NOT_RUN` with the omission's reason, no deploy runs."""
     problems = []
     root = _dd_project(ctx, trial=TRIAL_NO)
     r = _dd_run(ctx, root, DD_ROUND, "--dry-run")
     expect(r, 0, "a terv döntése", problems=problems, label="--dry-run")
     r = _dd_run(ctx, root)
-    expect(r, 0, "a terv döntése", problems=problems, label="a lépés")
+    expect(r, 0, "a terv döntése", problems=problems, label="the step")
     e = _dd_entry(root)
     if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
-        problems.append(f"a results.json sora: {e}")
+        problems.append(f"the row of results.json: {e}")
     if (root / "deployed.txt").exists():
         problems.append("a deploy lefutott")
     return done(ctx, problems)
@@ -2479,54 +2479,54 @@ def _ps_project(ctx, affected, trial):
 
 
 def _rt_trial_no_package_smoke(ctx):
-    """`nem` döntés → a tábla-futás a `package-smoke` sort nem indítja: `NOT_RUN`, a `kimaradas` a terv
-    döntését nevezi, a parancs nem fut; a `--lint` nem ad PS1-et (a sor nélkül sem). A telepítést nem
-    érintő ciklusban (`Telepítést érint: nem`) a projekt-szintű PS1 változatlan: sor nélkül `--lint` PS1."""
+    """`nem` decision → the table run does not start the `package-smoke` row: `NOT_RUN`, `kimaradas` names the plan's
+    decision, the command does not run; `--lint` gives no PS1 (even without the row). In a cycle not
+    affecting the install (`Telepítést érint: nem`) the project-level PS1 is unchanged: without the row `--lint` PS1."""
     problems = []
     root = _ps_project(ctx, "igen — új kulcs", TRIAL_NO)
     plan = root / "specs" / "cycle-01-x" / "plan.md"
     plan.write_text(plan.read_text() + PS_ROW, encoding="utf-8")
     r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--round-dir",
                DD_ROUND, "--phase", "validate", cwd=root)
-    expect(r, 0, "package-smoke", "a terv döntése", problems=problems, label="a tábla-futás")
+    expect(r, 0, "package-smoke", "a terv döntése", problems=problems, label="the table run")
     try:
         res = json.loads((root / DD_ROUND / "results.json").read_text(encoding="utf-8")).get("results", [])
     except (OSError, ValueError):
         res = []
     e = next((x for x in res if x.get("kategoria") == "package-smoke"), None)
     if not e or e.get("status") != "NOT_RUN" or "a terv döntése" not in (e.get("kimaradas") or ""):
-        problems.append(f"a package-smoke sora: {e}")
+        problems.append(f"the package-smoke row: {e}")
     if (root / "smoke-ran.txt").exists():
         problems.append("a package-smoke parancsa lefutott")
     plan.write_text(plan.read_text().replace(PS_ROW, ""), encoding="utf-8")
     r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--lint", cwd=root)
     if "PS1" in (r.stdout or "") + (r.stderr or ""):
-        problems.append(f"nem döntés: a --lint PS1-et ad — {(r.stdout or '')[-300:]}")
+        problems.append(f"nem decision: --lint gives PS1 — {(r.stdout or '')[-300:]}")
     shutil.rmtree(root)
     root = _ps_project(ctx, "nem — csak kód", "igen — x")
     r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--conventions", "conventions.md", "--lint", cwd=root)
     if "PS1" not in (r.stdout or "") + (r.stderr or ""):
-        problems.append(f"nem érintett ciklus: a --lint nem ad PS1-et — {(r.stdout or '')[-300:]}")
+        problems.append(f"cycle not affected: --lint gives no PS1 — {(r.stdout or '')[-300:]}")
     return done(ctx, problems)
 
 
 def _rt_deploy_affected_two_lines(ctx):
-    """`--deploy-affected` teljes flow-s ciklusra: két sor (`DEPLOY-AFFECTED`, `DEPLOY-TRIAL`), a kilépő kód a
-    döntésé — `igen` + `nem` döntés → `yes` / `no`, `exit 1`; `igen` döntéssel `exit 0`."""
+    """`--deploy-affected` on a full-flow cycle: two lines (`DEPLOY-AFFECTED`, `DEPLOY-TRIAL`), the exit code is the
+    decision's — `igen` + `nem` decision → `yes` / `no`, `exit 1`; with an `igen` decision `exit 0`."""
     problems = []
     root = _dd_project(ctx, trial=TRIAL_NO)
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", "specs/cycle-01-x", cwd=root)
-    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no — a terv döntése", problems=problems, label="nem döntés")
+    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no — a terv döntése", problems=problems, label="nem decision")
     shutil.rmtree(root)
     root = _dd_project(ctx)
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", "specs/cycle-01-x", cwd=root)
-    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="igen döntés")
+    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="igen decision")
     return done(ctx, problems)
 
 
 def _rt_quick_flow_missing_field_yes(ctx):
-    """Quick-flow: a telepítést érintő diff mellett a `spec-plan.md` mezője nélkül `DEPLOY-TRIAL: yes`
-    (`exit 0`); a `nem — …` mezővel `DEPLOY-TRIAL: no` (`exit 1`)."""
+    """Quick-flow: with a diff affecting the install, without the field in `spec-plan.md` `DEPLOY-TRIAL: yes`
+    (`exit 0`); with the `nem — …` field `DEPLOY-TRIAL: no` (`exit 1`)."""
     problems = []
     cyc = "specs/cycle-01_quick-flow_x"
     root = _dd_project(ctx, vcs=True)
@@ -2542,10 +2542,10 @@ def _rt_quick_flow_missing_field_yes(ctx):
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "telepítő")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="mező nélkül")
+    expect(r, 0, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: yes", problems=problems, label="without the field")
     sp.write_text("# Spec-terv\n\n**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n", encoding="utf-8")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-affected", cyc, cwd=root)
-    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no", problems=problems, label="nem mező")
+    expect(r, 1, "DEPLOY-AFFECTED: yes", "DEPLOY-TRIAL: no", problems=problems, label="nem field")
     return done(ctx, problems)
 
 
@@ -2554,8 +2554,8 @@ def _da1_rules(got):
 
 
 def _ag_da1_trial_missing(ctx):
-    """`DA1`: `Telepítést érint: igen` mellett a döntés-mező hiánya és ismeretlen szava Must fix (`03`);
-    `igen — …` és `nem — …` mellett nincs `DA1`; `Telepítést érint: nem` mellett a mező nem kell."""
+    """`DA1`: with `Telepítést érint: igen` the decision field's absence and an unknown word are Must fix (`03`);
+    with `igen — …` and `nem — …` no `DA1`; with `Telepítést érint: nem` the field is not needed."""
     conv = _da_conv(devval="`no — kézzel`", route="—")
     cases = [_da_case(conv, _da_plan(trial=None), msg=True),
              _da_case(conv, _da_plan(trial="talán — x")),
@@ -2565,27 +2565,27 @@ def _ag_da1_trial_missing(ctx):
     r, got = _ag_probe(ctx, cases)
     want = [["DA1"], ["DA1"], [], [], []]
     if r.returncode != 0 or got is None or _da1_rules(got) != want:
-        return done(ctx, [f"DA1 döntés: rc={r.returncode} {got and _da1_rules(got)} (várt {want}) — "
+        return done(ctx, [f"DA1 decision: rc={r.returncode} {got and _da1_rules(got)} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     if "Telepítés kipróbálása a validálásban" not in got[0][0][2]:
-        return done(ctx, [f"DA1 döntés: az üzenet nem nevezi a mezőt: {got[0]}"])
+        return done(ctx, [f"DA1 decision: the message does not name the field: {got[0]}"])
     return done(ctx, [])
 
 
 def _ag_da1_trial_no_without_reason(ctx):
-    """`DA1`: az indok nélküli `nem` Must fix; az indokolt nem."""
+    """`DA1`: `nem` without a reason is Must fix; with a reason it is not."""
     conv = _da_conv(devval="`no — kézzel`", route="—")
     r, got = _ag_probe(ctx, [_da_case(conv, _da_plan(trial="nem")), _da_case(conv, _da_plan(trial=TRIAL_NO))])
     want = [["DA1"], []]
     if r.returncode != 0 or got is None or _da1_rules(got) != want:
-        return done(ctx, [f"DA1 nem indok nélkül: rc={r.returncode} {got and _da1_rules(got)} (várt {want}) — "
+        return done(ctx, [f"DA1 nem without a reason: rc={r.returncode} {got and _da1_rules(got)} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
 def _ag_da2_da4_off_on_no(ctx):
-    """`nem` döntés mellett a `DA2` (a `package-smoke` / `sandbox` sor), a `DA3` (`Smoke-konfiguráció`) és a
-    `DA4` (a dev-deploy mezők és a `dev-test` sor) nem él; `igen`-nel ugyanez a terv mindhármat adja."""
+    """With a `nem` decision `DA2` (the `package-smoke` / `sandbox` row), `DA3` (`Smoke-konfiguráció`) and
+    `DA4` (the dev-deploy fields and the `dev-test` row) do not apply; with `igen` the same plan gives all three."""
     conv = _da_conv(rows="| `config` | `env` | x |\n")
     conv = conv.replace("**package-smoke:** none — a teszt-projekt nem épít csomagot\n", "")
     def rules(g):
@@ -2595,7 +2595,7 @@ def _ag_da2_da4_off_on_no(ctx):
     r, got = _ag_probe(ctx, cases)
     want = [[], ["DA2", "DA3", "DA4"]]
     if r.returncode != 0 or got is None or [rules(g) for g in got] != want:
-        return done(ctx, [f"DA2–DA4: rc={r.returncode} {got and [rules(g) for g in got]} (várt {want}) — "
+        return done(ctx, [f"DA2–DA4: rc={r.returncode} {got and [rules(g) for g in got]} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
@@ -2607,9 +2607,9 @@ def _vg_start_trial(ctx, folder, want):
     r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", folder,
                "--conventions", "conventions.md", cwd=root)
     got = any("Telepítés kipróbálása a validálásban" in line and "✗" in line for line in (r.stdout or "").splitlines())
-    problems = [] if got == want else [f"{folder}: a döntés-mező ✗ pontja {got} (várt {want}) — {(r.stdout or '')[-400:]}"]
+    problems = [] if got == want else [f"{folder}: the decision field's ✗ point is {got} (expected {want}) — {(r.stdout or '')[-400:]}"]
     if want and "drift-check.py" not in (r.stdout or ""):
-        problems.append(f"{folder}: a pótlás útja hiányzik")
+        problems.append(f"{folder}: the way to fill it in is missing")
     plan.write_text(plan.read_text().replace("**Telepítést érint:** igen — új kulcs\n",
                                              "**Telepítést érint:** igen — új kulcs\n"
                                              "**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n"),
@@ -2617,24 +2617,24 @@ def _vg_start_trial(ctx, folder, want):
     r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", folder,
                "--conventions", "conventions.md", cwd=root)
     if any("Telepítés kipróbálása a validálásban" in line and "✗" in line for line in (r.stdout or "").splitlines()):
-        problems.append(f"{folder}: a kitöltött mező mellett is ✗")
+        problems.append(f"{folder}: ✗ even with the filled field")
     return problems
 
 
 def _vg_start_trial_missing(ctx):
-    """A validálás belépője: `Telepítést érint: igen`, a döntés-mező nélkül → ✗ a pótlás útjával
-    (`validate`); a `dev-test` mappában nem; a kitöltött mezővel nem."""
+    """The validation's entry: `Telepítést érint: igen`, without the decision field → ✗ with the way to fill it in
+    (`validate`); not in the `dev-test` folder; not with the filled field."""
     return done(ctx, _vg_start_trial(ctx, "validate", True) + _vg_start_trial(ctx, "dev-test", False))
 
 
 def _vg_start_trial_missing_pr_validate_ok(ctx):
-    """A PR köre (`pr-validate`): a hiányzó döntés-mező nem állítja meg (ott a tény dönt)."""
+    """The PR round (`pr-validate`): the missing decision field does not stop it (there the fact decides)."""
     return done(ctx, _vg_start_trial(ctx, "pr-validate", False))
 
 
 def _vg_expected_no_sandbox_on_no(ctx):
-    """A záró kapu a `sandbox` kategóriát a próba-céllal rendelkező, telepítést érintő ciklus teljes körétől
-    várja — `igen` döntésnél (a sor hiánya ✗), `nem`-nél nem."""
+    """The closing gate expects the `sandbox` category from the full round of a cycle affecting the install that has a trial target
+    — with an `igen` decision (the row's absence is ✗), not with `nem`."""
     problems = []
     for trial, want in (("igen — kipróbáljuk", True), (TRIAL_NO, False)):
         root = _trial_sandbox_project(ctx, trial)
@@ -2647,14 +2647,14 @@ def _vg_expected_no_sandbox_on_no(ctx):
                    "--conventions", "conventions.md", cwd=root)
         missing = any("sandbox" in line and "✗" in line for line in (r.stdout or "").splitlines())
         if missing != want:
-            problems.append(f"{trial}: a sandbox hiánya {missing} (várt {want}) — {(r.stdout or '')[-300:]}")
+            problems.append(f"{trial}: sandbox absence {missing} (expected {want}) — {(r.stdout or '')[-300:]}")
         shutil.rmtree(root)
     return done(ctx, problems)
 
 
 def _fr_skip_trial_no_refused(ctx):
-    """`Telepítést érint: igen` + `nem` döntés: a helyi kör `sandbox` sora `NOT_RUN` (a terv döntése) → a
-    `pr-round.py skip` nem hagyja ki a PR körét (`exit 1`, `RUN:`) — a PR köre próbával lefut."""
+    """`Telepítést érint: igen` + `nem` decision: the local round's `sandbox` row is `NOT_RUN` (the plan's decision) →
+    `pr-round.py skip` does not skip the PR round (`exit 1`, `RUN:`) — the PR round runs with the trial."""
     root = _fr_repo(ctx, plan="**Telepítést érint:** igen — a deploy/ változik\n"
                               "**Telepítés kipróbálása a validálásban:** " + TRIAL_NO + "\n", trial="needed")
     res = root / FR_CYCLE / "test-report" / "validate" / "round-01" / "results.json"
@@ -2664,14 +2664,14 @@ def _fr_skip_trial_no_refused(ctx):
     _fr_commit(root, res.relative_to(root).as_posix(), json.dumps(data), "a kör eredménye")
     problems = []
     r = script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)
-    expect(r, 1, "RUN:", "NOT_RUN", problems=problems, label="nem döntés")
+    expect(r, 1, "RUN:", "NOT_RUN", problems=problems, label="nem decision")
     return done(ctx, problems)
 
 
 def _rt_deploy_not_managed(ctx):
-    """A Felhasználó esete: a projekt nem kezel telepítést (a dev deploy és a próba-telepítés is
-    `not-needed`), a terv `Telepítést érint: igen`, `package-smoke` sor és `Smoke-konfiguráció` nélkül — a
-    validálás lintje (PS1) nem követeli (a tervezés kapuja, a DA sem); `needed` próba-telepítés mellett igen."""
+    """The User's case: the project does not manage installs (both the dev deploy and the trial install are
+    `not-needed`), the plan has `Telepítést érint: igen`, without a `package-smoke` row and `Smoke-konfiguráció` — the
+    validation's lint (PS1) does not demand it (nor do the planning gate and DA); with a `needed` trial install it does."""
     problems = []
     plan = ("# Terv\n\n**Telepítést érint:** igen — új környezeti változó\n"
             "**Telepítés kipróbálása a validálásban:** igen — kipróbáljuk\n\n## Gépi futtatási tábla\n\n"
@@ -2687,13 +2687,13 @@ def _rt_deploy_not_managed(ctx):
         r = script(ctx, "run-tests.py", "specs/cycle-01-x/plan.md", "--lint", cwd=root)
         text = (r.stdout or "") + (r.stderr or "")
         if want == 0 and "PS1" in text:
-            problems.append(f"{trial}: a PS1 jelez, pedig a projekt nem kezel telepítést — {text[-300:]}")
+            problems.append(f"{trial}: PS1 signals, though the project does not manage installs — {text[-300:]}")
         if want == 1 and "PS1" not in text:
-            problems.append(f"{trial}: a PS1 nem jelez — {text[-300:]}")
+            problems.append(f"{trial}: PS1 does not signal — {text[-300:]}")
     return done(ctx, problems)
 
 
-# ── run-tests --product-change — a termék-változás döntési pontja ───────────
+# ── run-tests --product-change — the product-change decision point ──────────
 
 SUPPORT = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n"
            "| `mocks/**` | a mock szerverek |\n\n")
@@ -2701,7 +2701,7 @@ PC_CYCLE = "specs/cycle-01-x"
 
 
 def _pc_project(ctx, support=SUPPORT, main="main"):
-    """Egy projekt a ciklus ágán: `mocks/a.py`, `src/s.py`, `VERSION`, `pom.xml` a fő ágon."""
+    """A project on the cycle branch: `mocks/a.py`, `src/s.py`, `VERSION`, `pom.xml` on the main branch."""
     conv = conventions(rest=REST + support)
     if main != "main":
         conv = conv.replace("**Fő branch:** `main`", f"**Fő branch:** `{main}`")
@@ -2728,7 +2728,7 @@ def _pc(ctx, root, *extra):
 
 
 def _pc_bump(root):
-    """A ciklusvég léptetése (a `09b` / CI a validálás előtt): `VERSION` + `pom.xml` és a nyom."""
+    """The cycle end's bump (`09b` / CI before the validation): `VERSION` + `pom.xml` and the trace."""
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     (root / "VERSION").write_text("1.1.0\n", encoding="utf-8")
     (root / "pom.xml").write_text("<version>1.1.0</version>\n", encoding="utf-8")
@@ -2739,50 +2739,50 @@ def _pc_bump(root):
 
 
 def _pc_none(ctx):
-    """Szakasz nélküli `conventions.md` (a mai viselkedés): egy `mocks/` változás is termék-változás."""
+    """A `conventions.md` without the section (today's behavior): even a `mocks/` change is a product change."""
     problems = []
     root = _pc_project(ctx, support="")
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
-    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Tesztelési segédkód", problems=problems, label="nincs szakasz")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Tesztelési segédkód", problems=problems, label="no section")
     return done(ctx, problems)
 
 
 def _pc_support_only(ctx):
-    """Csak `mocks/` változott → `no`, alatta a segédkód-fájl; a munkafa változása is számít."""
+    """Only `mocks/` changed → `no`, under it the support-code file; a change of the worktree counts too."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
     (root / "mocks" / "b.py").write_text("B = 1\n", encoding="utf-8")
     expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", "segédkód: `mocks/b.py`",
-           problems=problems, label="csak segédkód")
+           problems=problems, label="only support code")
     return done(ctx, problems)
 
 
 def _pc_mixed(ctx):
-    """Vegyes diff (`mocks/` + `src/`) → `yes`, a termékfájl nevével."""
+    """A mixed diff (`mocks/` + `src/`) → `yes`, with the product file's name."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/s.py": "S = 2\n"})
     r = _pc(ctx, root)
-    expect(r, 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems, label="vegyes diff")
+    expect(r, 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems, label="mixed diff")
     if "segédkód: `mocks/a.py`" in (r.stdout or ""):
-        problems.append("vegyes diff: a segédkód-fájllista csak `no`-nál áll")
+        problems.append("mixed diff: the support-code file list stands only with `no`")
     return done(ctx, problems)
 
 
 def _pc_deploy_override(ctx):
-    """Egy segédkód-fájl a `## Telepítést érintő változások` `files` mintáján → `yes` (a telepítés felülír)."""
+    """A support-code file on a `files` pattern of `## Telepítést érintő változások` → `yes` (the install overrides)."""
     problems = []
     root = _pc_project(ctx, support=SUPPORT.replace("| `mocks/**` |", "| `deploy/mocks/**` | x |\n| `mocks/**` |"))
     _pc_commit(root, {"deploy/mocks/stub.yaml": "a: 1\n"})
     expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "Telepítést érintő változások", "`deploy/mocks/stub.yaml`",
-           problems=problems, label="telepítési files találat")
+           problems=problems, label="install files match")
     return done(ctx, problems)
 
 
 def _pc_base(ctx):
-    """A fő ág a `conventions.md`-ből (`trunk`), nem a beégetett `main`: egy elavult `main` ág mellett is a
-    `trunk`-hoz mér (`no`); `--base main`-nel a régi ág óta a `src/` is változott (`yes`)."""
+    """The main branch from `conventions.md` (`trunk`), not the hard-coded `main`: even with a stale `main` branch it
+    measures against `trunk` (`no`); with `--base main` `src/` also changed since the old branch (`yes`)."""
     problems = []
     root = _pc_project(ctx, main="trunk")
     git(root, "switch", "-q", "trunk")
@@ -2790,47 +2790,47 @@ def _pc_base(ctx):
     _pc_commit(root, {"src/s.py": "S = 2\n"}, msg="termék a trunkon")
     git(root, "switch", "-q", "-C", "feature/cycle-01-x")
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
-    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "`trunk` óta", problems=problems, label="Fő branch: trunk")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "`trunk` óta", problems=problems, label="main branch: trunk")
     expect(_pc(ctx, root, "--base", "main"), 0, "PRODUCT-CHANGE: yes", "`src/s.py`", problems=problems,
            label="--base main")
     return done(ctx, problems)
 
 
 def _pc_bump_only_excluded(ctx):
-    """A léptetés módosította a `VERSION`-t és a `pom.xml`-t, a ciklus csak a `mocks/`-ot → `no`."""
+    """The bump modified `VERSION` and `pom.xml`, the cycle only `mocks/` → `no`."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
     _pc_bump(root)
     r = _pc(ctx, root)
-    expect(r, 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", problems=problems, label="csak léptetés + mocks")
+    expect(r, 0, "PRODUCT-CHANGE: no", "segédkód: `mocks/a.py`", problems=problems, label="only bump + mocks")
     if "pom.xml" in (r.stdout or "") or "VERSION" in (r.stdout or ""):
-        problems.append("csak léptetés: a léptetett fájl a listában")
+        problems.append("only bump: the bumped file is in the list")
     return done(ctx, problems)
 
 
 def _pc_bump_and_cycle_change(ctx):
-    """A ciklus a léptetés előtt maga is módosította a `pom.xml`-t → termék marad (`yes`)."""
+    """The cycle itself modified `pom.xml` before the bump → it stays product (`yes`)."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n", "pom.xml": "<version>1.0.0</version><dep/>\n"})
     _pc_bump(root)
-    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`pom.xml`", problems=problems, label="saját pom.xml + léptetés")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`pom.xml`", problems=problems, label="own pom.xml + bump")
     return done(ctx, problems)
 
 
 def _pc_untracked(ctx):
-    """`mocks/` módosítva, új, nem követett `src/b.py` → `yes` (a validált kód a nem követett fájlt is tartalmazza)."""
+    """`mocks/` modified, a new untracked `src/b.py` → `yes` (the validated code contains the untracked file too)."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
     (root / "src" / "b.py").write_text("B = 1\n", encoding="utf-8")
-    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`src/b.py`", problems=problems, label="nem követett termékfájl")
+    expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`src/b.py`", problems=problems, label="untracked product file")
     return done(ctx, problems)
 
 
 def _pc_readme(ctx):
-    """`mocks/` + egy komponens `README.md` (a `08` írja) → `no`: a README nem kód."""
+    """`mocks/` + a component's `README.md` (written by `08`) → `no`: the README is not code."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n", "src/README.md": "# src\n"})
@@ -2839,7 +2839,7 @@ def _pc_readme(ctx):
 
 
 def _pc_conventions_support_only(ctx):
-    """A `conventions.md`-ben csak a segédkód-szakasz változott (új sor) + `mocks/` → `no`."""
+    """Only the support-code section changed in `conventions.md` (a new row) + `mocks/` → `no`."""
     problems = []
     root = _pc_project(ctx)
     conv = (root / "conventions.md").read_text(encoding="utf-8")
@@ -2847,23 +2847,23 @@ def _pc_conventions_support_only(ctx):
                                                      "| `mocks/**` | a mock szerverek |\n| `test-apps/**` | x |"),
                       "mocks/a.py": "A = 2\n", "test-apps/t.py": "T = 1\n"})
     expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: no", "segédkód: `test-apps/t.py`", problems=problems,
-           label="csak a segédkód-szakasz")
+           label="only the support-code section")
     return done(ctx, problems)
 
 
 def _pc_conventions_other_section(ctx):
-    """A `conventions.md` egy másik szakasza (a teszt-futtatás) változott + `mocks/` → `yes`, a szakasz nevével."""
+    """Another section of `conventions.md` (the test run) changed + `mocks/` → `yes`, with the section's name."""
     problems = []
     root = _pc_project(ctx)
     conv = (root / "conventions.md").read_text(encoding="utf-8")
     _pc_commit(root, {"conventions.md": conv.replace("**Teszt-kategóriák:** unit", "**Teszt-kategóriák:** unit, e2e"),
                       "mocks/a.py": "A = 2\n"})
     expect(_pc(ctx, root), 0, "PRODUCT-CHANGE: yes", "`## Teszt-futtatás`", problems=problems,
-           label="más szakasz változott")
+           label="another section changed")
     return done(ctx, problems)
 
 
-# ── a segédkód-kör (termék-változás nélküli ciklus: csak a gyors tesztek) ────
+# ── the support-code round (a cycle without a product change: only the fast tests) ──
 
 SUP_REPORT = "# Validálási riport\n\n## Kör 1 — 2026-10-15 10:00 — segédkód-kör — PASS\n\nzöld\n"
 SUP_ROW = "| unit | gyors | — | `python3 -m unittest` | junit.xml | junit | — | lokális | {phase} |\n"
@@ -2876,8 +2876,8 @@ def _sup_plan(rows):
 
 def _sup_repo(ctx, quick=False, rows=(SUP_ROW.format(phase="validate"),), report=SUP_REPORT, qf_cats="unit",
               conv_table=False):
-    """A ciklus ága, amely csak a `mocks/`-ot változtatta, egy zöld segédkód-körrel (a `07` commitjával és —
-    teljes flow-ban — a `08` commitjával); a `conventions.md` `## Tesztelési segédkód` táblája `mocks/**`."""
+    """The cycle branch that changed only `mocks/`, with a green support-code round (with the commit of `07` and —
+    in the full flow — the commit of `08`); the `## Tesztelési segédkód` table of `conventions.md` is `mocks/**`."""
     conv = conventions(rest=REST + SUPPORT)
     if conv_table:
         conv = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
@@ -2921,9 +2921,9 @@ def _sup_close(ctx, root):
 
 
 def _rl_support_round_pass(ctx):
-    """`round-log.py open --type support`: a fejlécben `segédkód-kör`; a zöld zárás a riport állapotát
-    `PASS`-ra írja (egy zöld gyors kör `folyamatban` maradna), a számlálónak `support` típust ad, és az
-    összegzés a segédkód-köröket külön számolja."""
+    """`round-log.py open --type support`: `segédkód-kör` in the header; the green close writes the report's state
+    to `PASS` (a green quick round would stay `folyamatban`), gives the counter the `support` type, and the
+    summary counts the support-code rounds separately."""
     root = ctx.workdir / "proj"
     rep = "specs/cycle-01-x/test-report/validate/validation-report.md"
     (root / "specs/cycle-01-x/test-report/validate").mkdir(parents=True)
@@ -2935,30 +2935,30 @@ def _rl_support_round_pass(ctx):
     text = (root / rep).read_text(encoding="utf-8") if (root / rep).is_file() else ""
     for want in ("— segédkód-kör — PASS", "**Jelenlegi státusz:** PASS", "1 segédkód", "Segédkód-kör:"):
         if want not in text:
-            problems.append(f"a riportból hiányzik: {want!r} — {text[:400]}")
+            problems.append(f"missing from the report: {want!r} — {text[:400]}")
     return done(ctx, problems)
 
 
 def _fc_support_round_pass(ctx):
-    """`failure-counter.py --result PASS --round-type support`: lezáró PASS (a számláló lezárul), mint a
-    zöld teljes kör — nem a gyors kör „még hátra van” sora."""
+    """`failure-counter.py --result PASS --round-type support`: a closing PASS (the counter closes), like the
+    green full round — not the quick round's „még hátra van” line."""
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x", files={f"{c}/test-report/validate/.keep": ""})
     problems = []
     r = script(ctx, "failure-counter.py", c, "--result", "FAIL", "--round-type", "support", "--failed-item", "unit",
                "--timestamp", "2026-11-27 10:00", cwd=root)
-    expect(r, 0, problems=problems, label="bukott segédkód-kör")
+    expect(r, 0, problems=problems, label="failed support-code round")
     r = script(ctx, "failure-counter.py", c, "--result", "PASS", "--round-type", "segédkód-kör",
                "--timestamp", "2026-11-27 10:10", cwd=root)
-    expect(r, 0, "Zöld segédkód-kör", "számláló lezárult", problems=problems, label="zöld segédkód-kör")
+    expect(r, 0, "Zöld segédkód-kör", "számláló lezárult", problems=problems, label="green support-code round")
     r = script(ctx, "failure-counter.py", c, "--status", cwd=root)
     expect(r, 0, "segédkód-kör", problems=problems, label="--status")
     return done(ctx, problems)
 
 
 def _pcl_support_round(ctx):
-    """A szinkron átadása: a `validate/` utolsó köre zöld segédkód-kör → a ciklus validált
-    (`/as-validate`), nem újraelemzés."""
+    """The sync's handoff: the last round of `validate/` is a green support-code round → the cycle is validated
+    (`/as-validate`), not reanalysis."""
     problems = []
     root = _sup_repo(ctx)
     (root / FR_CYCLE / "analyze").mkdir(exist_ok=True)
@@ -2966,96 +2966,96 @@ def _pcl_support_round(ctx):
                                                                   encoding="utf-8")
     r = script(ctx, "phase-close.py", "--phase", "synchronize-cycle", "--result", "pass", "--cycle", FR_CYCLE,
                cwd=root)
-    expect(r, 0, "/as-validate input: @specs/cycle-01-x", problems=problems, label="segédkód-kör")
+    expect(r, 0, "/as-validate input: @specs/cycle-01-x", problems=problems, label="support-code round")
     if "/as-analyze" in (r.stdout or ""):
-        problems.append("a zöld segédkód-körös ciklus újraelemzésre ment")
+        problems.append("the cycle with a green support-code round went to reanalysis")
     return done(ctx, problems)
 
 
 def _fr_fresh_support_round(ctx):
-    """`pr-round.py fresh`: a zöld segédkód-kör elfogad, ha most sincs termék-változás (`exit 0`); egy
-    utólagos `src/` változás után a segédkód-kör nem érvényes — a validálás parancsa, az okkal."""
+    """`pr-round.py fresh`: the green support-code round is accepted if there is still no product change (`exit 0`); after a
+    later `src/` change the support-code round is not valid — the validation command, with the reason."""
     problems = []
     root = _sup_repo(ctx)
-    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="segédkód-kör, nincs termék-változás")
+    expect(_fr(ctx, root), 0, "OK:", problems=problems, label="support-code round, no product change")
     _fr_commit(root, "src/a.py", "A = 9\n", "kézi javítás")
     expect(_fr(ctx, root), 1, "segédkód-kör", "termék-változás", "/as-validate input: @specs/cycle-01-x",
-           problems=problems, label="utólagos termék-változás")
+           problems=problems, label="later product change")
     return done(ctx, problems)
 
 
 def _fr_skip_support_round(ctx):
-    """`pr-round.py skip`: a zöld segédkód-kör a PR körének kihagyását is adja (`SKIP:`), ha most sincs
-    termék-változás; termék-változás után `RUN:` az okkal."""
+    """`pr-round.py skip`: the green support-code round also gives skipping the PR round (`SKIP:`) if there is still no
+    product change; after a product change `RUN:` with the reason."""
     problems = []
     root = _sup_repo(ctx)
     skip = lambda: script(ctx, "pr-round.py", "skip", FR_CYCLE, "--base", "main", cwd=root)  # noqa: E731
-    expect(skip(), 0, "SKIP:", problems=problems, label="segédkód-kör")
+    expect(skip(), 0, "SKIP:", problems=problems, label="support-code round")
     _fr_commit(root, "src/a.py", "A = 9\n", "termék")
-    expect(skip(), 1, "RUN:", "segédkód-kör", problems=problems, label="termék-változás után")
+    expect(skip(), 1, "RUN:", "segédkód-kör", problems=problems, label="after a product change")
     return done(ctx, problems)
 
 
 def _vg_support_round_pass(ctx):
-    """A belépő `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` sora (a terv `validate` fázisú `gyors` sora);
-    a záró kapu a zöld segédkód-kört újraméréssel elfogadja: nincs „nem teljes kör” hiba, a RUN1 és a
-    DoD-pipák ellenőrzése kimondva kimarad."""
+    """The entry's `PRODUCT-CHANGE: no` + `QUICK-CATEGORY: yes` line (the plan's `gyors` row of the `validate` phase);
+    the closing gate accepts the green support-code round with remeasuring: no „nem teljes kör” error, the check of RUN1 and
+    the DoD ticks is explicitly skipped."""
     problems = []
     root = _sup_repo(ctx)
     (root / FR_CYCLE / "spec.md").write_text("# Spec\n\n## Definition of done\n\n- [ ] DoD-01 x\n",
                                              encoding="utf-8")
     r = _sup_start(ctx, root)
-    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: yes", problems=problems, label="belépő")
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: yes", problems=problems, label="entry")
     r = _sup_close(ctx, root)
     out = r.stdout or ""
     for want in ("segédkód-kör, és a ciklusban most sincs termék-változás", "a RUN1 join kimarad",
                  "DoD-pipák ellenőrzése kimarad"):
         if want not in out:
-            problems.append(f"záró kapu: hiányzik {want!r} — {out[-500:]}")
+            problems.append(f"closing gate: missing {want!r} — {out[-500:]}")
     for bad in ("nem teljes kör", "most termék-változás van", "DoD-01"):
         if any(bad in l and "✗" in l for l in out.splitlines()):
-            problems.append(f"záró kapu: hamis hiba {bad!r} — {out[-500:]}")
+            problems.append(f"closing gate: false error {bad!r} — {out[-500:]}")
     return done(ctx, problems)
 
 
 def _vg_support_round_product_since(ctx):
-    """A segédkód-kör után termék-változás jött (`src/`): a belépő `PRODUCT-CHANGE: yes`, a záró kapu bukik
-    (a segédkód-kör nem érvényes)."""
+    """A product change came after the support-code round (`src/`): the entry is `PRODUCT-CHANGE: yes`, the closing gate fails
+    (the support-code round is not valid)."""
     problems = []
     root = _sup_repo(ctx)
     _fr_commit(root, "src/a.py", "A = 9\n", "termék")
     r = _sup_start(ctx, root)
-    expect(r, r.returncode, "PRODUCT-CHANGE: yes", "`src/a.py`", problems=problems, label="belépő")
+    expect(r, r.returncode, "PRODUCT-CHANGE: yes", "`src/a.py`", problems=problems, label="entry")
     if "QUICK-CATEGORY" in (r.stdout or ""):
-        problems.append("termék-változásnál QUICK-CATEGORY sor áll")
+        problems.append("a QUICK-CATEGORY line stands with a product change")
     r = _sup_close(ctx, root)
-    expect(r, 1, "most termék-változás van", problems=problems, label="záró kapu")
+    expect(r, 1, "most termék-változás van", problems=problems, label="closing gate")
     return done(ctx, problems)
 
 
 def _vg_support_no_quick_category(ctx):
-    """Segédkód-ciklus, a terv gépi táblájában csak `nehéz` sor: `QUICK-CATEGORY: no` (a teljes kör fut)."""
+    """A support-code cycle, only a `nehéz` row in the plan's machine table: `QUICK-CATEGORY: no` (the full round runs)."""
     problems = []
     row = SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")
     root = _sup_repo(ctx, rows=(row,))
     r = _sup_start(ctx, root)
-    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="nincs gyors sor")
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="no quick row")
     return done(ctx, problems)
 
 
 def _vg_support_quick_dev_test_only(ctx):
-    """A terv egyetlen `gyors` sora `dev-test` fázisú: a `07` gyors lépése nem futtatná — `QUICK-CATEGORY: no`."""
+    """The plan's only `gyors` row is of the `dev-test` phase: the quick step of `07` would not run it — `QUICK-CATEGORY: no`."""
     problems = []
     root = _sup_repo(ctx, rows=(SUP_ROW.format(phase="dev-test"),
                                 SUP_ROW.format(phase="validate").replace("| unit | gyors |", "| e2e | nehéz |")))
     r = _sup_start(ctx, root)
-    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="csak dev-test gyors")
+    expect(r, r.returncode, "PRODUCT-CHANGE: no", "QUICK-CATEGORY: no", problems=problems, label="only dev-test quick")
     return done(ctx, problems)
 
 
 def _vg_support_qf_no_categories(ctx):
-    """Quick-flow, `Validálási kategóriák: nincs` → `QUICK-CATEGORY: no`; `unit` (a `conventions.md`
-    táblájában `gyors`) → `yes`."""
+    """Quick-flow, `Validálási kategóriák: nincs` → `QUICK-CATEGORY: no`; `unit` (`gyors` in the table of
+    `conventions.md`) → `yes`."""
     problems = []
     root = _sup_repo(ctx, quick=True, qf_cats="nincs")
     r = _sup_start(ctx, root)
@@ -3067,12 +3067,12 @@ def _vg_support_qf_no_categories(ctx):
     return done(ctx, problems)
 
 
-# ── a ciklusvég léptetés nélkül (`VERSION_STEP=NONE`) ────────────────────────
+# ── the cycle end without a bump (`VERSION_STEP=NONE`) ───────────────────────
 
 def _vb_no_product_change(ctx):
-    """Segédkód-ciklus (csak `mocks/`): a `--dry-run` `VERSION_STEP=NONE`, `VERSION_NEXT` = `VERSION_FROM`; a
-    léptetés a `VERSION`-hez nem nyúl, a nyom `step: NONE`, a `CHANGED` csak a nyom; a `--restore` üres művelet;
-    egy `src/` változás után `MINOR`."""
+    """A support-code cycle (only `mocks/`): `--dry-run` is `VERSION_STEP=NONE`, `VERSION_NEXT` = `VERSION_FROM`; the
+    bump does not touch `VERSION`, the trace is `step: NONE`, `CHANGED` is only the trace; `--restore` is an empty operation;
+    after a `src/` change `MINOR`."""
     problems = []
     root = _pc_project(ctx)
     _pc_commit(root, {"mocks/a.py": "A = 2\n"})
@@ -3080,25 +3080,25 @@ def _vb_no_product_change(ctx):
     expect(vb("--dry-run"), 0, "VERSION_STEP=NONE", "VERSION_NEXT=1.0.0", "nincs léptetés", problems=problems,
            label="--dry-run")
     r = vb()
-    expect(r, 0, "VERSION_STEP=NONE", f"CHANGED\t{PC_CYCLE}/version-bump.json", problems=problems, label="léptetés")
+    expect(r, 0, "VERSION_STEP=NONE", f"CHANGED\t{PC_CYCLE}/version-bump.json", problems=problems, label="bump")
     changed = [l for l in (r.stdout or "").splitlines() if l.startswith("CHANGED")]
     if len(changed) != 1:
         problems.append(f"a CHANGED sorok: {changed}")
     if (root / "VERSION").read_text().strip() != "1.0.0":
-        problems.append("a VERSION megváltozott")
+        problems.append("VERSION changed")
     trace = root / PC_CYCLE / "version-bump.json"
     if not trace.is_file() or json.loads(trace.read_text()).get("step") != "NONE":
-        problems.append("a nyom nem `step: NONE`")
+        problems.append("the trace is not `step: NONE`")
     expect(vb("--restore"), 0, "léptetés nélküli nyom", problems=problems, label="--restore")
     if trace.exists() or (root / "VERSION").read_text().strip() != "1.0.0":
-        problems.append("--restore: a nyom megmaradt, vagy a VERSION változott")
+        problems.append("--restore: the trace remained, or VERSION changed")
     _pc_commit(root, {"src/s.py": "S = 2\n"})
-    expect(vb("--dry-run"), 0, "VERSION_STEP=MINOR", "VERSION_NEXT=1.1.0", problems=problems, label="termék-változás")
+    expect(vb("--dry-run"), 0, "VERSION_STEP=MINOR", "VERSION_NEXT=1.1.0", problems=problems, label="product change")
     return done(ctx, problems)
 
 
 def _cs_no_bump(ctx):
-    """`cycle-status.py`: a segédkód-ciklus Verzió-sora „nincs léptetés — nincs termék-változás”."""
+    """`cycle-status.py`: the support-code cycle's `Verzió` line is „nincs léptetés — nincs termék-változás”."""
     problems = []
     root = _pc_project(ctx)
     (root / "specs" / "roadmap.md").write_text("# Roadmap\n\n## Cycle 01 — x\n\n- x\n", encoding="utf-8")
@@ -3110,8 +3110,8 @@ def _cs_no_bump(ctx):
 
 
 def _ci_ce4b_none(ctx):
-    """A CI `CE4/b` (`ce4b_version_bump`, a CI-belépőből kivágva) segédkód-ciklusban: a naplósor (nincs
-    verzió-léptetés), `exit 0`, a `VERSION` érintetlen, a `VERSION_PATHS` csak a nyom."""
+    """CI `CE4/b` (`ce4b_version_bump`, cut out of the CI entry) in a support-code cycle: the log line (no
+    version bump), `exit 0`, `VERSION` untouched, `VERSION_PATHS` only the trace."""
     problems = []
     conv = conventions(rest=REST + SUPPORT)
     root = project(ctx, conv, cycle="cycle-01-x", remote=True, branch="feature/cycle-01-x",
@@ -3120,7 +3120,7 @@ def _ci_ce4b_none(ctx):
     src = (ROOT / "prompts" / "ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
     m = re.search(r"^ce4b_version_bump\(\) \{.*?^\}$", src, re.M | re.S)
     if not m:
-        problems.append("a `ce4b_version_bump` függvény nincs a CI-belépőben")
+        problems.append("the `ce4b_version_bump` function is not in the CI entry")
         return done(ctx, problems)
     harness = ctx.workdir / "ce4b.sh"
     harness.write_text("log() { printf '%s\\n' \"$*\"; }\nstep() { printf '── %s\\n' \"$*\"; }\n"
@@ -3137,11 +3137,11 @@ def _ci_ce4b_none(ctx):
     return done(ctx, problems)
 
 
-# ── docs-tree-check DG13 — az oldaltáblák sorrendje ───────────────────────────
+# ── docs-tree-check DG13 — the order of the page tables ──────────────────────
 
 def _dg_tree(root, order_en, order_hu, root_en=None, root_hu=None):
-    """Egy eldobható doksi-fa: `docs/{en,hu}` három oldallal, oldalindex és nyitólap egy csoportsorral és egy
-    link nélküli sorral; a sorrendek oldalnév-listák."""
+    """A throwaway docs tree: `docs/{en,hu}` with three pages, a page index and a landing page with a group row and a
+    row without a link; the orders are lists of page names."""
     for lang, order, rorder in (("en", order_en, root_en or order_en), ("hu", order_hu, root_hu or order_hu)):
         d = root / "docs" / lang
         d.mkdir(parents=True, exist_ok=True)
@@ -3157,8 +3157,8 @@ def _dg_tree(root, order_en, order_hu, root_en=None, root_hu=None):
 
 
 def _dg_index_order(ctx):
-    """`docs-tree-check.py --root` egy eldobható fán: egyező sorrend → nincs `DG13` (a csoportsor és a link
-    nélküli sor nem számít); a nyitólap ≢ az oldalindex → `DG13`; az en ≢ a hu oldalindex → `DG13`."""
+    """`docs-tree-check.py --root` on a throwaway tree: matching order → no `DG13` (the group row and the row without a
+    link do not count); the landing page ≢ the page index → `DG13`; the en ≢ the hu page index → `DG13`."""
     problems = []
 
     def dg13(order_en, order_hu, root_en=None, root_hu=None):
@@ -3168,20 +3168,20 @@ def _dg_index_order(ctx):
         return [l.strip() for l in (r.stdout or "").splitlines() if "[DG13]" in l]
 
     if dg13("abc", "abc"):
-        problems.append(f"egyező fa: DG13 sor: {dg13('abc', 'abc')}")
+        problems.append(f"matching tree: DG13 line: {dg13('abc', 'abc')}")
     lines = dg13("abc", "abc", root_hu="bac")
     if not any("README-HU.md" in l and "sorrendje eltér" in l for l in lines):
-        problems.append(f"nyitólap ≢ oldalindex: nincs DG13 — {lines}")
+        problems.append(f"landing page ≢ page index: no DG13 — {lines}")
     lines = dg13("abc", "acb", root_hu="acb")
     if not any("docs/hu/README.md" in l and "oldalindex sorrendje eltér" in l for l in lines):
-        problems.append(f"en ≢ hu: nincs DG13 — {lines}")
+        problems.append(f"en ≢ hu: no DG13 — {lines}")
     return done(ctx, problems)
 
 
 def _dg_point_reference(ctx):
-    """E13 — `DG14`: a valódi `docs/` fa másolatán (a `plugin_loader.py`-val) nincs `DG14`; egy
-    kitörölt pont-sor (`before_tasks`) és egy kiürített mappa-cella (`after_tasks`) `DG14`-hibát ad, a
-    katalóguson kívüli név is."""
+    """E13 — `DG14`: on a copy of the real `docs/` tree (with `plugin_loader.py`) there is no `DG14`; a
+    deleted point row (`before_tasks`) and an emptied folder cell (`after_tasks`) give a `DG14` error, and
+    so does a name outside the catalog."""
     import shutil
     problems = []
     root = ctx.workdir / "dg14"
@@ -3196,7 +3196,7 @@ def _dg_point_reference(ctx):
         return [l.strip() for l in (r.stdout or "").splitlines() if "[DG14]" in l]
 
     if dg14():
-        problems.append(f"a valódi fa másolatán DG14: {dg14()}")
+        problems.append(f"DG14 on the copy of the real tree: {dg14()}")
     for lang in ("hu", "en"):
         p = root / "docs" / lang / "plugins.md"
         text = p.read_text(encoding="utf-8")
@@ -3209,7 +3209,7 @@ def _dg_point_reference(ctx):
         mine = [l for l in lines if f"docs/{lang}/plugins.md" in l]
         if not any("hiányzik: before_tasks" in l for l in mine) or not any("after_tasks" in l and "üres" in l for l in mine) \
                 or not any("katalóguson kívüli név: after_mergee" in l for l in mine):
-            problems.append(f"{lang}: a hibás pont-referencia DG14 sorai: {mine}")
+            problems.append(f"{lang}: the DG14 lines of the wrong point reference: {mine}")
     return done(ctx, problems)
 
 
@@ -3217,68 +3217,68 @@ DD_DT_ROUND = "specs/cycle-01-x/test-report/dev-test/round-01"
 
 
 def _dd_dev_test_folder(ctx):
-    """A ciklusvég javító hurka (`dev-test` kör-mappa): a lépés `ready` deploy mellett mindig fut —
-    a projekt `no — <indok>`-a és a terv `Telepítést érint: nem`-je mellett is —, a léptetett
-    verzióval (`--version`); a `--dry-run` sem kér megerősítést (`igen`); a bukott dev-teszt `exit 1`,
-    a kísérlet-blokk `FAIL`, visszaállítás nincs."""
+    """The cycle end's fix loop (`dev-test` round folder): with a `ready` deploy the step always runs —
+    even with the project's `no — <reason>` and the plan's `Telepítést érint: nem` —, with the bumped
+    version (`--version`); `--dry-run` does not ask for confirmation either (`igen`); the failed dev test is `exit 1`,
+    the attempt block is `FAIL`, no rollback."""
     problems = []
     root = _dd_project(ctx, devval="`no — kézzel teszteljük`", route="—", affected="nem — csak kód")
     r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4", "--dry-run")
     expect(r, 0, "DEV-DEPLOY: igen", "1.2.4", problems=problems, label="dev-test --dry-run")
     r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
-    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev-test mappa, no szekció")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="dev-test folder, no section")
     if (root / "deployed.txt").read_text().strip() != "1.2.4":
-        problems.append("dev-test mappa: nem a léptetett verzió települt")
+        problems.append("dev-test folder: not the bumped version was installed")
     shutil.rmtree(root)
     root = _dd_project(ctx, tests=1)
     r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
     expect(r, 1, "VERDICT: FAIL", problems=problems, label="dev-test mappa, bukott dev-teszt")
     text = _dtr_text(root)
     if "**Eredmény:** `FAIL`" not in text or "## Kísérlet 1" not in text:
-        problems.append("bukott: a kísérlet-blokk nem FAIL")
+        problems.append("failed: the attempt block is not FAIL")
     if (root / DTR_DIR / "rollback.log").exists() or (root / DD_DT_ROUND / "dev-deploy" / "rollback.log").exists():
-        problems.append("bukott: visszaállítás futott a hurok közben")
+        problems.append("failed: a rollback ran during the loop")
     return done(ctx, problems)
 
 
 def _dd_attempt_block(ctx):
-    """A hurok dev deployja új `## Kísérlet N` blokkot nyit a `dev-test-report.md`-ben (a ciklusvég bukott
-    első kísérlete után a 2.-at), az eredményt a mappa gyökerébe is írja (`results.json`, `deploy.log`), a
-    kör `dev-deploy.md`-je a blokkra mutat; a zöld blokk után a ciklusvég riport-kapuja
-    (`report-gate-check.py --report-subdir test-report/dev-test`) és a `--deploy-success` zöld."""
+    """The loop's dev deploy opens a new `## Kísérlet N` block in `dev-test-report.md` (after the cycle end's failed
+    first attempt the 2nd), also writes the result into the folder's root (`results.json`, `deploy.log`), the
+    round's `dev-deploy.md` points to the block; after the green block the cycle end's report gate
+    (`report-gate-check.py --report-subdir test-report/dev-test`) and `--deploy-success` are green."""
     problems = []
     root = _dd_project(ctx, tests=1)
     table = ("| Teszt-kategória | Futtatási kategóriák | Eszköz | Riport-generáló parancs | Artefaktum a kör-mappában |\n"
              "|---|---|---|---|---|\n| E2E | e2e-remote | t.py | `python3 t.py` | `dev-test-report.md` |\n\n")
     conv = root / "conventions.md"
     conv.write_text(conv.read_text().replace("## Teszt-riportolás\n\nnincs előírás\n\n", RG_HEAD + table), encoding="utf-8")
-    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="a ciklusvég első kísérlete")
-    expect(_dtr_run(ctx, root), 1, problems=problems, label="az első kísérlet bukik")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="the cycle end's first attempt")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="the first attempt fails")
     (root / "t.py").write_text("print('3 passed')\nraise SystemExit(0)\n", encoding="utf-8")
     r = _dd_run(ctx, root, DD_DT_ROUND, "--version", "1.2.4")
     expect(r, 0, "VERDICT: PASS", problems=problems, label="a hurok dev deployja")
     text = _dtr_text(root)
     blocks = _dtr_blocks(text)
     if len(blocks) != 2 or "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text:
-        problems.append(f"a hurok blokkja: {len(blocks)} blokk, a fejléc: {text[:300]!r}")
+        problems.append(f"the loop's block: {len(blocks)} blocks, the header: {text[:300]!r}")
     for name in ("results.json", "deploy.log"):
         if not (root / DTR_DIR / name).is_file():
-            problems.append(f"a mappa gyökeréből hiányzik: {name}")
+            problems.append(f"missing from the folder's root: {name}")
     md = (root / DD_DT_ROUND / "dev-deploy" / "dev-deploy.md").read_text(encoding="utf-8")
     if "2. kísérlet-blokkjában" not in md or "dev-test-report.md" not in md:
-        problems.append("a dev-deploy.md nem mutat a kísérlet-blokkra")
+        problems.append("dev-deploy.md does not point to the attempt block")
     r = script(ctx, "report-gate-check.py", "conventions.md", "specs/cycle-01-x", "--report-subdir",
                "test-report/dev-test", cwd=root)
-    expect(r, 0, problems=problems, label="a ciklusvég riport-kapuja")
+    expect(r, 0, problems=problems, label="the cycle end's report gate")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-success", "1.2.4", cwd=root)
     expect(r, 0, "DEPLOY_LAST_SUCCESS", problems=problems, label="--deploy-success")
     return done(ctx, problems)
 
 
 def _dd_deploy_failure_no_rollback(ctx):
-    """`--deploy-failure --no-rollback` (a hurok előtt): a diagnosztika lefut, visszaállítás nincs, a blokkba
-    a „visszaállítás a hurok megállásakor” sor, a fejléc `FAIL`, `exit 0`; a kapcsoló nélkül (a
-    megálláskor) a visszaállítás lefut."""
+    """`--deploy-failure --no-rollback` (before the loop): the diagnostics run, no rollback, into the block
+    the „visszaállítás a hurok megállásakor” line, the header `FAIL`, `exit 0`; without the switch (at the
+    stop) the rollback runs."""
     problems = []
     root = _dd_project(ctx, tests=1)
     (root / "t.py").write_text("print('2 passed, 1 failed')\nraise SystemExit(1)\n", encoding="utf-8")
@@ -3288,20 +3288,20 @@ def _dd_deploy_failure_no_rollback(ctx):
                cwd=root)
     expect(r, 0, "megállásakor", problems=problems, label="--no-rollback")
     if (root / DTR_DIR / "rollback.log").exists() or not (root / DTR_DIR / "diagnostics.log").is_file():
-        problems.append("--no-rollback: visszaállítás futott, vagy nincs diagnosztika")
+        problems.append("--no-rollback: a rollback ran, or there are no diagnostics")
     if "**Eredmény:** `FAIL`" not in _dtr_text(root):
-        problems.append("--no-rollback: a fejléc nem FAIL")
+        problems.append("--no-rollback: the header is not FAIL")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
-    expect(r, 0, problems=problems, label="a megállás visszaállítása")
+    expect(r, 0, problems=problems, label="the stop's rollback")
     if not (root / DTR_DIR / "rollback.log").is_file():
-        problems.append("a megálláskor nincs rollback.log")
+        problems.append("no rollback.log at the stop")
     return done(ctx, problems)
 
 
 def _vg_diff_deploy_drift(ctx):
-    """A `07` belépője a diffből újramér: a ciklus ága egy `files` mintára eső fájlt változtat
-    (`deploy/values.yaml`), a terv `Telepítést érint: nem` → a `--stage start` megáll a drift útjával
-    (`--can-open-drift`, `drift-check.py`); `igen` mellett és a `dev-test` mappában nincs ilyen sor."""
+    """The entry of `07` remeasures from the diff: the cycle branch changes a file on a `files` pattern
+    (`deploy/values.yaml`), the plan says `Telepítést érint: nem` → `--stage start` stops with the drift path
+    (`--can-open-drift`, `drift-check.py`); with `igen` and in the `dev-test` folder there is no such line."""
     problems = []
     root = _dd_project(ctx, affected="nem — csak kód", vcs=True)
     git(root, "switch", "-q", "-c", "feature/cycle-01-x")
@@ -3312,24 +3312,24 @@ def _vg_diff_deploy_drift(ctx):
     r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
                "--conventions", "conventions.md", cwd=root)
     expect(r, 1, "deploy/values.yaml", "Telepítést érint", "--can-open-drift", "drift-check.py", problems=problems,
-           label="nem + a diff a mintára esik")
+           label="nem + the diff falls on the pattern")
     r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "dev-test",
                "--conventions", "conventions.md", cwd=root)
     if "drift-check.py" in (r.stdout or ""):
-        problems.append("dev-test mappa: a drift sora megjelent")
+        problems.append("dev-test folder: the drift line appeared")
     plan = root / "specs" / "cycle-01-x" / "plan.md"
     plan.write_text(plan.read_text().replace("nem — csak kód", "igen — a telepítési sablon"), encoding="utf-8")
     r = script(ctx, "validate-gate-check.py", "specs/cycle-01-x", "--stage", "start", "--folder", "validate",
                "--conventions", "conventions.md", cwd=root)
     if "drift-check.py" in (r.stdout or ""):
-        problems.append("igen: a drift sora megjelent")
+        problems.append("igen: the drift line appeared")
     return done(ctx, problems)
 
 
 def _vg_dev_deploy_expected(ctx):
-    """A záró kapu (`--stage close`) a telepítő ciklus teljes körétől a `dev-deploy` sort is kéri
-    (a `--dev-deploy` döntése szerint): nélküle a kategória hiányzik; a sorral (kimaradással is) nem;
-    `no — <indok>` mellett nem várja."""
+    """The closing gate (`--stage close`) also asks for the `dev-deploy` row from the full round of an installing cycle
+    (per the decision of `--dev-deploy`): without it the category is missing; with the row (even an omission) not;
+    with `no — <reason>` it does not expect it."""
     problems = []
     for devval, route, entries, want in (
             ("`yes`", "`all`", [{"kategoria": "unit", "status": "PASS"}], True),
@@ -3345,19 +3345,19 @@ def _vg_dev_deploy_expected(ctx):
                    "--conventions", "conventions.md", cwd=root)
         missing = any("dev-deploy" in line and "✗" in line for line in (r.stdout or "").splitlines())
         if missing != want:
-            problems.append(f"{devval} / {[e['kategoria'] for e in entries]}: a dev-deploy hiánya {missing} (várt {want})"
+            problems.append(f"{devval} / {[e['kategoria'] for e in entries]}: dev-deploy absence {missing} (expected {want})"
                             f" — {(r.stdout or '')[-300:]}")
         shutil.rmtree(root)
     return done(ctx, problems)
 
 
 def _dtr_attempts(ctx):
-    """A dev-teszt riportja: blokk nélkül a `--phase dev-test`, a `--deploy-skip` és a
-    `--deploy-failure` `exit 2` a kapcsoló nevével; a `--dev-test-attempt` után a bukott dev-teszt
-    (4 passed / 1 failed) a Dev-teszt szakaszban, a bukott tétellel, a fejléc `FAIL`; a
-    `--deploy-failure` a Visszaállítás sorát írja; a második kísérlet új blokk, az első bájtra
-    változatlan, a fejléc `PASS`, a kísérletek száma 2; egy health-check-bukás (a dev-teszt nem fut)
-    után a `--deploy-failure` a harmadik blokkba ír, a fejléc `FAIL`."""
+    """The dev test's report: without a block `--phase dev-test`, `--deploy-skip` and
+    `--deploy-failure` are `exit 2` with the switch's name; after `--dev-test-attempt` the failed dev test
+    (4 passed / 1 failed) is in the Dev-teszt section, with the failed item, the header `FAIL`;
+    `--deploy-failure` writes the `Visszaállítás` line; the second attempt is a new block, the first byte-for-byte
+    unchanged, the header `PASS`, the number of attempts 2; after a health-check failure (the dev test does not run)
+    `--deploy-failure` writes into the third block, the header `FAIL`."""
     problems = []
     root = _dtr_project(ctx)
     for label, r in (("--phase dev-test", _dtr_run(ctx, root)),
@@ -3365,61 +3365,61 @@ def _dtr_attempts(ctx):
                                               "ok", "--deploy-dir", DTR_DIR, cwd=root)),
                      ("--deploy-failure", script(ctx, "run-tests.py", "--conventions", "conventions.md",
                                                  "--deploy-failure", DTR_DIR, cwd=root))):
-        expect(r, 2, label, "--dev-test-attempt", problems=problems, label=f"blokk nélkül: {label}")
-    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="az első kísérlet")
-    expect(_dtr_run(ctx, root), 1, problems=problems, label="bukott dev-teszt")
+        expect(r, 2, label, "--dev-test-attempt", problems=problems, label=f"without a block: {label}")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 1", problems=problems, label="the first attempt")
+    expect(_dtr_run(ctx, root), 1, problems=problems, label="failed dev test")
     text = _dtr_text(root)
     for needle in ("# Dev-teszt riport — cycle-01-x", "**Eredmény:** `FAIL`", "**Kísérletek:** 1",
                    "## Kísérlet 1 — ", " — FAIL", "### Dev-teszt", "`e2e-remote` (remote (dev01)) — 4 passed / 1 failed",
                    "Kilépő kód: `1`", "[`results.json`](results.json)"):
         if needle not in text:
-            problems.append(f"bukott dev-teszt: hiányzik a riportból: {needle!r}")
+            problems.append(f"failed dev test: missing from the report: {needle!r}")
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root)
-    expect(r, 0, problems=problems, label="a visszaállítás")
+    expect(r, 0, problems=problems, label="the rollback")
     text = _dtr_text(root)
     if "### Visszaállítás" not in text or "[`rollback.log`](rollback.log)" not in text:
-        problems.append("a --deploy-failure után nincs Visszaállítás sor")
+        problems.append("no Visszaállítás line after --deploy-failure")
     first = _dtr_blocks(text)[0]
     _dtr_tests(root, 0, "5 passed")
-    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 2", problems=problems, label="a második kísérlet")
-    expect(_dtr_run(ctx, root), 0, problems=problems, label="zöld dev-teszt")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 2", problems=problems, label="the second attempt")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="green dev test")
     text = _dtr_text(root)
     blocks = _dtr_blocks(text)
     if len(blocks) != 2 or blocks[0].rstrip("\n") != first.rstrip("\n"):
-        problems.append("a második kísérlet után az első blokk megváltozott (vagy nincs két blokk)")
+        problems.append("after the second attempt the first block changed (or there are not two blocks)")
     if "**Eredmény:** `PASS`" not in text or "**Kísérletek:** 2" not in text or "5 passed / 0 failed" not in blocks[-1]:
-        problems.append("a második kísérlet: a fejléc nem PASS / 2, vagy a szakasz nem a zöld futásé")
-    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 3", problems=problems, label="a harmadik kísérlet")
+        problems.append("the second attempt: the header is not PASS / 2, or the section is not the green run's")
+    expect(_dtr_attempt(ctx, root), 0, "Kísérlet 3", problems=problems, label="the third attempt")
     expect(script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-failure", DTR_DIR, cwd=root), 0,
-           problems=problems, label="health-check-bukás")
+           problems=problems, label="health-check failure")
     text = _dtr_text(root)
     blocks = _dtr_blocks(text)
     if "**Eredmény:** `FAIL`" not in text or "### Visszaállítás" not in blocks[-1] or not blocks[-1].split("\n")[0].endswith("FAIL"):
-        problems.append("health-check-bukás: a fejléc nem FAIL, vagy a harmadik blokkban nincs Visszaállítás")
+        problems.append("health-check failure: the header is not FAIL, or the third block has no Visszaállítás")
     return done(ctx, problems)
 
 
 def _dtr_exit_codes(ctx):
-    """A Dev-teszt szakasz a nem futó dev-tesztre: `exit 3` (lokális kategória) → a kilépő kód és a
-    hiba sora, darabszám nélkül; a helyben javított újrafutás ugyanabba a blokkba írja a szakaszt,
-    felülírva a hibasort; a quick-flow `Dev-teszt kategóriák: nincs — <indok>` mezője mellett
-    (`--only` nélkül) „nincs mit futtatni” — a projekt-tábla állandó `dev-test` sora sem fut —, egy
-    sor a terv okával, a fejléc `kihagyva`."""
+    """The Dev-teszt section for a dev test that does not run: `exit 3` (local category) → the exit code and the
+    error line, without a count; the rerun fixed in place writes the section into the same block,
+    overwriting the error line; with the quick-flow field `Dev-teszt kategóriák: nincs — <reason>`
+    (without `--only`) „nincs mit futtatni” — not even the project table's permanent `dev-test` row runs —, one
+    line with the plan's reason, the header `kihagyva`."""
     problems = []
     root = _dtr_project(ctx, 0, "3 passed")
     conv = root / "conventions.md"
     good = conv.read_text(encoding="utf-8")
     conv.write_text(good.replace("| remote (dev01) | dev-test |", "| lokális | dev-test |"), encoding="utf-8")
     _dtr_attempt(ctx, root)
-    expect(_dtr_run(ctx, root), 3, problems=problems, label="lokális kategória")
+    expect(_dtr_run(ctx, root), 3, problems=problems, label="local category")
     text = _dtr_text(root)
     if "Kilépő kód: `3` — " not in text or "passed /" in text:
-        problems.append("exit 3: a szakaszban nincs kilépő kód és hibasor, vagy darabszám áll benne")
+        problems.append("exit 3: no exit code and error line in the section, or a count stands in it")
     conv.write_text(good, encoding="utf-8")
-    expect(_dtr_run(ctx, root), 0, problems=problems, label="a javítás utáni újrafutás")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="the rerun after the fix")
     blocks = _dtr_blocks(_dtr_text(root))
     if len(blocks) != 1 or blocks[0].count("### Dev-teszt") != 1 or "Kilépő kód: `3`" in blocks[0]:
-        problems.append("az újrafutás nem ugyanabba a blokkba írt, vagy a hibasor megmaradt")
+        problems.append("the rerun did not write into the same block, or the error line remained")
     shutil.rmtree(root)
     root = project(ctx, _dt_conv(_dt_row("unit", "lokális", "validate")
                                  + "| e2e-remote | nehéz | — | `python3 -c \"raise SystemExit(1)\"` | — | text | — "
@@ -3427,35 +3427,35 @@ def _dtr_exit_codes(ctx):
     (root / "specs" / "cycle-01-x" / "spec-plan.md").write_text(
         "# Spec\n\n**Dev-teszt kategóriák:** nincs — a ciklus csak egy könyvtár\n", encoding="utf-8")
     _dtr_attempt(ctx, root)
-    expect(_dtr_run(ctx, root), 0, problems=problems, label="nincs mit futtatni")
+    expect(_dtr_run(ctx, root), 0, problems=problems, label="nothing to run")
     text = _dtr_text(root)
     if "a ciklus csak egy könyvtár" not in text or "**Eredmény:** `kihagyva`" not in text:
-        problems.append("nincs mit futtatni: nincs a terv oka, vagy a fejléc nem kihagyva")
+        problems.append("nothing to run: no plan reason, or the header is not kihagyva")
     return done(ctx, problems)
 
 
 def _dtr_deploy_skip_gate(ctx):
-    """A deploy kihagyása: a `--deploy-skip` sora a legutolsó kísérlet-blokkba kerül; a riport-kapu
-    (`--report-subdir test-report/dev-test`) a kihagyást felismeri; egy mellette álló régi
-    `deploy-log.md` (benne egy kihagyás-jelölő ok nélkül) nem bukat, és nem olvasódik."""
+    """Skipping the deploy: the line of `--deploy-skip` goes into the last attempt block; the report gate
+    (`--report-subdir test-report/dev-test`) recognizes the skip; an old `deploy-log.md` next to it
+    (holding a skip mark without a reason) does not fail, and is not read."""
     problems = []
     root = _rg_project(ctx)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"},
               {"e2e-report.html": "<html>dev 1</html>",
                "deploy-log.md": "# régi\n\n| x | y <!-- deploy-skip --> |\n"})
     r = _rg(ctx, root, "dev-test")
-    expect(r, 0, problems=problems, label="csak a régi fájl")
+    expect(r, 0, problems=problems, label="only the old file")
     if "a deploy kimaradt" in (r.stdout or ""):
-        problems.append("a kapu a régi fájlból olvasta a kihagyást")
+        problems.append("the gate read the skip from the old file")
     _dtr_attempt(ctx, root)
     r = script(ctx, "run-tests.py", "--conventions", "conventions.md", "--deploy-skip", "a ciklus maga telepít",
                "--deploy-dir", DTR_DIR, cwd=root)
     expect(r, 0, problems=problems, label="--deploy-skip")
     blocks = _dtr_blocks(_dtr_text(root))
     if not blocks or "<!-- deploy-skip -->" not in blocks[-1] or "a ciklus maga telepít" not in blocks[-1]:
-        problems.append("a kihagyás sora nincs a legutolsó blokkban")
+        problems.append("the skip's line is not in the last block")
     expect(_rg(ctx, root, "dev-test"), 0, "a deploy kimaradt (dev-test-report.md", problems=problems,
-           label="a kapu a kihagyással")
+           label="the gate with the skip")
     return done(ctx, problems)
 
 
@@ -3473,20 +3473,20 @@ def _fv_write(root, n, phase, status="Nyitott", cause="a Keycloak nem érhető e
 
 
 def _fv_env_open(ctx):
-    """`failed-validation.py env-open`: a legmagasabb sorszámú, nyitott, környezeti hibát mondó leírás
-    → `exit 0` az útvonallal és a `Kiváltó ok` sorával (magyarul és angolul is); kódhibás, lezárt,
-    hiányzó, `nincs — drift-korlát`, a sablon ki nem töltött értéke, és a környezeti után egy újabb
-    kódhibás leírás → `exit 1`."""
+    """`failed-validation.py env-open`: the open description with the highest number that states an environment error
+    → `exit 0` with the path and the `Kiváltó ok` line (in Hungarian and in English too); a code-error, closed,
+    missing one, `nincs — drift-korlát`, the template's unfilled value, and after the environment one a newer
+    code-error description → `exit 1`."""
     problems = []
     cases = (
-        ("környezeti", [("nincs — környezeti hiba", "Nyitott")], 0),
-        ("angol", [("none — environment error", "Nyitott")], 0),
-        ("kódhiba", [("`06`", "Nyitott")], 1),
-        ("lezárt", [("nincs — környezeti hiba", "Lezárva")], 1),
-        ("nincs leírás", [], 1),
-        ("drift-korlát", [("nincs — drift-korlát", "Nyitott")], 1),
-        ("a sablon értéke", [(FV_TEMPLATE_PHASE, "Nyitott")], 1),
-        ("környezeti, utána kódhiba", [("nincs — környezeti hiba", "Nyitott"), ("`06`", "Nyitott")], 1),
+        ("environment", [("nincs — környezeti hiba", "Nyitott")], 0),
+        ("english", [("none — environment error", "Nyitott")], 0),
+        ("code error", [("`06`", "Nyitott")], 1),
+        ("closed", [("nincs — környezeti hiba", "Lezárva")], 1),
+        ("no description", [], 1),
+        ("drift limit", [("nincs — drift-korlát", "Nyitott")], 1),
+        ("the template's value", [(FV_TEMPLATE_PHASE, "Nyitott")], 1),
+        ("environment, then code error", [("nincs — környezeti hiba", "Nyitott"), ("`06`", "Nyitott")], 1),
     )
     for label, descs, code in cases:
         if (ctx.workdir / "proj").exists():
@@ -3502,30 +3502,30 @@ def _fv_env_open(ctx):
 
 
 def _fv_close_user_skip(ctx):
-    """`failed-validation.py close --user-skip`: a lezáró sor a kihagyást és az okot mondja; az
-    újrafuttatás a lezárt leírást kihagyja (`exit 0`, a fájl változatlan); üres ok `exit 2`."""
+    """`failed-validation.py close --user-skip`: the closing line states the skip and the reason; the
+    rerun skips the closed description (`exit 0`, the file unchanged); an empty reason is `exit 2`."""
     problems = []
     root = project(ctx, conventions(), vcs=False, cycle="cycle-01-x")
     path = _fv_write(root, 1, "nincs — környezeti hiba")
     close = lambda reason: script(ctx, "failed-validation.py", "close", "specs/cycle-01-x", "--folder", "dev-test",  # noqa: E731
                                   "--timestamp", "2026-10-21 10:00", "--user-skip", reason, cwd=root)
-    expect(close(""), 2, problems=problems, label="üres ok")
-    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="a kihagyás")
+    expect(close(""), 2, problems=problems, label="empty reason")
+    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="the skip")
     text = path.read_text(encoding="utf-8")
     want = "**Lezárta:** a dev-teszt a Felhasználó döntésére kimaradt — a Keycloak nem javítható időben — 2026-10-21 10:00"
     if "**Státusz:** Lezárva" not in text or want not in text:
-        problems.append("a lezáró sor nem a kihagyást és az okot mondja")
-    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="újrafuttatás")
+        problems.append("the closing line does not state the skip and the reason")
+    expect(close("a Keycloak nem javítható időben"), 0, problems=problems, label="rerun")
     if path.read_text(encoding="utf-8") != text:
-        problems.append("az újrafuttatás a lezárt leírást megváltoztatta")
+        problems.append("the rerun changed the closed description")
     return done(ctx, problems)
 
 
 def _pcl_stop_kinds(ctx):
-    """`phase-close.py --phase 09 --result stop`: a parancs a hibaleírás `Javasolt fázis` mezőjéből, a
-    közös `doc_parsers.fv_phase_kind` sorrendjével — `06` → `/as-implement`, `08` → `/as-doc-sync`,
-    `drift-NN` és a drift-korlát → nincs parancs, környezeti hiba → a ciklusvég újra; a sablon ki nem
-    töltött („környezeti hiba vagy a drift-korlát”) értéke nem környezeti."""
+    """`phase-close.py --phase 09 --result stop`: the command from the failure description's `Javasolt fázis` field, in the
+    order of the shared `doc_parsers.fv_phase_kind` — `06` → `/as-implement`, `08` → `/as-doc-sync`,
+    `drift-NN` and the drift limit → no command, environment error → the cycle end again; the template's unfilled
+    („környezeti hiba vagy a drift-korlát”) value is not an environment one."""
     problems = []
     root = project(ctx, conventions(), vcs=False, cycle="cycle-01-x")
     want = (("`06`", "/as-implement input:", None), ("`08`", "/as-doc-sync input:", None),
@@ -3539,49 +3539,49 @@ def _pcl_stop_kinds(ctx):
                    "--failure-description", path.relative_to(root).as_posix(), cwd=root)
         out = (r.stdout or "") + (r.stderr or "")
         if r.returncode != 0 or (has and has not in out) or (lacks and lacks in out):
-            problems.append(f"{phase}: rc={r.returncode}, várt: {has or '—'}, tiltott: {lacks or '—'} — {out[-300:]}")
+            problems.append(f"{phase}: rc={r.returncode}, expected: {has or '—'}, forbidden: {lacks or '—'} — {out[-300:]}")
     return done(ctx, problems)
 
 
 def _dtr_user_skip(ctx):
-    """`run-tests.py --dev-test-attempt … --user-skip "<ok>"`: a feltétel (nyitott, környezeti
-    hibaleírás) nélkül és üres okkal `exit 2`, a riport nem változik; a feltétel mellett új blokk a
-    kihagyás sorával és a `<!-- user-skip -->` jelölővel, a fejléc `kihagyva — <ok>`, a
-    `DEPLOY_LAST_SUCCESS` nem íródik; a riport-kapu a jelölős blokknál a dev-teszt artefaktumait nem
-    kéri (az okot kiírja), a hibaleírás nélkül bukik; jelölő nélküli legutolsó blokknál a mai útja."""
+    """`run-tests.py --dev-test-attempt … --user-skip "<reason>"`: without the condition (an open environment
+    failure description) and with an empty reason `exit 2`, the report does not change; with the condition a new block with the
+    skip's line and the `<!-- user-skip -->` marker, the header `kihagyva — <reason>`,
+    `DEPLOY_LAST_SUCCESS` is not written; at the marked block the report gate does not ask for the dev test's artifacts
+    (it prints the reason), without the failure description it fails; with a last block without a marker its today's path."""
     problems = []
     root = _dtr_project(ctx)
     skip = lambda reason: script(ctx, "run-tests.py", "--conventions", "conventions.md", "--dev-test-attempt",  # noqa: E731
                                  DTR_DIR, "--user-skip", reason, cwd=root)
     gate = lambda: script(ctx, "report-gate-check.py", "conventions.md", "specs/cycle-01-x",  # noqa: E731
                           "--report-subdir", "test-report/dev-test", cwd=root)
-    expect(skip("a Keycloak nem javítható időben"), 2, "env-open", problems=problems, label="hibaleírás nélkül")
+    expect(skip("a Keycloak nem javítható időben"), 2, "env-open", problems=problems, label="without a failure description")
     _fv_write(root, 1, "`06`")
-    expect(skip("a Keycloak nem javítható időben"), 2, problems=problems, label="kódhiba mellett")
+    expect(skip("a Keycloak nem javítható időben"), 2, problems=problems, label="with a code error")
     if (root / DTR_DIR / "dev-test-report.md").exists():
-        problems.append("a feltétel nélküli --user-skip riportot írt")
+        problems.append("--user-skip without the condition wrote a report")
     _fv_write(root, 2, "nincs — környezeti hiba")
-    expect(skip("  "), 2, problems=problems, label="üres ok")
+    expect(skip("  "), 2, problems=problems, label="empty reason")
     no_gate = gate()
-    expect(skip("a Keycloak nem javítható időben"), 0, "Kísérlet 1", problems=problems, label="a kihagyás")
+    expect(skip("a Keycloak nem javítható időben"), 0, "Kísérlet 1", problems=problems, label="the skip")
     text = _dtr_text(root)
     block = _dtr_blocks(text)[-1] if _dtr_blocks(text) else ""
     for needle in ("<!-- user-skip -->", "[`failed-validation-02.md`](failed-validation-02.md)",
                    "Kihagyás oka: a Keycloak nem javítható időben", "Kiváltó ok:"):
         if needle not in block:
-            problems.append(f"a kihagyás blokkjából hiányzik: {needle!r}")
+            problems.append(f"missing from the skip's block: {needle!r}")
     if "**Eredmény:** `kihagyva — a Keycloak nem javítható időben`" not in text:
-        problems.append("a fejléc nem `kihagyva — <ok>`")
+        problems.append("the header is not `kihagyva — <reason>`")
     if (root / ".alespec-env" / "deploy.env").exists():
-        problems.append("a --user-skip a DEPLOY_LAST_SUCCESS-t írta")
+        problems.append("--user-skip wrote DEPLOY_LAST_SUCCESS")
     expect(gate(), 0, "a Felhasználó döntésére kimaradt", "a Keycloak nem javítható időben", problems=problems,
-           label="a kapu a kihagyással")
+           label="the gate with the skip")
     (root / DTR_DIR / "failed-validation-02.md").unlink()
-    expect(gate(), 1, "hibaleírás", problems=problems, label="a kapu a hibaleírás nélkül")
+    expect(gate(), 1, "hibaleírás", problems=problems, label="the gate without the failure description")
     _dtr_attempt(ctx, root)
     r = gate()
     if "Felhasználó döntésére" in (r.stdout or "") or r.returncode != no_gate.returncode:
-        problems.append("jelölő nélküli legutolsó blokk: a kapu nem a mai útján ment")
+        problems.append("last block without a marker: the gate did not go its today's path")
     return done(ctx, problems)
 
 
@@ -3591,41 +3591,41 @@ RG_ISSUE_TABLE = ("| Teszt-kategória | Eszköz | Riport-generáló parancs | Ar
 
 
 def _rg_header(ctx):
-    """A kézzel bővített, öt oszlopos tábla (`… | Artefaktum | Fázis`) nem csendes félreolvasás:
-    `exit 2` a talált és a várt fejléccel, a `frissítés` paranccsal — a `4`-es jelölő mellett is."""
+    """The hand-extended five-column table (`… | Artefaktum | Fázis`) is not a silent misreading:
+    `exit 2` with the found and the expected header, with the `frissítés` command — even with marker `4`."""
     root = _rg_project(ctx, table=RG_ISSUE_TABLE)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS"}, {"e2e-report.html": "<html>e</html>"})
     r = _rg(ctx, root, "dev-test")
     problems = []
     expect(r, 2, "Eszköz | Riport-generáló parancs | Artefaktum | Fázis", "Futtatási kategóriák",
-           "/as-project-setup frissítés", problems=problems, label="a projekt Fázis oszlopos táblája")
+           "/as-project-setup frissítés", problems=problems, label="the project's table with a Fázis column")
     r = _rg(ctx, _rg_project(ctx, table=RG_OLD_TABLE, marker=3), "dev-test")
-    expect(r, 2, "régi alakú", "/as-project-setup frissítés", problems=problems, label="a négyoszlopos tábla szövege")
+    expect(r, 2, "régi alakú", "/as-project-setup frissítés", problems=problems, label="the four-column table's text")
     if "nem a várt alakú" in (r.stdout + r.stderr):
-        problems.append("a négyoszlopos tábla a fejléc-hibát kapta, nem a régi tábla szövegét")
+        problems.append("the four-column table got the header error, not the old table's text")
     return done(ctx, problems)
 
 
 def _rg_pipes(ctx):
-    """A cellahatár: az escape nélküli `||` (`… || cp -r …`) `exit 2` a sorral; a `\\|`-es cella egy
-    cella, és átmegy."""
+    """The cell border: an unescaped `||` (`… || cp -r …`) is `exit 2` with the row; a cell with `\\|` is one
+    cell, and passes."""
     bad = RG_TABLE.replace("| `coverage html` |", "| `coverage html || cp -r htmlcov coverage` |")
     root = _rg_project(ctx, table=bad)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"}, {"e2e-report.html": "<html>e</html>"})
     r = _rg(ctx, root, "dev-test")
     problems = []
-    expect(r, 2, "coverage html || cp -r htmlcov coverage", "\\|", problems=problems, label="escape nélküli ||")
+    expect(r, 2, "coverage html || cp -r htmlcov coverage", "\\|", problems=problems, label="unescaped ||")
     shutil.rmtree(root)
     ok = RG_TABLE.replace("| `coverage html` |", "| `coverage html \\|\\| cp -r htmlcov coverage` |")
     root = _rg_project(ctx, table=ok)
     _rg_round(root, "dev-test", {"rest-e2e-remote": "PASS", "unit": "NOT_RUN"}, {"e2e-report.html": "<html>e</html>"})
-    expect(_rg(ctx, root, "dev-test"), 0, "e2e-report.html", problems=problems, label="escape-elt \\|\\|")
+    expect(_rg(ctx, root, "dev-test"), 0, "e2e-report.html", problems=problems, label="escaped \\|\\|")
     return done(ctx, problems)
 
 
 def _wts_alespec_docs(ctx):
-    """A `worktree-setup.py` a gitignore-olt `.alespec-docs/`-ot (a telepítés termékét) átmásolja a
-    linked worktree-be — az `/as-help` onnan olvas."""
+    """`worktree-setup.py` copies the gitignored `.alespec-docs/` (the install's product) into the
+    linked worktree — `/as-help` reads from there."""
     files = {".gitignore": ".alespec-docs/*\n", ".alespec-docs/README.md": "# docs\n",
              ".alespec-docs/full-flow.md": "# folyamat\n"}
     root = project(ctx, conventions(), files=files)
@@ -3633,21 +3633,21 @@ def _wts_alespec_docs(ctx):
     git(root, "worktree", "add", "-q", "-b", "feature/cycle-02-y", str(wt))
     problems = []
     if (wt / ".alespec-docs").exists():
-        problems.append("a gitignore-olt .alespec-docs/ már a git-től ott van — a próba nem mér")
+        problems.append("the gitignored .alespec-docs/ is already there from git — the probe does not measure")
     r = script(ctx, "worktree-setup.py", str(wt), cwd=root)
     expect(r, 0, problems=problems, label="worktree-setup")
     for rel in (".alespec-docs/README.md", ".alespec-docs/full-flow.md"):
         if not (wt / rel).is_file():
-            problems.append(f"hiányzik a worktree-ből: {rel}")
+            problems.append(f"missing from the worktree: {rel}")
     if git(wt, "status", "--porcelain").stdout.strip():
-        problems.append(f"a worktree munkafája nem tiszta: {git(wt, 'status', '--porcelain').stdout.strip()[:200]}")
+        problems.append(f"the worktree's working tree is not clean: {git(wt, 'status', '--porcelain').stdout.strip()[:200]}")
     return done(ctx, problems)
 
 
 def _pl_project_owned(ctx):
-    """A `.alespec-plugins/` a projekt kódja (a példányok: `<NN>-<név>/config.json`): a
-    `review-diff.py` a ciklus diffjébe veszi (a `.alespec-env/` kimarad), a validálás javító
-    körének változtatása benne a `write-scope-check.py`-ban sértés (`VALIDATE_DENY`)."""
+    """`.alespec-plugins/` is the project's code (the instances: `<NN>-<name>/config.json`):
+    `review-diff.py` takes it into the cycle's diff (`.alespec-env/` is left out), a change in it by the validation's fix
+    round is a violation in `write-scope-check.py` (`VALIDATE_DENY`)."""
     problems = []
     cfg = ".alespec-plugins/01-lint/config.json"
     files = {cfg: '{"plugin": "command", "enabled": true}\n', ".alespec-env/x.env": "X=1\n"}
@@ -3660,7 +3660,7 @@ def _pl_project_owned(ctx):
     expect(r, 0, problems=problems, label="review-diff")
     heads = _rdf_heads((root / RDF_OUT).read_text(encoding="utf-8")) if (root / RDF_OUT).is_file() else []
     if heads != [cfg]:
-        problems.append(f"review-diff: a diff fájljai {heads}")
+        problems.append(f"review-diff: the diff's files are {heads}")
     snap = "specs/cycle-01-x/test-report/validate/round-01/scope-before.json"
     r = script(ctx, "write-scope-check.py", "specs/cycle-01-x", "--snapshot", snap, cwd=root)
     expect(r, 0, problems=problems, label="--snapshot")
@@ -3671,10 +3671,10 @@ def _pl_project_owned(ctx):
 
 
 def _install_plugin_marked_forms(ctx):
-    """improve-list36 — Windows PowerShell 5.1 a natív programnak az üres argumentumot eldobja: a
-    `--marked ""` ott `--marked` lett, és a nyilas választó a pluginlista helyett a használati hibát
-    mutatta. A segéd a `--marked=a,b` és az érték nélküli `--marked` alakot is elfogadja; az
-    `install-plugin.ps1` az egybeírt alakot adja, és a futás idejére UTF-8-ra állítja a konzol kimenetét."""
+    """improve-list36 — Windows PowerShell 5.1 drops the empty argument for a native program:
+    `--marked ""` became `--marked` there, and the arrow picker showed the usage error instead of the plugin
+    list. The helper accepts both the `--marked=a,b` form and `--marked` without a value;
+    `install-plugin.ps1` gives the joined form, and sets the console output to UTF-8 for the run."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -3682,7 +3682,7 @@ def _install_plugin_marked_forms(ctx):
     root.mkdir(parents=True, exist_ok=True)
     res = layout.install(Combo("claude", "en", "en"), root)
     if res.returncode != 0:
-        return done(ctx, [f"a telepítés bukott: {res.stderr[-300:]}"])
+        return done(ctx, [f"the install failed: {res.stderr[-300:]}"])
     helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin", "list", str(ROOT), str(root)]
     for extra in (["--marked=", "--cursor", "2"], ["--marked", "--cursor", "2"], ["--marked"],
                   ["--marked=semgrep,zap"], ["--marked", "semgrep", "--cursor", "1"]):
@@ -3691,16 +3691,16 @@ def _install_plugin_marked_forms(ctx):
             problems.append(f"list {' '.join(extra)}: rc={r.returncode} {(r.stdout + r.stderr)[-200:]}")
     ps1 = (ROOT / "install-plugin.ps1").read_text(encoding="utf-8-sig")
     if '"--marked", (' in ps1 or '"--marked=$(' not in ps1:
-        problems.append("az install-plugin.ps1 a --marked értékét külön argumentumként adja (PS 5.1 eldobja az üreset)")
+        problems.append("install-plugin.ps1 passes the value of --marked as a separate argument (PS 5.1 drops the empty one)")
     if "OutputEncoding" not in ps1:
-        problems.append("az install-plugin.ps1 nem állítja UTF-8-ra a konzol kimenetét")
+        problems.append("install-plugin.ps1 does not set the console output to UTF-8")
     return done(ctx, problems)
 
 
-# ── install-helper --history — a gépen lévő telepítések listája ─────────────────────────────
+# ── install-helper --history — the installs on the machine ───────────────────────────────────
 
 def _hist(ctx, hist, *args, env=None):
-    """`install-helper.py --history <args>` a megadott lista-fájllal (a lista bekapcsolva)."""
+    """`install-helper.py --history <args>` with the given list file (the list switched on)."""
     full_env = dict(os.environ, ALESPEC_NO_HISTORY="", NO_COLOR="1")
     full_env.update(env or {})
     cmd, rest = args[0], args[1:]
@@ -3709,8 +3709,8 @@ def _hist(ctx, hist, *args, env=None):
 
 
 def _hist_projects(ctx):
-    """Két telepített projekt és egy régi (fájllista nélküli) napló a munkamappában: `p1` claude
-    (gyakorló) + codex, `p2` cursor centralizált, szabály alapú zárással (`none`), `p3` régi."""
+    """Two installed projects and an old (file-list-less) log in the work folder: `p1` claude
+    (training) + codex, `p2` cursor centralized, with a rule-based close (`none`), `p3` old."""
     from . import layout
     from .matrix import Combo
     p1, p2, p3 = (ctx.workdir / n for n in ("p1", "p2", "p3"))
@@ -3722,16 +3722,16 @@ def _hist_projects(ctx):
                                 ("--sdd-mode", "centralized", "--ci-agent", "none", "--git-provider", "github"))):
         res = layout.install(combo, dest, extra_args=extra)
         if res.returncode != 0:
-            raise RuntimeError(f"a telepítés bukott ({combo.key}): {(res.stdout + res.stderr)[-300:]}")
+            raise RuntimeError(f"the install failed ({combo.key}): {(res.stdout + res.stderr)[-300:]}")
     (p3 / ".claude").mkdir()
     (p3 / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
     return p1, p2, p3
 
 
 def _history_forms(ctx):
-    """A lista: a régi `LAST_PROJECT_PATH=` alak az első íráskor új formába (`PROJECT=` sorok,
-    `LAST=`), ismétlés nélkül; `ALESPEC_NO_HISTORY=1` mellett se nem olvas, se nem ír; a `forget`
-    csak az ágens nélküli projektet veszi le."""
+    """The list: the old `LAST_PROJECT_PATH=` form becomes the new form on the first write (`PROJECT=` lines,
+    `LAST=`), without repetition; with `ALESPEC_NO_HISTORY=1` it neither reads nor writes; `forget`
+    removes only the project without an agent."""
     problems = []
     hist = ctx.workdir / "history"
     a, b = ctx.workdir / "a", ctx.workdir / "b"
@@ -3739,35 +3739,35 @@ def _history_forms(ctx):
     hist.write_text(f"# régi\nLAST_PROJECT_PATH={a}\nLAST_PLATFORM=claude\n", encoding="utf-8")
     r = _hist(ctx, hist, "last")
     if r.stdout.strip() != str(a):
-        problems.append(f"last a régi alakból: {r.stdout!r}")
+        problems.append(f"last from the old form: {r.stdout!r}")
     _hist(ctx, hist, "add", str(b))
     _hist(ctx, hist, "add", str(a))
     lines = hist.read_text(encoding="utf-8").splitlines()
     if [l for l in lines if l.startswith("PROJECT=")] != [f"PROJECT={a}", f"PROJECT={b}"] \
             or f"LAST={a}" not in lines or any(l.startswith("LAST_PROJECT_PATH=") for l in lines):
-        problems.append(f"az új forma: {lines}")
+        problems.append(f"the new form: {lines}")
     before = hist.read_bytes()
     r = _hist(ctx, hist, "add", str(ctx.workdir / "c"), env={"ALESPEC_NO_HISTORY": "1"})
     r2 = _hist(ctx, hist, "last", env={"ALESPEC_NO_HISTORY": "1"})
     if hist.read_bytes() != before or r2.stdout.strip():
-        problems.append("ALESPEC_NO_HISTORY=1: írt vagy olvasott")
+        problems.append("ALESPEC_NO_HISTORY=1: wrote or read")
     (b / ".claude").mkdir()
     (b / ".claude/alespec-install.json").write_text("{}", encoding="utf-8")
     _hist(ctx, hist, "forget", str(b))
     if f"PROJECT={b}" not in hist.read_text(encoding="utf-8"):
-        problems.append("forget: levette az ágenssel bíró projektet")
+        problems.append("forget: removed the project that has an agent")
     _hist(ctx, hist, "forget", str(a))
     text = hist.read_text(encoding="utf-8")
     if f"PROJECT={a}" in text or f"LAST={b}" not in text:
-        problems.append(f"forget: az ágens nélküli projekt maradt, vagy a legutóbbi nem lépett: {text}")
+        problems.append(f"forget: the project without an agent remained, or the last one did not move: {text}")
     return done(ctx, problems)
 
 
 def _history_discover(ctx):
-    """A felderítés: a sorokban a platform, a verzió és a beállítások (gyakorló mód, local CI / remote
-    CI with no alespec, a nyelvek); a régi napló pipálhatatlan, a szövegével; a törölt útvonal egyszer
-    `-> deleted`, utána lekerül; a forrásnál újabb verzió jelölve, alapból nincs kipipálva; a pipa
-    projektre, `all`-ra, ágensre; a 3-as pont választása és az ágens beállításai."""
+    """The discovery: in the rows the platform, the version and the settings (training mode, local CI / remote
+    CI with no alespec, the languages); the old log cannot be ticked, with its text; a deleted path once
+    `-> deleted`, then removed; a version newer than the source marked, not ticked by default; the tick
+    per project, `all`, per agent; choosing point 3 and the agent's settings."""
     import json
     problems = []
     try:
@@ -3785,9 +3785,9 @@ def _history_discover(ctx):
     expect(r, 0, f"{gone}: -> deleted", "HISTORY live=3", problems=problems, label="scan")
     r = _hist(ctx, hist, "scan", str(ROOT))
     if "deleted" in r.stdout or str(gone) in hist.read_text(encoding="utf-8"):
-        problems.append("a törölt útvonal másodszor is megjelent, vagy a listán maradt")
+        problems.append("the deleted path appeared a second time, or stayed on the list")
     r = _hist(ctx, hist, "rows", str(ROOT), "--mode", "update")
-    expect(r, 0, "ROWS n=8 marked=1.1,1.2", problems=problems, label="rows (az újabb nincs kipipálva)")
+    expect(r, 0, "ROWS n=8 marked=1.1,1.2", problems=problems, label="rows (the newer one is not ticked)")
     r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "update", "--cursor", "1")
     expect(r, 0, "Every agent in every folder keeps its ale-spec installation settings.",
            "[ ] all", "[x] /", "training mode · local CI · project: hu · prompts: hu",
@@ -3800,26 +3800,26 @@ def _history_discover(ctx):
         if not r.stdout.startswith(want):
             problems.append(f"toggle sor {row} ({marked}): {r.stdout!r}")
     r = _hist(ctx, hist, "toggle", str(ROOT), "--mode", "update", "--marked=", "--row", "8")
-    expect(r, 0, "MSG", "old installation", problems=problems, label="toggle régi")
+    expect(r, 0, "MSG", "old installation", problems=problems, label="toggle old")
     r = _hist(ctx, hist, "pick", str(ROOT), "--row", "5")
-    expect(r, 0, f"PICK path={p2}\tplatform=cursor", problems=problems, label="pick ágens")
+    expect(r, 0, f"PICK path={p2}\tplatform=cursor", problems=problems, label="pick agent")
     r = _hist(ctx, hist, "pick", str(ROOT), "--row", "8")
-    expect(r, 0, "PICK path=\n", problems=problems, label="pick útvonal-sor")
+    expect(r, 0, "PICK path=\n", problems=problems, label="pick path row")
     r = _hist(ctx, hist, "draw", str(ROOT), "--mode", "select", "--cursor", "8")
     expect(r, 0, "not on the list — I'll enter the project path", problems=problems, label="draw select")
     r = _hist(ctx, hist, "settings", str(ROOT), str(p2), "cursor")
     expect(r, 0, "SDD_MODE=centralized", "CI_AGENT=none", "GIT_PROVIDER=github", problems=problems,
-           label="settings centralizált")
+           label="settings centralized")
     r = _hist(ctx, hist, "settings", str(ROOT), str(p1), "claude")
-    expect(r, 0, "PROMPT_LANG=hu", "TRAINING=1", "SDD_MODE=isolated", problems=problems, label="settings gyakorló")
+    expect(r, 0, "PROMPT_LANG=hu", "TRAINING=1", "SDD_MODE=isolated", problems=problems, label="settings training")
     return done(ctx, problems)
 
 
 def _history_update(ctx):
-    """A tömeges frissítés: minden frissíthető ágens a saját beállításaival (a napló beállítás-mezői
-    változatlanok, a gyakorló mód marad); a helyben módosított keretfájlú ágens kimarad
-    (`conflict — run option 3`), a régi napló és a forrásnál újabb verzió is, összesítéssel, `exit 1`;
-    `--path` csak azt a projektet; jelöléssel csak a kipipáltat."""
+    """The bulk update: every updatable agent with its own settings (the log's settings fields
+    unchanged, the training mode stays); an agent with locally modified framework files is skipped
+    (`conflict — run option 3`), so are the old log and a version newer than the source, with a summary, `exit 1`;
+    `--path` only that project; with marks only the ticked one."""
     import json
     problems = []
     try:
@@ -3845,53 +3845,53 @@ def _history_update(ctx):
            f"{p3} · claude: old installation", problems=problems, label="update minden")
     now = snap(p1 / ".claude/alespec-install.json")
     if now[0] != before[".claude/alespec-install.json"][0] or now[1] == before[".claude/alespec-install.json"][1]:
-        problems.append(f"claude: a beállítás változott vagy nem frissült: {now} / {before['.claude/alespec-install.json']}")
+        problems.append(f"claude: the setting changed or was not updated: {now} / {before['.claude/alespec-install.json']}")
     if now[0].get("training_mode") is not True:
-        problems.append("a gyakorló mód elveszett")
+        problems.append("the training mode was lost")
     if snap(p1 / ".codex/alespec-install.json")[1] != before[".codex/alespec-install.json"][1]:
-        problems.append("az ütköző codex mégis frissült")
+        problems.append("the conflicting codex was updated anyway")
     if snap(p2 / ".cursor/alespec-install.json")[0] != before_p2[0] or not (p2 / ".ci/README.md").is_file():
-        problems.append("a centralizált cursor beállítása vagy a .ci/ README-je változott")
+        problems.append("the centralized cursor's setting or the .ci/ README changed")
     r = _hist(ctx, hist, "update", str(ROOT), "--path", str(p2))
     expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update --path")
     if str(p1) in r.stdout:
-        problems.append("--path mellett más projektet is érintett")
+        problems.append("with --path it touched another project too")
     r = _hist(ctx, hist, "update", str(ROOT), "--marked=2.1")
-    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update jelöléssel")
+    expect(r, 0, "1 updated, 0 skipped", problems=problems, label="update with marks")
     return done(ctx, problems)
 
 
 def _history_real_file(ctx):
-    """A tesztek nem írják a valódi repó `history`-ját: a futtató `ALESPEC_NO_HISTORY=1`-et állít, és
-    egy `--path`-os telepítés a valódi forrásból a fájlt nem hozza létre és nem változtatja."""
+    """The tests do not write the real repo's `history`: the runner sets `ALESPEC_NO_HISTORY=1`, and
+    an install with `--path` from the real source neither creates nor changes the file."""
     from . import layout
     from .matrix import Combo
     problems = []
     if os.environ.get("ALESPEC_NO_HISTORY") != "1":
-        problems.append("a futtató nem állítja az ALESPEC_NO_HISTORY=1-et")
+        problems.append("the runner does not set ALESPEC_NO_HISTORY=1")
     real = ROOT / "history"
     before = real.read_bytes() if real.is_file() else None
     dest = ctx.workdir / "proj"
     dest.mkdir()
     res = layout.install(Combo("claude", "en", "en"), dest)
     if res.returncode != 0:
-        problems.append(f"a telepítés bukott: {res.stderr[-300:]}")
+        problems.append(f"the install failed: {res.stderr[-300:]}")
     after = real.read_bytes() if real.is_file() else None
     if after != before:
-        problems.append("a valódi history megváltozott")
+        problems.append("the real history changed")
     return done(ctx, problems)
 
 
 def _install_plugins_upgrade(ctx):
-    """A keret telepítője a plugin-kódból csak az alap hármast hozza (`agent`, `mcp`,
-    `sonar-local`, példány nélkül), a nyilvántartás `plugins` mezőjébe
-    írva; az `install-plugin` magja (`install-helper.py --plugin`) egy továbbit telepít és egyet
-    eltávolít; az újratelepítés a nyilvántartás pluginjait megtartja (az eltávolított nem jön
-    vissza), és a régi telepítés `sonar_common.py` / `sonar-gate.py` scriptjét — a
-    nyilvántartásban állt, a keret már nem szállítja — eltávolítja; a `.alespec-plugins/`
-    mappát a README-vel már az első telepítés létrehozza (példány nélkül), az új (példány-)
-    modell szövegével; a példánnyal bíró kódra az újratelepítés és az `install-plugin` frissítése sem ír
-    önteszt-figyelmeztetést."""
+    """The framework's installer brings only the base three of the plugin code (`agent`, `mcp`,
+    `sonar-local`, without an instance), writing them into the `plugins` field of the registry;
+    the core of `install-plugin` (`install-helper.py --plugin`) installs another one and removes
+    one; the reinstall keeps the registry's plugins (the removed one does not come
+    back), and removes the old install's `sonar_common.py` / `sonar-gate.py` script — it
+    stood in the registry, the framework no longer ships it; the first install already creates the
+    `.alespec-plugins/` folder with the README (without an instance), with the text of the new (instance)
+    model; for code with an instance neither the reinstall nor the `install-plugin` update writes
+    a self-test warning."""
     import hashlib
     from . import layout
     from .matrix import Combo
@@ -3901,7 +3901,7 @@ def _install_plugins_upgrade(ctx):
     combo = Combo("claude", "hu", "hu")
     res = layout.install(combo, root)
     if res.returncode != 0:
-        return done(ctx, [f"az első telepítés bukott: {res.stderr[-300:]}"])
+        return done(ctx, [f"the first install failed: {res.stderr[-300:]}"])
     sdir = root / ".claude" / "scripts"
     reg_path = root / ".claude" / "alespec-install.json"
 
@@ -3912,9 +3912,9 @@ def _install_plugins_upgrade(ctx):
         return sorted(json.loads(reg_path.read_text(encoding="utf-8")).get("plugins") or {})
 
     if installed() != ["agent", "mcp", "sonar-local"] or registered() != installed():
-        problems.append(f"az első telepítés pluginjai: {installed()}, nyilvántartva: {registered()}")
+        problems.append(f"the first install's plugins: {installed()}, registered: {registered()}")
     if sorted(x.name for x in (root / ".alespec-plugins").iterdir()) != ["README.md"]:
-        problems.append("a telepítő a .alespec-plugins/ mappába a README-n kívül mást is írt (vagy a README hiányzik)")
+        problems.append("the installer wrote something besides the README into the .alespec-plugins/ folder (or the README is missing)")
     helper = [sys.executable, str(SCRIPTS / "install-helper.py"), "--plugin"]
     for args in (["install", str(ROOT), str(root), "semgrep"],
                  ["uninstall", str(ROOT), str(root), "sonar-local"]):
@@ -3923,7 +3923,7 @@ def _install_plugins_upgrade(ctx):
             problems.append(f"--plugin {args[0]}: rc={r.returncode} — {(r.stdout + r.stderr)[-240:]}")
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if not any(rel.startswith(".claude/scripts/plugins/semgrep/") for rel in reg["files"]):
-        problems.append("a semgrep fájljai nincsenek a nyilvántartás `files` listájában")
+        problems.append("the semgrep files are not in the registry's `files` list")
     for name in ("sonar_common.py", "sonar-gate.py"):
         data = f"# a régi telepítés {name}\n".encode()
         (sdir / name).write_bytes(data)
@@ -3934,51 +3934,51 @@ def _install_plugins_upgrade(ctx):
         '{"plugin": "semgrep", "enabled": true, "run": []}\n', encoding="utf-8")
     res = layout.install(combo, root, extra_args=["--force"])
     if res.returncode != 0:
-        return done(ctx, [f"az újratelepítés bukott: {res.stderr[-300:]}"])
-    # a példánnyal bíró kód: se önteszt-figyelmeztetés, se „példány nélkül” felsorolás
+        return done(ctx, [f"the reinstall failed: {res.stderr[-300:]}"])
+    # code with an instance: neither a self-test warning nor a „példány nélkül” listing
     out = (res.stdout or "") + (res.stderr or "")
     bare = [ln for ln in out.splitlines() if "no instance" in ln or "példány nélkül" in ln]
     if any("Plugin semgrep: ⚠" in ln for ln in out.splitlines()) or any("semgrep" in ln for ln in bare):
-        problems.append("újratelepítéskor a példánnyal bíró semgrep-kódra is figyelmeztet / példány nélkülinek mondja")
+        problems.append("on reinstall it warns for the semgrep code with an instance too / calls it instance-less")
     if installed() != ["agent", "mcp", "semgrep"] or registered() != installed():
-        problems.append(f"újratelepítés után a pluginok: {installed()}, nyilvántartva: {registered()}")
+        problems.append(f"the plugins after reinstall: {installed()}, registered: {registered()}")
     for name in ("sonar_common.py", "sonar-gate.py"):
         if (sdir / name).exists():
-            problems.append(f"frissítés után megmaradt: .claude/scripts/{name}")
+            problems.append(f"remained after the update: .claude/scripts/{name}")
     readme = root / ".alespec-plugins" / "README.md"
     if not readme.is_file() or "config.json" not in readme.read_text(encoding="utf-8"):
-        problems.append("a meglévő .alespec-plugins/ mappába nem került (az új) README")
+        problems.append("the (new) README did not get into the existing .alespec-plugins/ folder")
     reg = json.loads(reg_path.read_text(encoding="utf-8"))
     if ".alespec-plugins/README.md" not in reg.get("files", {}):
-        problems.append("a .alespec-plugins/README.md nincs a nyilvántartásban")
-    # az `install-plugin` útja: a gyári alapértékkel csak a beállítást hiányoló kód (`testmo`, üres `mode`)
-    # példány nélkül nem ijeszt önteszt-figyelmeztetéssel (improve-list36: `pl_selftest_config`), csak a
-    # `plugin setup` teendőjét írja; egy beállított példány mellett a frissítése sem figyelmeztet
+        problems.append(".alespec-plugins/README.md is not in the registry")
+    # the `install-plugin` path: code that only lacks its setting with the factory default (`testmo`, empty `mode`)
+    # does not scare with a self-test warning without an instance (improve-list36: `pl_selftest_config`), it only
+    # writes the `plugin setup` task; with a configured instance its update does not warn either
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
     if "self-test" in r.stdout + r.stderr or "plugin setup" not in r.stdout + r.stderr:
-        problems.append(f"az install-plugin a példány nélküli testmo-ra: {(r.stdout + r.stderr)[-240:]}")
+        problems.append(f"install-plugin for the instance-less testmo: {(r.stdout + r.stderr)[-240:]}")
     (root / ".alespec-plugins" / "02-testmo").mkdir(parents=True)
     (root / ".alespec-plugins" / "02-testmo" / "config.json").write_text(
         '{"plugin": "testmo", "enabled": true, "run": []}\n', encoding="utf-8")
     r = ctx.run(helper + ["install", str(ROOT), str(root), "testmo"], stdin_devnull=True, timeout=120)
     if r.returncode != 0 or "self-test" in r.stdout + r.stderr:
-        problems.append(f"az install-plugin a példánnyal bíró testmo-ra is figyelmeztet: {(r.stdout + r.stderr)[-240:]}")
+        problems.append(f"install-plugin warns for the testmo with an instance too: {(r.stdout + r.stderr)[-240:]}")
     return done(ctx, problems)
 
 
-# ── a `6`-os formátum ─────────────────────────────────────────────────────────
+# ── format `6` ────────────────────────────────────────────────────────────────
 
 STATIC_TABLE = ("\n## Statikus és biztonsági ellenőrzések\n\n| Ellenőrzés | Parancs | Bukás | Fázis |\n"
                 "|---|---|---|---|\n")
 
 
 def _cc_upgrade(ctx):
-    """E5 — a `6` → `8` átvezetés (`conventions-check.py upgrade --apply`): a statikus tábla két
-    sorából két `command` példány az `implement_check` ponton (a sor neve, a parancs szó szerint, a
-    `{round}` `{out_dir}`-re írva, a `priority` a sorrendben), a `plugin:` sor kimarad
-    (figyelmeztetés), a szakasz törölve, a jelölő `7`; a `command` plugin a `{out_dir}`-t
-    behelyettesíti; a második futás tétel nélküli; üres táblánál csak a szakasz törlődik; a régi
-    (`6`-os) jelölőn a fázis belépője megáll (`frissítés`), a mai `8`-ason nem."""
+    """E5 — the `6` → `8` migration (`conventions-check.py upgrade --apply`): from the two rows of the static
+    table two `command` instances on the `implement_check` point (the row's name, the command verbatim,
+    `{round}` written to `{out_dir}`, `priority` in order), the `plugin:` row is skipped
+    (a warning), the section deleted, the marker `7`; the `command` plugin substitutes
+    `{out_dir}`; the second run has no items; for an empty table only the section is deleted; on the old
+    (`6`) marker the phase's entry stops (`frissítés`), on today's `8` it does not."""
     problems = []
     root = ctx.workdir / "up"
     root.mkdir(parents=True, exist_ok=True)
@@ -3989,58 +3989,58 @@ def _cc_upgrade(ctx):
     conv = set_marker(conventions(), 7) + old
     (root / "conventions.md").write_text(conv, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 1, "7 → 10", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="a tételek")
+    expect(r, 1, "7 → 10", "02-lint", "03-type-check", "`plugin:` sor", problems=problems, label="the items")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "plugin-run.py --check 02-lint", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
     if "**Konvenciók formátuma:** 10" not in text or "Statikus és biztonsági" in text or "## Kockázatok" not in text:
-        problems.append("az átvezetés után: a jelölő nem 10, a szakasz maradt, vagy a következő szakasz sérült")
+        problems.append("after the migration: the marker is not 10, the section remained, or the next section was damaged")
     for name, cmd, prio in (("02-lint", "echo lint > {out_dir}/lint.txt", 10), ("03-type-check", "true", 20)):
         cfg_path = root / ".alespec-plugins" / name / "config.json"
         cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.is_file() else {}
         if cfg.get("plugin") != "command" or cfg.get("run") != [{"point": "implement_check", "priority": prio}] \
                 or (cfg.get("plugin_settings") or {}).get("cmd") != cmd:
-            problems.append(f"{name}: a példány configja: {cfg}")
+            problems.append(f"{name}: the instance's config: {cfg}")
     if any("sonar" in d.name and d.name != "01-sonar-local" for d in (root / ".alespec-plugins").iterdir()):
-        problems.append("a `plugin:` sorból is példány lett")
+        problems.append("the `plugin:` row also became an instance")
     r = script(ctx, "conventions-check.py", "values", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, problems=problems, label="values az átvezetés után")
+    expect(r, 0, problems=problems, label="values after the migration")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="second run")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "init")
     env = dict(os.environ, AS_PLUGIN_CODE_DIR=str(SCRIPTS.parent / "plugins"))
     rd = "specs/cycle-01-x/test-report/implement"
     r = script(ctx, "plugin-run.py", "--point", "implement_check", "--round-dir", rd, cwd=root, env=env)
-    expect(r, 0, "02-lint (command, command): PASS", problems=problems, label="a példány fut")
+    expect(r, 0, "02-lint (command, command): PASS", problems=problems, label="the instance runs")
     out = root / rd / "plugins/implement_check/attempt-01/02-lint/lint.txt"
     if not out.is_file():
-        problems.append("a `{out_dir}` helyőrző nincs behelyettesítve (nincs `lint.txt` a példány mappájában)")
+        problems.append("the `{out_dir}` placeholder is not substituted (no `lint.txt` in the instance's folder)")
     root2 = ctx.workdir / "empty"
     root2.mkdir()
     (root2 / "conventions.md").write_text(set_marker(conventions(), 7) + STATIC_TABLE, encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root2)
-    expect(r, 0, problems=problems, label="üres tábla --apply")
+    expect(r, 0, problems=problems, label="empty table --apply")
     text = (root2 / "conventions.md").read_text(encoding="utf-8")
     if "Statikus és biztonsági" in text or (root2 / ".alespec-plugins").exists() or "formátuma:** 10" not in text:
-        problems.append("üres táblánál: nem csak a szakasz törlődött (és a jelölő)")
+        problems.append("for an empty table: not only the section (and the marker) was deleted")
     root = project(ctx, set_marker(conventions(), 6))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
-    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="a 6-os fájl a belépőn")
+    expect(r, 1, "/as-project-setup frissítés", problems=problems, label="the format-6 file at the entry")
     (root / "conventions.md").write_text(conventions(), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
     if "frissítés" in (r.stdout or "") + (r.stderr or ""):
-        problems.append(f"a 7-es fájl a belépőn: {(r.stdout or '')[-200:]}")
+        problems.append(f"the format-7 file at the entry: {(r.stdout or '')[-200:]}")
     return done(ctx, problems)
 
 
 
 def _cc_upgrade_prefix(ctx):
-    """E5/b — a `7` → `8` átvezetés: a `Tesztfájl-helyek` tábla `Prefix` oszlopa kategóriánként a javasolt
-    prefixszel (`unit` → `U`, `ui` → ütközés miatt `UI`, `e2e-dev` → `E2E-DEV`, a kézi `manual` → `M`, a
-    minta nélküli `coverage` → `—`), a régi egyfájlos leltárhoz az átalakítás tétele és a következő parancs;
-    az `--apply` után a jelölő `8`, a tábla három oszlopos, a második futás tétel nélküli."""
+    """E5/b — the `7` → `8` migration: the `Prefix` column of the `Tesztfájl-helyek` table per category with the suggested
+    prefix (`unit` → `U`, `ui` → `UI` because of a collision, `e2e-dev` → `E2E-DEV`, the manual `manual` → `M`,
+    `coverage` without a pattern → `—`), for the old single-file inventory the conversion item and the next command;
+    after `--apply` the marker is `8`, the table has three columns, the second run has no items."""
     problems = []
     root = ctx.workdir / "up8"
     (root / "docs-generated").mkdir(parents=True)
@@ -4052,7 +4052,7 @@ def _cc_upgrade_prefix(ctx):
                                          encoding="utf-8")
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
     expect(r, 1, "`unit` → `U`", "`ui` → `UI`", "`e2e-dev` → `E2E-DEV`", "`manual` → `M`", "`coverage` → `—`",
-           "test-description.md", "7 → 10", problems=problems, label="a tételek")
+           "test-description.md", "7 → 10", problems=problems, label="the items")
     r = script(ctx, "conventions-check.py", "upgrade", "--apply", "--conventions", "conventions.md", cwd=root)
     expect(r, 0, "test-inventory-check.py --migrate", problems=problems, label="--apply")
     text = (root / "conventions.md").read_text(encoding="utf-8")
@@ -4060,10 +4060,10 @@ def _cc_upgrade_prefix(ctx):
                  "| unit | `test/unit/**` | `U` |", "| e2e-dev | `test/e2e/**` | `E2E-DEV` |", "| manual | — | `M` |",
                  "| coverage | — | — |", "## Kockázatok"):
         if want not in text:
-            problems.append(f"az átvezetés után hiányzik: {want!r}")
+            problems.append(f"missing after the migration: {want!r}")
     (root / "docs-generated" / "test-description.md").unlink()
     r = script(ctx, "conventions-check.py", "upgrade", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "már a `10` formátumban", problems=problems, label="második futás")
+    expect(r, 0, "már a `10` formátumban", problems=problems, label="second run")
     return done(ctx, problems)
 
 def _mac_suspended(vcs):
@@ -4077,7 +4077,7 @@ def _mac_suspended(vcs):
         expect(r, 1, "/as-synchronize input: @specs/cycle-03-x", "Javaslat",
                problems=problems, label="merge-deploy-test")
         r = script(ctx, "main-ahead-check.py", "--skill", "as-report-bug", "--cycle", f"specs/{cyc}", cwd=root)
-        expect(r, 0, problems=problems, label="report-bug (felfüggesztett ciklus mellett)")
+        expect(r, 0, problems=problems, label="report-bug (with a suspended cycle)")
         return done(ctx, problems)
     return run
 
@@ -4089,7 +4089,7 @@ def _mac_undecided(ctx):
     expect(r, 1, "`Architektúra`", "/as-project-setup architecture", "javaslat",
            problems=problems, label="write-code-plan")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-tasks", cwd=root)
-    expect(r, 0, problems=problems, label="write-tasks (az architektúra nem kell neki)")
+    expect(r, 0, problems=problems, label="write-tasks (it does not need the architecture)")
     return done(ctx, problems)
 
 
@@ -4102,7 +4102,7 @@ def _mac_deploy_warning(ctx):
     return done(ctx, problems)
 
 
-# ── az `undecided` és a deploy-literálok olvasói ─────────────────────────────
+# ── the readers of `undecided` and the deploy literals ───────────────────────
 
 def _phase_close_pr(ctx):
     root = project(ctx, conventions(pr="undecided"), cycle="cycle-01-x",
@@ -4132,7 +4132,7 @@ def _deploy_state_contradiction(ctx):
     root = project(ctx, conventions(trial="ready", mode="—"))
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
     expect(r, 2, "Próba-telepítés módja", "/as-project-setup deploy", problems=problems,
-           label="ready mód nélkül")
+           label="ready without a mode")
     return done(ctx, problems)
 
 
@@ -4140,48 +4140,48 @@ COND_FILES_ROW = "| `files` | `deploy/**` | a telepítő készlet |\n"
 
 
 def _deploy_state_no_files_row(ctx):
-    """A feltétel-tábla `files` sora a `ready` dev deploy és a `ready` próba-telepítés mellett
-    kötelező (`--deploy-state` `exit 2`, a szakasz nevével); a hiányzó szakasz hiba a pótlás
-    parancsával; `files` sorral mindkettő zöld."""
+    """The `files` row of the condition table is mandatory with the `ready` dev deploy and the `ready` trial install
+    (`--deploy-state` `exit 2`, with the section's name); the missing section is an error with the command
+    to fill it in; with a `files` row both are green."""
     problems = []
     ready = conventions(dev="ready").replace("**Deploy állapota:** `ready`\n", DT_READY)
     root = project(ctx, ready.replace(COND_FILES_ROW, ""))
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
-    expect(r, 2, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="ready dev, files nélkül")
+    expect(r, 2, "Telepítést érintő változások", "nincs `files` sor", problems=problems, label="ready dev, without files")
     (root / "conventions.md").write_text(ready, encoding="utf-8")
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
-    expect(r, 0, "deploy/**", problems=problems, label="ready dev, files sorral")
+    expect(r, 0, "deploy/**", problems=problems, label="ready dev, with a files row")
     hook = root / ".alespec-hooks" / "sandbox.sh"
     hook.parent.mkdir(parents=True, exist_ok=True)
     hook.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     trial = conventions(trial="ready", mode="`sandbox`")
     (root / "conventions.md").write_text(trial.replace(COND_FILES_ROW, ""), encoding="utf-8")
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
-    expect(r, 2, "Próba-telepítés állapota", "nincs `files` sor", problems=problems, label="ready próba, files nélkül")
+    expect(r, 2, "Próba-telepítés állapota", "nincs `files` sor", problems=problems, label="ready trial, without files")
     cut = trial.index("## Telepítést érintő változások")
     (root / "conventions.md").write_text(trial[:cut] + trial[trial.index("## HTTPS"):], encoding="utf-8")
     r = script(ctx, "run-tests.py", "--deploy-state", "--conventions", "conventions.md", cwd=root)
     expect(r, 2, "a `## Telepítést érintő változások` szakasz hiányzik", "/as-project-setup deploy",
-           problems=problems, label="a szakasz hiányzik")
+           problems=problems, label="the section is missing")
     return done(ctx, problems)
 
 
 def _cc_support_code(ctx):
-    """A `## Tesztelési segédkód` tábla a `conventions-check.py values`-ban: a jó tábla és a hiányzó szakasz
-    tiszta; az üres `Glob` cella, az abszolút út, a `..`-t tartalmazó minta és az ismétlődő sor `exit 1` a sor
-    helyével és a `/as-project-setup support-code` paranccsal."""
+    """The `## Tesztelési segédkód` table in `conventions-check.py values`: the good table and the missing section are
+    clean; the empty `Glob` cell, the absolute path, the pattern containing `..` and the repeated row are `exit 1` with the
+    row's location and the `/as-project-setup support-code` command."""
     problems = []
     good = ("## Tesztelési segédkód\n\n| Glob | Miért |\n|---|---|\n| `mocks/**` | a mockok |\n"
             "| `test-apps/**` | a teszt-appok |\n\n")
     root = project(ctx, bound_conventions() + good)
-    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="jó tábla")
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="good table")
     (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
     expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems,
-           label="hiányzó szakasz")
-    bad = [("| — | x |", "üres a `Glob` cella", "üres cella"),
-           ("| `/opt/mocks/**` | x |", "abszolút út", "abszolút út"),
+           label="missing section")
+    bad = [("| — | x |", "üres a `Glob` cella", "empty cell"),
+           ("| `/opt/mocks/**` | x |", "abszolút út", "absolute path"),
            ("| `../shared/**` | x |", "`..`-t tartalmaz", "dotdot"),
-           ("| `mocks/**` | újra |", "ismétlődik", "ismétlés")]
+           ("| `mocks/**` | újra |", "ismétlődik", "repetition")]
     for row, needle, label in bad:
         text = bound_conventions() + good.replace("| `test-apps/**` | a teszt-appok |\n",
                                                   "| `test-apps/**` | a teszt-appok |\n" + row + "\n")
@@ -4193,16 +4193,16 @@ def _cc_support_code(ctx):
 
 
 def _cc_deploy_conditions(ctx):
-    """A feltétel-tábla és a két mező a `conventions-check.py`-ban és a `--deploy-state`-ben: az
-    üres minta, az ismeretlen fajta és az ismeretlen `config` érték `values` `exit 1` a sor
-    helyével; a `yes` útvonal nélkül és a `no — <indok>` útvonallal `--deploy-state` `exit 2`;
-    az indok nélküli `no` hiba; a `get dev-deploy-validate` / `dev-deploy-route` az értéket adja."""
+    """The condition table and the two fields in `conventions-check.py` and in `--deploy-state`: the
+    empty pattern, the unknown kind and the unknown `config` value are `values` `exit 1` with the row's
+    location; `yes` without a route and `no — <reason>` with a route are `--deploy-state` `exit 2`;
+    `no` without a reason is an error; `get dev-deploy-validate` / `dev-deploy-route` give the value."""
     problems = []
     root = project(ctx, bound_conventions())
-    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="tiszta")
-    bad = [("| `files` | — | x |\n", "üres vagy hiányos", "üres minta"),
-           ("| `fájl` | `x/**` | x |\n", "fajtája ismeretlen: `fájl`", "ismeretlen fajta"),
-           ("| `config` | `secret` | x |\n", "`config` sorának értéke ismeretlen: `secret`", "ismeretlen config")]
+    expect(script(ctx, "conventions-check.py", "values", cwd=root), 0, "rendben", problems=problems, label="clean")
+    bad = [("| `files` | — | x |\n", "üres vagy hiányos", "empty pattern"),
+           ("| `fájl` | `x/**` | x |\n", "fajtája ismeretlen: `fájl`", "unknown kind"),
+           ("| `config` | `secret` | x |\n", "`config` sorának értéke ismeretlen: `secret`", "unknown config")]
     for row, needle, label in bad:
         text = bound_conventions().replace(COND_FILES_ROW, COND_FILES_ROW + row)
         (root / "conventions.md").write_text(text, encoding="utf-8")
@@ -4210,9 +4210,9 @@ def _cc_deploy_conditions(ctx):
         expect(script(ctx, "conventions-check.py", "values", cwd=root), 1, f"conventions.md:{line}", needle,
                "/as-project-setup deploy", problems=problems, label=label)
     for devval, route, code, needle, label in (
-            ("`yes`", "—", 2, "Dev deploy útvonala", "yes útvonal nélkül"),
-            ("`no — kézzel teszteljük`", "`all`", 2, "csak `yes` mellett", "no útvonallal"),
-            ("`no`", "—", 2, "indok nélkül", "no indok nélkül"),
+            ("`yes`", "—", 2, "Dev deploy útvonala", "yes without a route"),
+            ("`no — kézzel teszteljük`", "`all`", 2, "csak `yes` mellett", "no with a route"),
+            ("`no`", "—", 2, "indok nélkül", "no without a reason"),
             ("`yes`", "`no-pr`", 0, "Deploy állapota", "yes no-pr")):
         (root / "conventions.md").write_text(bound_conventions(devval=devval, route=route), encoding="utf-8")
         r = script(ctx, "run-tests.py", "--deploy-state", "--allow-undecided", "--conventions", "conventions.md",
@@ -4226,8 +4226,8 @@ def _cc_deploy_conditions(ctx):
 
 
 def _mac_format_4(ctx):
-    """A `4`-es formátumú `conventions.md` (a `Telepítési fájlok` mezővel, feltétel-tábla nélkül) a
-    fázis belépőjén megáll, a `frissítés` parancsával."""
+    """A format-`4` `conventions.md` (with the `Telepítési fájlok` field, without the condition table) stops at the
+    phase's entry, with the `frissítés` command."""
     problems = []
     text = set_marker(conventions(), 4)
     cut = text.index("## Telepítést érintő változások")
@@ -4235,7 +4235,7 @@ def _mac_format_4(ctx):
     text = text.replace("**Próba-telepítés állapota:**", "**Telepítési fájlok:** `deploy/**`\n**Próba-telepítés állapota:**")
     root = project(ctx, text)
     r = script(ctx, "main-ahead-check.py", "--skill", "write-spec", cwd=root)
-    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="marker 4")
     return done(ctx, problems)
 
 
@@ -4255,7 +4255,7 @@ def _sandbox_open(state):
 
 
 def _ci_skip_undecided(ctx):
-    """A CI-út: a `Skip PR validation if unchanged: undecided` nem csendes `no`."""
+    """The CI path: `Skip PR validation if unchanged: undecided` is not a silent `no`."""
     from . import layout
     from .matrix import Combo
     root = project(ctx, conventions(pr="yes", skip="undecided"), remote=True,
@@ -4265,7 +4265,7 @@ def _ci_skip_undecided(ctx):
     res = layout.install(Combo("claude", "hu", "hu"), root,
                          extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code"])
     if res.returncode != 0:
-        return Result("fail", f"a telepítés bukott (rc={res.returncode})")
+        return Result("fail", f"the install failed (rc={res.returncode})")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "keret")
     git(root, "push", "-q", "origin", "feature/cycle-01-x")
@@ -4279,11 +4279,11 @@ def _ci_skip_undecided(ctx):
 
 
 def _install_ci_agent_none(ctx):
-    """A szabály alapú központosított zárás (L35-D14, `--ci-agent none`): a `.ci/`-ben csak a
-    `README.md` áll a `CI_AGENT="none"` és a `CI_PROVIDER` sorral, belépő nélkül; az ágens-fájlok a
-    `.gitignore`-ban (mint izolált úton); a `--print-git-provider` a README-ből örököl; az ágenses
-    újratelepítés a belépőket hozza, a `none`-ra visszaváltás elviszi őket; a `none` mellett a
-    `--ci-agent-command` és a `--ci-agent-permissions` hiba."""
+    """The rule-based centralized close (L35-D14, `--ci-agent none`): in `.ci/` only
+    `README.md` stands with the `CI_AGENT="none"` and the `CI_PROVIDER` line, without an entry; the agent files in
+    `.gitignore` (as on the isolated path); `--print-git-provider` inherits from the README; a reinstall
+    with an agent brings the entries, switching back to `none` takes them away; with `none`
+    `--ci-agent-command` and `--ci-agent-permissions` are errors."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -4298,26 +4298,26 @@ def _install_ci_agent_none(ctx):
 
     r = inst("--ci-agent", "none")
     if r.returncode != 0:
-        return Result("fail", f"a `none` telepítés bukott (rc={r.returncode}): {(r.stdout + r.stderr)[-300:]}")
+        return Result("fail", f"the `none` install failed (rc={r.returncode}): {(r.stdout + r.stderr)[-300:]}")
     if ci_files() != ["README.md"]:
-        problems.append(f"none: a .ci/ tartalma {ci_files()} (várt: csak README.md)")
+        problems.append(f"none: the content of .ci/ is {ci_files()} (expected: only README.md)")
     readme = (root / ".ci" / "README.md").read_text(encoding="utf-8") if (root / ".ci" / "README.md").is_file() else ""
     for line in ('CI_AGENT="none"', 'CI_PROVIDER="github"'):
         if line not in readme.splitlines():
-            problems.append(f"none: a .ci/README.md-ből hiányzik: {line}")
+            problems.append(f"none: missing from .ci/README.md: {line}")
     gi = (root / ".gitignore").read_text(encoding="utf-8") if (root / ".gitignore").is_file() else ""
     if ".claude/" not in gi:
-        problems.append("none: az ágens-fájlok nincsenek a .gitignore-ban (izolált út szerint kellene)")
+        problems.append("none: the agent files are not in .gitignore (they should be, as on the isolated path)")
     pg = ctx.run([sys.executable, str(ROOT / "prompts/scripts/install-helper.py"), "--print-git-provider",
                   str(root), "cursor"], cwd=root, stdin_devnull=True)
     if "ci=github ci_agent=none" not in (pg.stdout or ""):
-        problems.append(f"none: a --print-git-provider nem a README-ből örököl: {(pg.stdout or '').strip()}")
+        problems.append(f"none: --print-git-provider does not inherit from the README: {(pg.stdout or '').strip()}")
     r = inst("--ci-agent", "claude-code")
     if r.returncode != 0 or "ci-run-skill.sh" not in ci_files():
         problems.append(f"claude-code: rc={r.returncode}, .ci/ = {ci_files()}")
     r = inst("--ci-agent", "none")
     if r.returncode != 0 or ci_files() != ["README.md"]:
-        problems.append(f"vissza none-ra: rc={r.returncode}, .ci/ = {ci_files()} (várt: csak README.md)")
+        problems.append(f"back to none: rc={r.returncode}, .ci/ = {ci_files()} (expected: only README.md)")
     for extra, want in ((["--ci-agent-command", "x {prompt}"], "--ci-agent-command only makes sense"),
                         (["--ci-agent-permissions", "rules"], "--ci-agent-permissions only makes sense")):
         r = inst("--ci-agent", "none", *extra)
@@ -4325,7 +4325,7 @@ def _install_ci_agent_none(ctx):
     return done(ctx, problems)
 
 
-# A CI-esetek régi segédei — a Sonar a plugin-modellben nem a `conventions.md`-é; a P12 írja át őket.
+# The old helpers of the CI cases — in the plugin model Sonar does not belong to `conventions.md`; P12 rewrites them.
 SCAN = "echo SCAN"
 SONAR_ROW = ""
 SONAR_ENV = ""
@@ -4336,9 +4336,9 @@ def sonar_conv(cycle=None, ci=None, sdd="isolated", old=False, static=""):
 
 
 def _ce_setup(ctx, problems, name, conv, sonar_mode="local", install_args=()):
-    """Egy központosított, telepített (`claude`, hu-hu) projekt a CI-belépő `--dry-run`-jához:
-    (gyökér, PATH a hamis `podman` / `docker`-rel). A `conv` a `conventions.md` szövege, az
-    `install_args` a telepítő további kapcsolói (pl. `--git-provider gitlab`)."""
+    """A centralized, installed (`claude`, hu-hu) project for the CI entry's `--dry-run`:
+    (root, PATH with the fake `podman` / `docker`). `conv` is the text of `conventions.md`,
+    `install_args` the installer's further switches (e.g. `--git-provider gitlab`)."""
     from . import layout
     from .matrix import Combo
     root = ctx.workdir / name
@@ -4362,7 +4362,7 @@ def _ce_setup(ctx, problems, name, conv, sonar_mode="local", install_args=()):
     res = layout.install(Combo("claude", "hu", "hu"), root,
                          extra_args=["--sdd-mode", "centralized", "--ci-agent", "claude-code", *install_args])
     if res.returncode != 0:
-        problems.append(f"{name}: a telepítés bukott (rc={res.returncode})")
+        problems.append(f"{name}: the install failed (rc={res.returncode})")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "keret")
     git(root, "push", "-q", "origin", "feature/cycle-01-x")
@@ -4376,7 +4376,7 @@ def _ce_setup(ctx, problems, name, conv, sonar_mode="local", install_args=()):
 
 
 def _ce_run(ctx, root, path, *args, **extra):
-    """A CI-belépő `--dry-run`-ja (a `CE-PRE` után kilép), a futtató titkai nélkül."""
+    """The CI entry's `--dry-run` (it exits after `CE-PRE`), without the runner's secrets."""
     env = {k: v for k, v in os.environ.items() if not k.startswith(("SONAR_", "AS_"))}
     env.update(GIT_ENV, PATH=path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main",
                AS_PROVIDER="github", GH_TOKEN="t0", ANTHROPIC_API_KEY="t0", **extra)
@@ -4390,7 +4390,7 @@ def _ce_conv(cycle, ci):
 
 
 def _ce_instance(root, name, code, point, settings):
-    """Egy plugin-példány a CI-esetekhez (`.alespec-plugins/<név>/config.json`)."""
+    """A plugin instance for the CI cases (`.alespec-plugins/<name>/config.json`)."""
     d = root / ".alespec-plugins" / name
     d.mkdir(parents=True, exist_ok=True)
     (d / "config.json").write_text(json.dumps({"plugin": code, "enabled": True,
@@ -4402,10 +4402,10 @@ CODES = str(ROOT / "prompts" / "plugins")
 
 
 def _ci_pre_plugins(ctx):
-    """A CI-belépő `CE-PRE`-je a plugin-példányokra (`plugin-run.py --preflight`): egy hiányzó
-    titok (`JIRA_COMMENT_02_TOKEN`) a nevével és a teendővel az ágens indítása előtt megállít; a
-    titokkal tovább; a modell nélkül nem ellenőrizhető `agent` példány kimarad. A mai jelölőn a
-    formátum-próba `✓` sora is kiíródik."""
+    """The CI entry's `CE-PRE` for the plugin instances (`plugin-run.py --preflight`): a missing
+    secret (`JIRA_COMMENT_02_TOKEN`) stops with its name and the task before starting the agent; with the
+    secret it goes on; an `agent` instance that cannot be checked without the model is skipped. On today's marker the
+    `✓` line of the format probe is printed too."""
     problems = []
     conv = _ce_conv("none", "none")
     root, path = _ce_setup(ctx, problems, "ce-plugins", conv, "none")
@@ -4414,44 +4414,44 @@ def _ci_pre_plugins(ctx):
                   "token_env": "JIRA_COMMENT_02_TOKEN"})
     _ce_instance(root, "03-acc", "agent", "validate_scan", {"subagent": "low"})
     r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
-    expect(r, 2, "JIRA_COMMENT_02_TOKEN", "03-acc (agent): kimarad", problems=problems, label="hiányzó titok")
+    expect(r, 2, "JIRA_COMMENT_02_TOKEN", "03-acc (agent): kimarad", problems=problems, label="missing secret")
     r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES, JIRA_COMMENT_02_TOKEN="t0-token")
-    expect(r, 0, "előellenőrzése rendben", "✓ a conventions.md formátuma:", problems=problems, label="titokkal")
+    expect(r, 0, "előellenőrzése rendben", "✓ a conventions.md formátuma:", problems=problems, label="with the secret")
     if "t0-token" in (r.stdout or "") + (r.stderr or ""):
-        problems.append("a titok értéke a kimenetben")
+        problems.append("the secret's value is in the output")
     return done(ctx, problems)
 
 
 def _ci_pre_points(ctx):
-    """E10 — a review kör előellenőrzése (`ci-run-review-merge.sh`, `CE-PRE`) a saját pontjaira: az
-    `implement_check` és a `before_merge` példányának `check`-je is lefut (a hiányzó program
-    megállít), a `before_create_pr`-é nem; a `7`-es jelölőjű, statikus szakasz nélküli
-    `conventions.md`-vel a `CE-PRE` zöld."""
+    """E10 — the review round's pre-check (`ci-run-review-merge.sh`, `CE-PRE`) for its own points: the
+    `check` of the `implement_check` and the `before_merge` instance runs too (the missing program
+    stops), that of `before_create_pr` does not; with a format-`7` `conventions.md` without the static section
+    `CE-PRE` is green."""
     problems = []
     conv = _ce_conv("none", "none")
     if "Statikus és biztonsági" in conv:
-        problems.append("a CI-esetek conventions.md-jében még áll a statikus szakasz")
+        problems.append("the static section still stands in the CI cases' conventions.md")
     root, path = _ce_setup(ctx, problems, "ce-points", conv, "none")
     r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
-    expect(r, 0, "előellenőrzése rendben", problems=problems, label="7-es jelölő, statikus szakasz nélkül")
+    expect(r, 0, "előellenőrzése rendben", problems=problems, label="marker 7, without the static section")
     _ce_instance(root, "04-pr-note", "command", "before_create_pr", {"cmd": "no-such-tool-t0 --x"})
     r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
-    expect(r, 0, problems=problems, label="a before_create_pr példánya nem a review köré")
+    expect(r, 0, problems=problems, label="the before_create_pr instance is not the review round's")
     if "04-pr-note" in (r.stdout or "") + (r.stderr or ""):
-        problems.append("a review kör előellenőrzése a before_create_pr példányát is nézte")
+        problems.append("the review round's pre-check also looked at the before_create_pr instance")
     for name, point in (("02-lint", "implement_check"), ("03-gate", "before_merge")):
         _ce_instance(root, name, "command", point, {"cmd": "no-such-tool-t0 --x"})
         r = _ce_run(ctx, root, path, AS_PR_ID="7", AS_PLUGIN_CODE_DIR=CODES)
-        expect(r, 2, name, "no-such-tool-t0", problems=problems, label=f"{point} a CE-PRE-ben")
+        expect(r, 2, name, "no-such-tool-t0", problems=problems, label=f"{point} in CE-PRE")
         (root / ".alespec-plugins" / name / "config.json").unlink()
         (root / ".alespec-plugins" / name).rmdir()
     return done(ctx, problems)
 
 
 def _ci_before_merge(ctx):
-    """E10 — a `before_merge` pont a CI-ben: a `--dry-run` nem hívja; a megállása (`exit 2`) a kör
-    bukás-ágára visz (`ce_fail`: az `after_merge` `--stopped`-dal fut, a kör nem zöld), a fő ág
-    behozása előtt; a script szövegében a CE9 után, a `ce4_merge_base` előtt áll."""
+    """E10 — the `before_merge` point in CI: `--dry-run` does not call it; its stop (`exit 2`) leads to the round's
+    failure branch (`ce_fail`: `after_merge` runs with `--stopped`, the round is not green), before bringing in
+    the main branch; in the script's text it stands after CE9, before `ce4_merge_base`."""
     problems = []
     conv = _ce_conv("none", "none") + MS.format(provider="GitHub", merge="merge commit")
     root, path = _ce_setup(ctx, problems, "ce-bm", conv, "none")
@@ -4477,32 +4477,32 @@ def _ci_before_merge(ctx):
         problems.append("a --dry-run a before_merge pontot is futtatta")
     head_before = git(root, "rev-parse", "HEAD").stdout.strip()
     r = run()
-    expect(r, 2, "before_merge", problems=problems, label="a before_merge megállása")
+    expect(r, 2, "before_merge", problems=problems, label="the before_merge stop")
     if not gate.exists():
-        problems.append("a before_merge pont nem futott")
+        problems.append("the before_merge point did not run")
     lines = log.read_text().splitlines() if log.exists() else []
     if lines != ["ran"]:
-        problems.append(f"a bukás-ágon az after_merge nem pontosan egyszer futott: {lines}")
+        problems.append(f"on the failure branch after_merge did not run exactly once: {lines}")
     st_file = root / "specs/cycle-01-x/test-report/merge/plugins/after_merge/plugin-run.json"
     st = json.loads(st_file.read_text()) if st_file.is_file() else {}
     if not st.get("stopped"):
-        problems.append(f"a bukás-ágon az after_merge nem --stopped: {st}")
+        problems.append(f"on the failure branch after_merge is not --stopped: {st}")
     merged = git(root, "log", "--merges", "--oneline", f"{head_before}..HEAD").stdout.strip()
     if merged:
-        problems.append(f"a before_merge megállása után a fő ág mégis bejött: {merged}")
+        problems.append(f"after the before_merge stop the main branch came in anyway: {merged}")
     text = (root / ".ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
     main_body = text[text.index("step 'CE9 — idempotencia'"):]
     if not re.search(r"esac\n\n\s*before_merge_point\n\s*ce4_merge_base\n", main_body):
-        problems.append("a before_merge_point nem a CE9 után, közvetlenül a ce4_merge_base előtt áll")
+        problems.append("before_merge_point does not stand after CE9, right before ce4_merge_base")
     return done(ctx, problems)
 
 
 def _ci_after_merge(ctx):
-    """Az `after_merge` pont a CI-ben (a PR körének zárása, `--no-model`): a megállás ágán
-    (`ce_fail`, az ágens előtti megálláskor is) **egyszer** fut, `--stopped`-dal; a `--dry-run`
-    nem hívja; a CE9 ismételt futása (a zöld pipa már kint van) nem hívja; a zöld ágon a pipa és a
-    roadmap-lezárás után, a `ce_done` előtt hívja (a script szövege); a pont mappája elrejti
-    magát a git elől."""
+    """The `after_merge` point in CI (closing the PR round, `--no-model`): on the stop branch
+    (`ce_fail`, also at a stop before the agent) it runs **once**, with `--stopped`; `--dry-run`
+    does not call it; a repeated run of CE9 (the green check is already out) does not call it; on the green branch it is
+    called after the check and the roadmap close, before `ce_done` (the script's text); the point's folder hides
+    itself from git."""
     problems = []
     conv = _ce_conv("none", "none") + MS.format(provider="GitHub", merge="merge commit")
     root, path = _ce_setup(ctx, problems, "ce-am", conv, "none")
@@ -4525,9 +4525,9 @@ def _ci_after_merge(ctx):
     r = run("--dry-run")
     expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="--dry-run")
     r = run()
-    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="CE-PRE megállás")
+    expect(r, 2, "TEAM_SLACK_02_WEBHOOK_URL", problems=problems, label="CE-PRE stop")
     if log.exists():
-        problems.append("--dry-run / CE-PRE: az after_merge lefutott (a CE-PRE megállása nem a ce_fail)")
+        problems.append("--dry-run / CE-PRE: after_merge ran (the stop of CE-PRE is not ce_fail)")
     (root / ".alespec-plugins" / "02-need" / "config.json").unlink()
     (root / ".alespec-plugins" / "02-need").rmdir()
     fake = ctx.workdir / "fake-claude"
@@ -4537,49 +4537,49 @@ def _ci_after_merge(ctx):
     path = f"{fake}{os.pathsep}{path}"
     r = run()
     if r.returncode == 0:
-        problems.append("az ágens bukása után a kör nem állt meg")
+        problems.append("after the agent's failure the round did not stop")
     lines = log.read_text().splitlines() if log.exists() else []
     if lines != ["ran"]:
-        problems.append(f"a megállás ágán az after_merge nem pontosan egyszer futott: {lines}")
+        problems.append(f"on the stop branch after_merge did not run exactly once: {lines}")
     pdir = root / "specs/cycle-01-x/test-report/merge/plugins"
     if not (pdir / ".gitignore").is_file():
-        problems.append("a pont mappája nem rejti el magát a git elől")
+        problems.append("the point's folder does not hide itself from git")
     st_file = pdir / "after_merge" / "plugin-run.json"
     st = json.loads(st_file.read_text()) if st_file.is_file() else {}
     if not st.get("stopped") or not st.get("no_model"):
-        problems.append(f"a megállás ágán nem --stopped / --no-model: {st}")
+        problems.append(f"on the stop branch not --stopped / --no-model: {st}")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     subprocess.run([str(stub / "gh"), "api", f"repos/{{owner}}/{{repo}}/statuses/{head}", "-f", "state=success",
                     "-f", "context=alespec/review-and-test-runner"], cwd=root, capture_output=True, text=True, env=genv)
     log.unlink(missing_ok=True)
     r = run()
-    expect(r, 0, "CE9", problems=problems, label="CE9 ismételt futás")
+    expect(r, 0, "CE9", problems=problems, label="CE9 repeated run")
     if log.exists():
-        problems.append("CE9: az after_merge lefutott")
+        problems.append("CE9: after_merge ran")
     text = (root / ".ci" / "ci-run-review-merge.sh").read_text(encoding="utf-8")
     tail = text[text.index("  ce7b_close_roadmap\n"):]
     if not re.search(r"ce7b_close_roadmap\n(?:.*\n){0,3}\s*after_merge_point\n\n\s*ce_done\n}", tail):
-        problems.append("a zöld ágon az after_merge_point nem a roadmap-lezárás után, a ce_done előtt áll")
+        problems.append("on the green branch after_merge_point does not stand after the roadmap close, before ce_done")
     return done(ctx, problems)
 
 
 def set_marker(text, value):
-    """A formátum-jelölő KIFEJEZETT értékre (a jelölő-sorra illesztve, nem a mai `MARKER`
-    szövegének cseréjével — így egy későbbi jelölő-váltás után sem válik csendben zölddé)."""
+    """The format marker to an EXPLICIT value (matched on the marker line, not by replacing today's `MARKER`
+    text — so it does not silently turn green after a later marker change either)."""
     out, n = re.subn(r"(\*\*Konvenciók formátuma:\*\*)[ \t]*\d+", lambda m: f"{m.group(1)} {value}", text)
-    assert n == 1, "a minta jelölő-sora nem található"
+    assert n == 1, "the sample's marker line was not found"
     return out
 
 
 def _ci_pre_format(ctx):
-    """A `CE-PRE` első próbája a `conventions.md` formátum-jelölője: régi (`2`-es, `3`-as) jelölőn a
-    `--dry-run` és a `--local --dry-run` is `exit 2`-vel áll meg, a CI-re szabott szöveggel és
-    a `frissítés` teendőjével — az ágens nem indul."""
+    """The first probe of `CE-PRE` is the format marker of `conventions.md`: on an old (`2`, `3`) marker both
+    `--dry-run` and `--local --dry-run` stop with `exit 2`, with the text tailored to CI and
+    the `frissítés` task — the agent does not start."""
     problems = []
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none")
     root, path = _ce_setup(ctx, problems, "ce-fmt", set_marker(conv, 2), "none")
-    runs = [("CI, jelölő 2", (), {"AS_PR_ID": "7"}, 2), ("--local, jelölő 2", ("--local",), {}, 2),
-            ("CI, jelölő 3", (), {"AS_PR_ID": "7"}, 3)]
+    runs = [("CI, marker 2", (), {"AS_PR_ID": "7"}, 2), ("--local, marker 2", ("--local",), {}, 2),
+            ("CI, marker 3", (), {"AS_PR_ID": "7"}, 3)]
     for label, args, extra, marker in runs:
         if marker == 3:
             (root / "conventions.md").write_text(set_marker(conv, 3), encoding="utf-8")
@@ -4590,56 +4590,56 @@ def _ci_pre_format(ctx):
                "push a PR ágára", problems=problems, label=label)
         text = (r.stdout or "") + (r.stderr or "")
         if "a fázis itt megáll" in text or "egy táblában mutatom" in text:
-            problems.append(f"{label}: a helyi skillnek szóló szöveg került a CI-naplóba")
+            problems.append(f"{label}: the text meant for the local skill got into the CI log")
     return done(ctx, problems)
 
 
 def _mac_format_only(ctx):
-    """`--format-only`: önálló mód, kivétel nélkül csak a jelölő — régi (`2`, `3`, `4`, `5`, `6`) `exit 1` a
-    CI-re szabott szöveggel, a mai (`8`) `exit 0` és a jelölő értéke, előrement fő ág és `undecided`
-    mező mellett is; `conventions.md` nélkül `exit 2`."""
+    """`--format-only`: a standalone mode, without exception only the marker — an old one (`2`, `3`, `4`, `5`, `6`) is `exit 1` with
+    the text tailored to CI, today's (`8`) `exit 0` and the marker's value, even with a main branch moved ahead and an `undecided`
+    field; without `conventions.md` `exit 2`."""
     problems = []
     base = conventions(pr="undecided")
     root = project(ctx, set_marker(base, 2), remote=True, branch="feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`2`", "/as-project-setup frissítés", problems=problems, label="jelölő 2")
+    expect(r, 1, "régi formátumú", "`2`", "/as-project-setup frissítés", problems=problems, label="marker 2")
     if "a fázis itt megáll" in (r.stdout or ""):
-        problems.append("jelölő 2: a helyi skillnek szóló szöveg")
+        problems.append("marker 2: the text meant for the local skill")
     (root / "conventions.md").write_text(set_marker(base, 3), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`3`", "/as-project-setup frissítés", problems=problems, label="jelölő 3")
+    expect(r, 1, "régi formátumú", "`3`", "/as-project-setup frissítés", problems=problems, label="marker 3")
     (root / "conventions.md").write_text(set_marker(base, 4), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="jelölő 4")
+    expect(r, 1, "régi formátumú", "`4`", "/as-project-setup frissítés", problems=problems, label="marker 4")
     (root / "conventions.md").write_text(set_marker(base, 5), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`5`", "/as-project-setup frissítés", problems=problems, label="jelölő 5")
+    expect(r, 1, "régi formátumú", "`5`", "/as-project-setup frissítés", problems=problems, label="marker 5")
     (root / "conventions.md").write_text(set_marker(base, 6), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`6`", "/as-project-setup frissítés", problems=problems, label="jelölő 6")
+    expect(r, 1, "régi formátumú", "`6`", "/as-project-setup frissítés", problems=problems, label="marker 6")
     (root / "conventions.md").write_text(set_marker(base, 7), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`7`", "/as-project-setup frissítés", problems=problems, label="jelölő 7")
+    expect(r, 1, "régi formátumú", "`7`", "/as-project-setup frissítés", problems=problems, label="marker 7")
     (root / "conventions.md").write_text(set_marker(base, 8), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`8`", "/as-project-setup frissítés", problems=problems, label="jelölő 8")
+    expect(r, 1, "régi formátumú", "`8`", "/as-project-setup frissítés", problems=problems, label="marker 8")
     (root / "conventions.md").write_text(set_marker(base, 9), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "régi formátumú", "`9`", "/as-project-setup frissítés", problems=problems, label="jelölő 9")
+    expect(r, 1, "régi formátumú", "`9`", "/as-project-setup frissítés", problems=problems, label="marker 9")
     (root / "conventions.md").write_text(set_marker(base, 10), encoding="utf-8")
     git(root, "switch", "-q", "main")
     git(root, "commit", "-q", "--allow-empty", "-m", "előre")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 0, "10", problems=problems, label="jelölő 10, előrement fő ág, undecided mező")
+    expect(r, 0, "10", problems=problems, label="marker 10, main branch moved ahead, undecided field")
     (root / "conventions.md").unlink()
     r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 2, "conventions.md", problems=problems, label="conventions.md nélkül")
+    expect(r, 2, "conventions.md", problems=problems, label="without conventions.md")
     return done(ctx, problems)
 
 
-# ── git-preflight — a branch-nyitó fázisok munkafa-ellenőrzése ───────────────
+# ── git-preflight — the worktree check of the branch-opening phases ──────────
 
 def _gp(ctx, root, *args):
     r = script(ctx, "git-preflight.py", "--json", *args, cwd=root)
@@ -4655,8 +4655,8 @@ def _gp_branches(ctx):
                    files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## Cycle 02 — y\n"})
     r, d = _gp(ctx, root)
     if d.get("head") != "main" or d.get("next") != "branch" or d.get("main_fresh") is not True:
-        problems.append(f"fő ág, friss: {d}")
-    # a távoli előrébb jár → `pull`, és a script nem húz
+        problems.append(f"main branch, fresh: {d}")
+    # the remote is ahead → `pull`, and the script does not pull
     other = ctx.workdir / "other"
     subprocess.run(["git", "clone", "-q", str(ctx.workdir / "remote.git"), str(other)], check=True)
     (other / "uj.txt").write_text("x\n", encoding="utf-8")
@@ -4664,32 +4664,32 @@ def _gp_branches(ctx):
     head_before = git(root, "rev-parse", "HEAD").stdout.strip()
     r, d = _gp(ctx, root)
     if d.get("next") != "pull" or d.get("main_fresh") is not False or "git pull --ff-only" not in d.get("message", ""):
-        problems.append(f"elavult fő ág: {d}")
+        problems.append(f"stale main branch: {d}")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head_before:
-        problems.append("a script húzott (a HEAD elmozdult)")
+        problems.append("the script pulled (HEAD moved)")
     git(root, "pull", "-q", "--ff-only", "origin", "main")
-    # push-olatlan commit a fő ágon
+    # an unpushed commit on the main branch
     (root / "helyi.txt").write_text("x\n", encoding="utf-8")
     git(root, "add", "-A"); git(root, "commit", "-q", "-m", "helyi")
     r, d = _gp(ctx, root)
     if d.get("next") != "push-first" or d.get("unpushed") != 1:
-        problems.append(f"push-olatlan commit: {d}")
+        problems.append(f"unpushed commit: {d}")
     git(root, "push", "-q", "origin", "main")
-    # piszkos fa
+    # dirty tree
     (root / "piszkos.txt").write_text("x\n", encoding="utf-8")
     r, d = _gp(ctx, root)
     if d.get("next") != "dirty" or "piszkos.txt" not in d.get("dirty", []):
-        problems.append(f"piszkos fa: {d}")
+        problems.append(f"dirty tree: {d}")
     (root / "piszkos.txt").unlink()
-    # a saját ciklus ága (a roadmap nyitott ciklusa) és egy idegen ciklusé
+    # the own cycle's branch (the roadmap's open cycle) and a foreign cycle's
     git(root, "switch", "-q", "-c", "feature/cycle-02-y")
     r, d = _gp(ctx, root)
     if d.get("head") != "own-cycle" or d.get("next") != "resume":
-        problems.append(f"saját ciklus: {d}")
+        problems.append(f"own cycle: {d}")
     r, d = _gp(ctx, root, "--cycle", "specs/cycle-03-z")
     if d.get("head") != "foreign-cycle" or d.get("next") != "foreign-cycle":
-        problems.append(f"idegen ciklus: {d}")
-    # linked worktree, leválasztott HEAD a friss origin/main-en
+        problems.append(f"foreign cycle: {d}")
+    # linked worktree, detached HEAD on the fresh origin/main
     git(root, "switch", "-q", "main")
     wt = ctx.workdir / "wt"
     git(root, "worktree", "add", "-q", "--detach", str(wt), "origin/main")
@@ -4708,9 +4708,9 @@ def _gp_no_vcs(ctx):
     return done(ctx, problems)
 
 
-# ── cycle-open — ciklusszám és ágnyitás ──────────────────────────────────────
+# ── cycle-open — cycle number and branch opening ─────────────────────────────
 
-# ── a hibajavító ciklus alsorszáma (`cycle_ids`, `cycle-open.py --bugfix [--before NN]`) ──
+# ── the bugfix cycle's sub-number (`cycle_ids`, `cycle-open.py --bugfix [--before NN]`) ──
 
 SUB_PROBE = r"""
 import importlib.util, json, os, sys
@@ -4721,19 +4721,19 @@ def load(name):
 fails = []
 def check(label, got, want):
     if got != want:
-        fails.append(f"{label}: {got!r} (várt {want!r})")
+        fails.append(f"{label}: {got!r} (expected {want!r})")
 """
 
 
 def _sub_probe(ctx, code, cwd=None):
-    """Egy script függvényei közvetlenül (a forrás nyelvi táblájával): a `check(címke, kapott, várt)`
-    hívások eltérései a problémák."""
+    """A script's functions directly (with the source's language table): the deviations of the
+    `check(label, got, want)` calls are the problems."""
     r = ctx.run([sys.executable, "-c", SUB_PROBE + code + "\nprint(json.dumps(fails))", str(SCRIPTS)],
                 cwd=cwd or ctx.workdir, stdin_devnull=True, timeout=120)
     try:
         return json.loads((r.stdout or "").strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return [f"a próba nem futott: rc={r.returncode} — {(r.stderr or '').strip()[-400:]}"]
+        return [f"the probe did not run: rc={r.returncode} — {(r.stderr or '').strip()[-400:]}"]
 
 
 def sub_block(cid, title, done=False, pre="—"):
@@ -4742,9 +4742,9 @@ def sub_block(cid, title, done=False, pre="—"):
 
 
 def _cid_parse_sort(ctx):
-    """`cycle_ids`: a számsor rendezése (`11` < `11.1` < `11.2` < `12`), a kiírás (`05.1`), a mappa- és
-    az ágnév olvasása (`specs/cycle-12.1_bugfix_x/…` → `12.1`, a `cycle-12.md` a `12`), a címsor pontos
-    illesztése (a `12` nem egyezik a `12.1`-re, és fordítva)."""
+    """`cycle_ids`: sorting the number sequence (`11` < `11.1` < `11.2` < `12`), the output (`05.1`), reading the folder
+    and the branch name (`specs/cycle-12.1_bugfix_x/…` → `12.1`, `cycle-12.md` is `12`), the exact matching of the
+    heading (`12` does not match `12.1`, and vice versa)."""
     code = """
 c = load("cycle_ids")
 check("rendezés", sorted([(12,), (11, 2), (11,), (11, 1)]), [(11,), (11, 1), (11, 2), (12,)])
@@ -4759,10 +4759,10 @@ check("címsor", [c.heading_id("## Cycle 12.1 — x (bugfix) ✅"), c.heading_ma
 
 
 def _cid_split(ctx):
-    """`cycle_ids.split`: az új (`cycle-12.1_bugfix_quick-flow_x`), a régi (`cycle-34_quick-flow_bugfix-for-32_x`)
-    és a teljes flow (`cycle-03-login`) neve; egy teljes flow-s hibajavító ciklus `quick-flow-…` kezdetű
-    neve (`cycle-14_bugfix_quick-flow-ui`) nem bomlik flow-tagra; egy normál quick-flow ciklus `bugfix-…`
-    kezdetű neve nem hibajavító ciklus."""
+    """`cycle_ids.split`: the name of the new (`cycle-12.1_bugfix_quick-flow_x`), the old (`cycle-34_quick-flow_bugfix-for-32_x`)
+    and the full flow (`cycle-03-login`); a full-flow bugfix cycle's name starting with `quick-flow-…`
+    (`cycle-14_bugfix_quick-flow-ui`) does not split into a flow tag; a normal quick-flow cycle's name starting with
+    `bugfix-…` is not a bugfix cycle."""
     code = """
 c = load("cycle_ids")
 def sp(n):
@@ -4780,8 +4780,8 @@ check("új mappanév", [c.folder((12, 1), "x", bugfix=True), c.folder((14,), "x"
 
 
 def _sub_root(ctx, blocks, folders=(), branches=(), on_main_folders=True, remote=False):
-    """Egy projekt a roadmappal (`blocks`), a fő ágon a `folders` mappáival; a `branches` ({ág: mappa})
-    a fő ágról nyílik, a saját mappájával (és a távolira is felkerül, ha `remote`)."""
+    """A project with the roadmap (`blocks`), on the main branch with the folders of `folders`; the `branches` ({branch: folder})
+    open from the main branch, with their own folder (and also go up to the remote, if `remote`)."""
     root = rm_project(ctx, rm_text(*blocks), folders if on_main_folders else ())
     if remote:
         bare = ctx.workdir / "remote.git"
@@ -4802,22 +4802,22 @@ def _sub_root(ctx, blocks, folders=(), branches=(), on_main_folders=True, remote
 
 
 def _co_bugfix_no_running(ctx):
-    """Futó ciklus nélkül `--create x --bugfix` → `cycle-14_bugfix_x`, a következő egész szám; a tervezett
-    `14` mögé tolódik (`15`); a név nem tartalmaz `bugfix-for`-t."""
+    """Without a running cycle `--create x --bugfix` → `cycle-14_bugfix_x`, the next integer; the planned
+    `14` shifts behind it (`15`); the name does not contain `bugfix-for`."""
     root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True), rm_block(14, "Terv")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 14)])
     r, d = _co(ctx, root, "--create", "x", "--bugfix")
     problems = []
     if (r.returncode != 0 or d.get("folder") != "specs/cycle-14_bugfix_x" or d.get("number") != 14
             or d.get("renumbered") != [{"from": 14, "to": 15, "title": "## Cycle 14 — Terv"}] or "bugfix-for" in str(d)):
-        problems.append(f"futó nélkül: rc={r.returncode} {d}")
+        problems.append(f"without a running one: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
 def _co_bugfix_before_running(ctx):
-    """Futó 13 (ág), lezárt 12, tervezett 14: `--bugfix --before 13` → `cycle-12.1_bugfix_x`, a roadmap
-    tervezett tételei nem tolódnak, a bejegyzés helye a `13` címsora előtt; az ág `feature/cycle-12.1_bugfix_x`;
-    utána a következő `12.2`."""
+    """Running 13 (branch), closed 12, planned 14: `--bugfix --before 13` → `cycle-12.1_bugfix_x`, the roadmap's
+    planned items do not shift, the entry's place is before the heading of `13`; the branch is `feature/cycle-12.1_bugfix_x`;
+    after that the next is `12.2`."""
     root = _sub_root(ctx, [rm_block(12, "Lezárt", True), rm_block(13, "Fut"), rm_block(14, "Terv")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)], branches=[("feature/cycle-13-fut", "cycle-13-fut")])
     before = (root / "specs/roadmap.md").read_text()
@@ -4826,65 +4826,65 @@ def _co_bugfix_before_running(ctx):
     if (r.returncode != 0 or d.get("folder") != "specs/cycle-12.1_bugfix_x" or d.get("number") != "12.1"
             or d.get("branch") != "feature/cycle-12.1_bugfix_x" or d.get("renumbered") != []
             or "Cycle 13 — Fut" not in (d.get("roadmap_insert_before") or "")):
-        problems.append(f"a futó elé: rc={r.returncode} {d}")
+        problems.append(f"before the running one: rc={r.returncode} {d}")
     if (root / "specs/roadmap.md").read_text() != before:
-        problems.append("a futó elé: a roadmap megváltozott (a tervezettek nem tolódhatnak)")
+        problems.append("before the running one: the roadmap changed (the planned ones may not shift)")
     git(root, "switch", "-q", "main")
     r, d = _co(ctx, root, "--create", "y", "--bugfix", "--before", "13", "--dry-run")
     if r.returncode != 0 or d.get("folder") != "specs/cycle-12.2_bugfix_y":
-        problems.append(f"a következő alsorszám: rc={r.returncode} {d}")
+        problems.append(f"the next sub-number: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
 def _co_bugfix_before_merged_sub(ctx):
-    """Beolvadt `12.1` (mappa a fő ágon, lezárt címsor) és felfüggesztett 13 mellett a következő `12.2`."""
+    """With a merged `12.1` (folder on the main branch, closed heading) and a suspended 13 the next is `12.2`."""
     root = _sub_root(ctx, [rm_block(12, "Lezárt", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)] + ["cycle-12.1_bugfix_a"],
                      branches=[("feature/cycle-13-fut", "cycle-13-fut")])
     r, d = _co(ctx, root, "--create", "b", "--bugfix", "--before", "13", "--dry-run")
     return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-12.2_bugfix_b"
-                else [f"beolvadt 12.1 mellett: rc={r.returncode} {d}"])
+                else [f"with a merged 12.1: rc={r.returncode} {d}"])
 
 
 def _co_bugfix_before_first(ctx):
-    """A futó ciklus a `01`: az alap `0` → `cycle-00.1_bugfix_x`."""
+    """The running cycle is `01`: the base `0` → `cycle-00.1_bugfix_x`."""
     root = _sub_root(ctx, [rm_block(1, "Egy")], branches=[("feature/cycle-01-egy", "cycle-01-egy")])
     r, d = _co(ctx, root, "--create", "x", "--bugfix", "--before", "01", "--dry-run")
     return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-00.1_bugfix_x"
-                else [f"a 01 elé: rc={r.returncode} {d}"])
+                else [f"before 01: rc={r.returncode} {d}"])
 
 
 def _co_bugfix_padding(ctx):
-    """Az egész rész kétjegyű, mint ma: lezárt 05, futó 06 → `cycle-05.1_bugfix_x`."""
+    """The integer part has two digits, as today: closed 05, running 06 → `cycle-05.1_bugfix_x`."""
     root = _sub_root(ctx, [rm_block(5, "Öt", True), rm_block(6, "Hat")], [f"cycle-{n:02d}-c{n}" for n in range(1, 6)],
                      branches=[("feature/cycle-06-hat", "cycle-06-hat")])
     r, d = _co(ctx, root, "--create", "x", "--bugfix", "--before", "6", "--dry-run")
     return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-05.1_bugfix_x"
-                else [f"kétjegyű egész rész: rc={r.returncode} {d}"])
+                else [f"two-digit integer part: rc={r.returncode} {d}"])
 
 
 def _co_bugfix_before_bugfix(ctx):
-    """Futó hibajavító ciklust másik nem előzhet meg: `--before 12.1`, egy `cycle-14_bugfix_x` mappájú és egy
-    régi `cycle-34_bugfix-for-32_x` ágú ciklus elé `exit 2`, a hibajavító út javaslatával; a `--before` a
-    `--bugfix` nélkül is `exit 2`."""
+    """A running bugfix cycle cannot be preceded by another: `--before 12.1`, before a cycle with a `cycle-14_bugfix_x` folder and one with an
+    old `cycle-34_bugfix-for-32_x` branch `exit 2`, with the suggestion of the bugfix path; `--before` is
+    `exit 2` without `--bugfix` too."""
     root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True), rm_block(14, "Fut")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 14)] + ["cycle-14_bugfix_x"],
                      branches=[("feature/cycle-34_bugfix-for-32_x", None)])
     problems = []
-    for nn, label in (("12.1", "alsorszám"), ("14", "új bugfix-név"), ("34", "régi bugfix-for név")):
+    for nn, label in (("12.1", "sub-number"), ("14", "new bugfix name"), ("34", "old bugfix-for name")):
         r, d = _co(ctx, root, "--create", "y", "--bugfix", "--before", nn)
         if r.returncode != 2 or "/as-report-bug" not in d.get("error", ""):
             problems.append(f"{label}: rc={r.returncode} {d}")
     r, d = _co(ctx, root, "--create", "y", "--before", "14")
     if r.returncode != 2 or "--bugfix" not in d.get("error", ""):
-        problems.append(f"--bugfix nélkül: rc={r.returncode} {d}")
+        problems.append(f"without --bugfix: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
 def _co_list_open_subcycle(ctx):
-    """`--list-open` `<jira>`-előtagú ágsablonnal: a beolvadt `cycle-12-a` mappa mellett a nyitott
-    `feature/ABC-1-cycle-12.1_bugfix_x` ág a SAJÁT mappáját kapja (nem a `12`-esét), `bugfix: true`; a
-    felfüggesztett 13 `suspended: true`."""
+    """`--list-open` with a `<jira>`-prefixed branch template: next to the merged `cycle-12-a` folder the open
+    `feature/ABC-1-cycle-12.1_bugfix_x` branch gets its OWN folder (not that of `12`), `bugfix: true`; the
+    suspended 13 is `suspended: true`."""
     conv = conventions().replace("`feature/cycle-NN-<name>`", "`feature/<jira>-cycle-NN-<name>`")
     root = project(ctx, conv, files={"specs/roadmap.md": rm_text(rm_block(12, "A", True), rm_block(13, "B")),
                                      "specs/cycle-12-a/spec.md": "# Spec\n"})
@@ -4903,25 +4903,25 @@ def _co_list_open_subcycle(ctx):
     problems = []
     sub = items.get("feature/ABC-1-cycle-12.1_bugfix_x") or {}
     if sub.get("folder") != "specs/cycle-12.1_bugfix_x" or sub.get("bugfix") is not True or sub.get("id") != "12.1":
-        problems.append(f"a 12.1 ág: {sub}")
+        problems.append(f"the 12.1 branch: {sub}")
     if (items.get("feature/ABC-2-cycle-13-b") or {}).get("suspended") is not True:
-        problems.append(f"a felfüggesztett 13: {items.get('feature/ABC-2-cycle-13-b')}")
+        problems.append(f"the suspended 13: {items.get('feature/ABC-2-cycle-13-b')}")
     return done(ctx, problems)
 
 
 def _co_bugfix_quick_flow_name(ctx):
-    """`--bugfix --flow quick-flow` → `cycle-14_bugfix_quick-flow_x` (a flow-tag a `bugfix` után)."""
+    """`--bugfix --flow quick-flow` → `cycle-14_bugfix_quick-flow_x` (the flow tag after `bugfix`)."""
     root = _sub_root(ctx, [rm_block(13, "Tizenhárom", True)], [f"cycle-{n:02d}-c{n}" for n in range(1, 14)])
     r, d = _co(ctx, root, "--create", "x", "--bugfix", "--flow", "quick-flow", "--dry-run")
     return done(ctx, [] if r.returncode == 0 and d.get("folder") == "specs/cycle-14_bugfix_quick-flow_x"
                 and d.get("branch") == "feature/cycle-14_bugfix_quick-flow_x"
-                else [f"quick-flow név: rc={r.returncode} {d}"])
+                else [f"quick-flow name: rc={r.returncode} {d}"])
 
 
 def _co_check_roadmap_subcycle(ctx):
-    """A roadmap invariánsa az alsorszámmal: `12 ✅`, `12.1 ✅` (hibajavító), tervezett `13`, egy `Cycle 12.1`
-    hivatkozással → `--check-roadmap` `exit 0` (nem dupla szám, nem lyuk, nem lógó hivatkozás); utána egy új
-    `--create` zöld: az új ciklus `13`, a tervezett `14`-re tolódik, a `12.1` a helyén marad."""
+    """The roadmap's invariant with the sub-number: `12 ✅`, `12.1 ✅` (bugfix), planned `13`, with a `Cycle 12.1`
+    reference → `--check-roadmap` `exit 0` (not a duplicate number, not a gap, not a dangling reference); then a new
+    `--create` is green: the new cycle is `13`, the planned one shifts to `14`, `12.1` stays in place."""
     root = _sub_root(ctx, [rm_block(12, "A", True), sub_block("12.1", "Javítás", True), rm_block(13, "B", pre="Cycle 12.1")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)] + ["cycle-12.1_bugfix_a"])
     problems = []
@@ -4936,8 +4936,8 @@ def _co_check_roadmap_subcycle(ctx):
 
 
 def _co_abandon_subcycle(ctx):
-    """`--abandon 12.1`: a hibajavító ciklus bejegyzése a törölt szakaszba kerül, a tervezett tételek nem
-    tolódnak, a helyi ága törlődik."""
+    """`--abandon 12.1`: the bugfix cycle's entry goes into the deleted section, the planned items do not
+    shift, its local branch is deleted."""
     root = _sub_root(ctx, [rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "Fut")],
                      [f"cycle-{n:02d}-c{n}" for n in range(1, 13)],
                      branches=[("feature/cycle-12.1_bugfix_x", "cycle-12.1_bugfix_x"), ("feature/cycle-13-fut", "cycle-13-fut")])
@@ -4951,21 +4951,21 @@ def _co_abandon_subcycle(ctx):
 
 
 def _co_branch_ref_format(ctx):
-    """Az alsorszámos ágnév érvényes git-ref (`git check-ref-format --branch`), a `<jira>`-előtagú sablonnal is."""
+    """The branch name with a sub-number is a valid git ref (`git check-ref-format --branch`), with the `<jira>`-prefixed template too."""
     problems = []
     for b in ("feature/cycle-12.1_bugfix_x", "feature/ABC-1-cycle-05.1_bugfix_quick-flow_y"):
         r = git(ctx.workdir, "check-ref-format", "--branch", b)
         if r.returncode != 0:
-            problems.append(f"érvénytelen ref: {b}")
+            problems.append(f"invalid ref: {b}")
     return done(ctx, problems)
 
 
 def _co_qf_running_cycle(ctx):
-    """A quick-flow-őr: aktív nyitott ciklus (`feature/cycle-13-fut`) mellett a `--create uj --flow quick-flow`
-    és a `--next --flow quick-flow` `exit 2` (az ág, a `/as-report-bug`, a `blocked_by`; mappa és ág nem jön
-    létre); nem áll meg a `--bugfix` nyitáson, csak felfüggesztett ciklus mellett, egy meglévő quick-flow mappa
-    folytatásán, a `--flow` nélküli `--create`-en és a `--flow` nélküli `--next`-en; a HEAD ágán álló hibajavító
-    quick-flow ciklus a saját ciklus (nem állít meg), egy másik aktív, teljes flow-s ciklus mellette igen."""
+    """The quick-flow guard: with an active open cycle (`feature/cycle-13-fut`) `--create uj --flow quick-flow`
+    and `--next --flow quick-flow` are `exit 2` (the branch, `/as-report-bug`, `blocked_by`; no folder and no branch is
+    created); it does not stop on a `--bugfix` opening, with only a suspended cycle, on continuing an existing quick-flow
+    folder, on `--create` without `--flow` and on `--next` without `--flow`; a bugfix quick-flow cycle on the HEAD's
+    branch is the own cycle (does not stop), another active full-flow cycle next to it does."""
     blocks = [rm_block(12, "Lezárt", True), rm_block(13, "Fut")]
     folders = [f"cycle-{n:02d}-c{n}" for n in range(1, 13)]
     run = "feature/cycle-13-fut"
@@ -4973,30 +4973,30 @@ def _co_qf_running_cycle(ctx):
     problems = []
     r, d = _co(ctx, root, "--create", "uj", "--flow", "quick-flow")
     if r.returncode != 2 or run not in d.get("error", "") or "/as-report-bug" not in d.get("error", ""):
-        problems.append(f"1. --create --flow quick-flow aktív ciklus mellett: rc={r.returncode} {d}")
+        problems.append(f"1. --create --flow quick-flow with an active cycle: rc={r.returncode} {d}")
     if (root / "specs/cycle-14_quick-flow_uj").exists() or git(root, "rev-parse", "--verify", "--quiet",
                                                                   "refs/heads/feature/cycle-14_quick-flow_uj").returncode == 0:
-        problems.append("1. a megállás után mappa vagy ág jött létre")
+        problems.append("1. after the stop a folder or a branch was created")
     r = script(ctx, "cycle-open.py", "--create", "uj", "--flow", "quick-flow", cwd=root)
-    expect(r, 2, run, "/as-report-bug", problems=problems, label="1. szöveges kimenet")
+    expect(r, 2, run, "/as-report-bug", problems=problems, label="1. text output")
     r, d = _co(ctx, root, "--next", "--flow", "quick-flow")
     if r.returncode != 2 or [b.get("branch") for b in d.get("blocked_by", [])] != [run] \
             or (d.get("blocked_by") or [{}])[0].get("folder") != "specs/cycle-13-fut":
         problems.append(f"2. --next --flow quick-flow: rc={r.returncode} {d}")
     r, d = _co(ctx, root, "--next")
     if r.returncode != 0 or d.get("next") != 14:
-        problems.append(f"2. --next --flow nélkül: rc={r.returncode} {d}")
+        problems.append(f"2. --next without --flow: rc={r.returncode} {d}")
     r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--before", "13", "--flow", "quick-flow", "--dry-run")
     if r.returncode != 0 or d.get("folder") != "specs/cycle-12.1_bugfix_quick-flow_uj":
-        problems.append(f"3. --bugfix nyitás: rc={r.returncode} {d}")
+        problems.append(f"3. --bugfix opening: rc={r.returncode} {d}")
     r, d = _co(ctx, root, "--create", "uj", "--dry-run")
     if r.returncode != 0 or d.get("folder") != "specs/cycle-14-uj":
-        problems.append(f"6. --create --flow nélkül (tervezési ablak): rc={r.returncode} {d}")
+        problems.append(f"6. --create without --flow (planning window): rc={r.returncode} {d}")
     (root / "specs/cycle-10_quick-flow_kesz").mkdir(parents=True)
     r, d = _co(ctx, root, "--create", "cycle-10_quick-flow_kesz", "--flow", "quick-flow")
     if r.returncode != 0 or d.get("branch") != "feature/cycle-10_quick-flow_kesz":
-        problems.append(f"5. meglévő quick-flow mappa folytatása: rc={r.returncode} {d}")
-    # 4. csak felfüggesztett nyitott ciklus (a `_sub_root` mindig a `proj` mappába épít)
+        problems.append(f"5. continuing an existing quick-flow folder: rc={r.returncode} {d}")
+    # 4. only a suspended open cycle (`_sub_root` always builds into the `proj` folder)
     root.rename(ctx.workdir / "proj-running")
     root2 = _sub_root(ctx, blocks, folders)
     git(root2, "switch", "-q", "-c", run)
@@ -5007,15 +5007,15 @@ def _co_qf_running_cycle(ctx):
     git(root2, "switch", "-q", "main")
     r, d = _co(ctx, root2, "--create", "uj", "--flow", "quick-flow")
     if r.returncode != 0 or d.get("folder") != "specs/cycle-14_quick-flow_uj":
-        problems.append(f"4. csak felfüggesztett ciklus mellett: rc={r.returncode} {d}")
-    # 7. a saját hibajavító quick-flow ciklus ágán
+        problems.append(f"4. with only a suspended cycle: rc={r.returncode} {d}")
+    # 7. on the own bugfix quick-flow cycle's branch
     root2.rename(ctx.workdir / "proj-suspended")
     own = "feature/cycle-12.1_bugfix_quick-flow_x"
     root3 = _sub_root(ctx, blocks, folders, branches=[(own, "cycle-12.1_bugfix_quick-flow_x")])
     git(root3, "switch", "-q", own)
     r, d = _co(ctx, root3, "--next", "--flow", "quick-flow")
     if r.returncode != 0:
-        problems.append(f"7. a saját hibajavító quick-flow ágán: rc={r.returncode} {d}")
+        problems.append(f"7. on the own bugfix quick-flow branch: rc={r.returncode} {d}")
     git(root3, "switch", "-q", "-c", run, "main")
     (root3 / "specs/cycle-13-fut").mkdir(parents=True)
     (root3 / "specs/cycle-13-fut/spec.md").write_text("# Spec\n", encoding="utf-8")
@@ -5024,15 +5024,15 @@ def _co_qf_running_cycle(ctx):
     git(root3, "switch", "-q", own)
     r, d = _co(ctx, root3, "--next", "--flow", "quick-flow")
     if r.returncode != 2 or [b.get("branch") for b in d.get("blocked_by", [])] != [run]:
-        problems.append(f"7. mellette egy aktív teljes flow-s ciklus: rc={r.returncode} {d}")
+        problems.append(f"7. next to it an active full-flow cycle: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
 def _orphan_root(ctx, tag, extra=None, ignore=("coverage/",)):
-    """A #14 helyzete egy eldobható tárolóban: a `feature/cycle-05-x` ágon commitolt `specs/cycle-05-x/`, a
-    lemezen a gitignore-olt futási termékei (`test-report/coverage/index.html`, a magát rejtő
-    `analyze/slices/`) és az `extra` ({út: tartalom}) fájlok; a `HEAD` a fő ág. A `proj` mappa a `tag`
-    nevet kapja (a `project` mindig a `proj`-ba épít)."""
+    """The situation of #14 in a throwaway repository: `specs/cycle-05-x/` committed on the `feature/cycle-05-x` branch, on
+    disk its gitignored run products (`test-report/coverage/index.html`, the self-hiding
+    `analyze/slices/`) and the `extra` ({path: content}) files; `HEAD` is the main branch. The `proj` folder gets
+    the name `tag` (`project` always builds into `proj`)."""
     root = project(ctx, conventions(), files={"specs/roadmap.md": rm_text(rm_block(4, "Négy", True), rm_block(5, "X")),
                                               "specs/cycle-04-negy/spec.md": "# Spec\n",
                                               ".gitignore": "".join(f"{p}\n" for p in ignore)})
@@ -5060,74 +5060,74 @@ def _orphan_files(root):
 
 
 def _co_orphan_cycle_folder(ctx):
-    """Az árva ciklusmappa (#14): a fő ágra visszaváltva a `specs/cycle-05-x/` csak a keret gitignore-olt
-    futási termékeivel áll a lemezen → a `--create uj --bugfix` az ágváltás előtt teljesen eltakarítja (a
-    szöveges kimenetben a mappa, a `--json`-ban az `orphans_cleaned`; a saját ágán a követett tartalma
-    változatlan); egy nem követett, nem gitignore-olt és egy a két mappán kívüli gitignore-olt fájlnál
-    `exit 1`, semmi nem törlődik; a `--dry-run` nem töröl, a `--json` megnevezi (`orphans_to_clean`,
-    `orphans_blocking`); a folytatott ciklus saját mappáját és a saját ágán álló folytatást nem bántja; a
-    quick-flow-őr megállása és a small-change út `co_small_change_exists` megállása előtt nem töröl; a
-    rendszer-metaadat fájlok (`.DS_Store`) törölhetők."""
+    """The orphan cycle folder (#14): switched back to the main branch `specs/cycle-05-x/` stands on disk only with the
+    framework's gitignored run products → `--create uj --bugfix` cleans it up fully before switching branches (the
+    folder in the text output, `orphans_cleaned` in `--json`; on its own branch the tracked content is
+    unchanged); with an untracked, non-gitignored file and with a gitignored file outside the two folders
+    `exit 1`, nothing is deleted; `--dry-run` does not delete, `--json` names it (`orphans_to_clean`,
+    `orphans_blocking`); it does not touch the continued cycle's own folder and the continuation on its own branch; it
+    does not delete before the quick-flow guard's stop and the small-change path's `co_small_change_exists` stop; the
+    system metadata files (`.DS_Store`) can be deleted."""
     problems = []
     tracked = ["specs/cycle-05-x/spec.md"]
-    # 1. csak futási termékek → eltakarítva (szöveges és --json kimenet)
+    # 1. only run products → cleaned up (text and --json output)
     root = _orphan_root(ctx, "p1")
     r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
-    expect(r, 0, "specs/cycle-05-x", problems=problems, label="1. szöveges kimenet")
+    expect(r, 0, "specs/cycle-05-x", problems=problems, label="1. text output")
     if (root / "specs/cycle-05-x").exists():
-        problems.append(f"1. a mappa a lemezen maradt: {_orphan_files(root)}")
+        problems.append(f"1. the folder stayed on disk: {_orphan_files(root)}")
     on_branch = git(root, "ls-tree", "-r", "--name-only", "feature/cycle-05-x", "specs/cycle-05-x").stdout.split()
     if on_branch != tracked:
-        problems.append(f"1. a cycle-05 ágán a commitolt tartalom megváltozott: {on_branch}")
+        problems.append(f"1. on the cycle-05 branch the committed content changed: {on_branch}")
     root = _orphan_root(ctx, "p1j")
     r, d = _co(ctx, root, "--create", "uj", "--bugfix")
     if r.returncode != 0 or d.get("orphans_cleaned") != ["specs/cycle-05-x"] or (root / "specs/cycle-05-x").exists():
         problems.append(f"1. --json: rc={r.returncode} {d.get('orphans_cleaned')} {_orphan_files(root)}")
     if "specs/cycle-05-x/spec.md" not in git(root, "ls-tree", "-r", "--name-only", "feature/cycle-05-x").stdout.split():
-        problems.append("1. a cycle-05 ágán a commitolt spec.md hiányzik")
-    # 2. nem gitignore-olt, nem követett fájl → exit 1, semmi nem törlődik; 4b. --dry-run megnevezi
+        problems.append("1. on the cycle-05 branch the committed spec.md is missing")
+    # 2. a non-gitignored, untracked file → exit 1, nothing is deleted; 4b. --dry-run names it
     root = _orphan_root(ctx, "p2", extra={"jegyzet.md": "# jegyzet\n"})
     before = _orphan_files(root)
     r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--dry-run")
     blocking = d.get("orphans_blocking") or [{}]
     if r.returncode != 0 or blocking[0].get("folder") != "specs/cycle-05-x" \
             or "specs/cycle-05-x/jegyzet.md" not in blocking[0].get("files", []) or _orphan_files(root) != before:
-        problems.append(f"4. --dry-run a nem követett fájllal: rc={r.returncode} {d}")
+        problems.append(f"4. --dry-run with the untracked file: rc={r.returncode} {d}")
     r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
-    expect(r, 1, "jegyzet.md", problems=problems, label="2. nem követett fájl")
+    expect(r, 1, "jegyzet.md", problems=problems, label="2. untracked file")
     if _orphan_files(root) != before or git(root, "branch", "--show-current").stdout.strip() != "main":
-        problems.append(f"2. törlődött vagy ágat váltott: {_orphan_files(root)}")
-    # 3. a két mappán kívüli gitignore-olt fájl → exit 1, semmi nem törlődik
+        problems.append(f"2. deleted or switched branch: {_orphan_files(root)}")
+    # 3. a gitignored file outside the two folders → exit 1, nothing is deleted
     root = _orphan_root(ctx, "p3", extra={"jegyzet.local.md": "# helyi\n"}, ignore=("coverage/", "*.local.md"))
     before = _orphan_files(root)
     r = script(ctx, "cycle-open.py", "--create", "uj", "--bugfix", cwd=root)
-    expect(r, 1, "jegyzet.local.md", problems=problems, label="3. gitignore-olt fájl a két mappán kívül")
+    expect(r, 1, "jegyzet.local.md", problems=problems, label="3. gitignored file outside the two folders")
     if _orphan_files(root) != before:
-        problems.append(f"3. törlődött: {_orphan_files(root)}")
-    # 4. --dry-run → a mappa megmarad, az orphans_to_clean megnevezi
+        problems.append(f"3. deleted: {_orphan_files(root)}")
+    # 4. --dry-run → the folder stays, orphans_to_clean names it
     root = _orphan_root(ctx, "p4")
     before = _orphan_files(root)
     r, d = _co(ctx, root, "--create", "uj", "--bugfix", "--dry-run")
     if r.returncode != 0 or d.get("orphans_to_clean") != ["specs/cycle-05-x"] or _orphan_files(root) != before:
         problems.append(f"4. --dry-run: rc={r.returncode} {d}")
-    # 6. a quick-flow-őr (a cycle-05 aktív nyitott ciklus) megáll → az árva mappa megmarad
+    # 6. the quick-flow guard (cycle-05 is an active open cycle) stops → the orphan folder stays
     r, d = _co(ctx, root, "--create", "uj", "--flow", "quick-flow")
     if r.returncode != 2 or _orphan_files(root) != before:
-        problems.append(f"6. a quick-flow-őr mellett: rc={r.returncode} {_orphan_files(root)}")
-    # 7. small-change út: létező ágnév → exit 1, az árva megmarad; új ágnév → eltakarítva
+        problems.append(f"6. with the quick-flow guard: rc={r.returncode} {_orphan_files(root)}")
+    # 7. small-change path: an existing branch name → exit 1, the orphan stays; a new branch name → cleaned up
     git(root, "branch", "-q", "feature/small-change-x")
     r, d = _co(ctx, root, "--create", "x", "--flow", "small-change")
     if r.returncode != 1 or _orphan_files(root) != before:
-        problems.append(f"7. small-change létező ággal: rc={r.returncode} {_orphan_files(root)}")
+        problems.append(f"7. small-change with an existing branch: rc={r.returncode} {_orphan_files(root)}")
     r, d = _co(ctx, root, "--create", "y", "--flow", "small-change")
     if r.returncode != 0 or d.get("orphans_cleaned") != ["specs/cycle-05-x"] or (root / "specs/cycle-05-x").exists():
-        problems.append(f"7. small-change új ággal: rc={r.returncode} {d}")
-    # 5. a folytatott ciklus saját mappája (`existing`) és a saját ágán álló folytatás (`resumed`)
+        problems.append(f"7. small-change with a new branch: rc={r.returncode} {d}")
+    # 5. the continued cycle's own folder (`existing`) and the continuation on its own branch (`resumed`)
     root = _orphan_root(ctx, "p5")
     before = _orphan_files(root)
     r, d = _co(ctx, root, "--create", "cycle-05-x")
     if r.returncode != 0 or not set(before) <= set(_orphan_files(root)) or d.get("orphans_cleaned"):
-        problems.append(f"5. a saját mappa (existing): rc={r.returncode} {d} {_orphan_files(root)}")
+        problems.append(f"5. the own folder (existing): rc={r.returncode} {d} {_orphan_files(root)}")
     git(root, "switch", "-q", "-c", "feature/cycle-06-y", "main")
     (root / "specs/cycle-06-y").mkdir(parents=True)
     (root / "specs/cycle-06-y/spec.md").write_text("# Spec\n", encoding="utf-8")
@@ -5139,8 +5139,8 @@ def _co_orphan_cycle_folder(ctx):
     r, d = _co(ctx, root, "--create", "cycle-05-x")
     if r.returncode != 0 or not d.get("resumed") or not (root / "specs/cycle-06-y/coverage/i.html").exists() \
             or d.get("orphans_cleaned") or d.get("orphans_blocking"):
-        problems.append(f"5. a saját ágán (resumed) az árva cycle-06 mellett: rc={r.returncode} {d}")
-    # 8. rendszer-metaadat fájlok (`.DS_Store`) a gyökérben és az `analyze/`-ban → törölhetők
+        problems.append(f"5. on its own branch (resumed) with the orphan cycle-06: rc={r.returncode} {d}")
+    # 8. system metadata files (`.DS_Store`) in the root and in `analyze/` → can be deleted
     root = _orphan_root(ctx, "p8", extra={".DS_Store": "x", "analyze/.DS_Store": "x"},
                         ignore=("coverage/", ".DS_Store"))
     r, d = _co(ctx, root, "--create", "uj", "--bugfix")
@@ -5150,28 +5150,28 @@ def _co_orphan_cycle_folder(ctx):
 
 
 def _mac_suspension_subcycle(ctx):
-    """A felfüggesztés kapuja a pontos azonosítóval: a jelölő `cycle-12.1_bugfix_x`, a fő ágon a `12` lezárt,
-    a `12.1` címsora nyitott → `exit 1` (`mac_susp_pending`) — a régi illesztés a `12` lezárt címsorát
-    „beolvadt”-nak olvasta."""
+    """The suspension gate with the exact identifier: the marker is `cycle-12.1_bugfix_x`, on the main branch `12` is closed,
+    the heading of `12.1` is open → `exit 1` (`mac_susp_pending`) — the old matching read the closed heading of `12`
+    as „beolvadt”."""
     root = project(ctx, conventions(), files={
         "specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "Fut")),
         "specs/cycle-13-fut/suspended.md": "# Felfüggesztve\n\n**Hibajavító ciklus:** `cycle-12.1_bugfix_x`\n"})
     r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
     problems = []
-    expect(r, 1, "cycle-12.1_bugfix_x", "még nincs lezárva", problems=problems, label="12.1 nyitott")
+    expect(r, 1, "cycle-12.1_bugfix_x", "még nincs lezárva", problems=problems, label="12.1 open")
     return done(ctx, problems)
 
 
 def _mac_suspension_later_bugfix(ctx):
-    """A jelölő `12.1`-e beolvadt (✅), de egy másik ágon nyitott `cycle-12.2_bugfix_y` áll a felfüggesztett 13
-    előtt → `exit 1`, az új üzenettel és a nyitott ciklus nevével; nélküle `exit 0`."""
+    """The marker's `12.1` merged (✅), but an open `cycle-12.2_bugfix_y` on another branch stands before the suspended 13
+    → `exit 1`, with the new message and the open cycle's name; without it `exit 0`."""
     files = {"specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás", True), rm_block(13, "Fut")),
              "specs/cycle-12.1_bugfix_x/spec.md": "# Spec\n",
              "specs/cycle-13-fut/suspended.md": "# Felfüggesztve\n\n**Hibajavító ciklus:** `cycle-12.1_bugfix_x`\n"}
     root = project(ctx, conventions(), files=files)
     problems = []
     r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
-    expect(r, 0, "lezárva", problems=problems, label="egyedül a 12.1")
+    expect(r, 0, "lezárva", problems=problems, label="only the 12.1")
     git(root, "switch", "-q", "-c", "feature/cycle-12.2_bugfix_y", "main")
     (root / "specs/cycle-12.2_bugfix_y").mkdir(parents=True)
     (root / "specs/cycle-12.2_bugfix_y/spec.md").write_text("# Spec\n", encoding="utf-8")
@@ -5179,12 +5179,12 @@ def _mac_suspension_later_bugfix(ctx):
     git(root, "commit", "-q", "-m", "cycle-12.2: 02")
     git(root, "switch", "-q", "main")
     r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-13-fut", cwd=root)
-    expect(r, 1, "cycle-12.2_bugfix_y", "felfüggesztett", problems=problems, label="nyitott 12.2 más ágon")
+    expect(r, 1, "cycle-12.2_bugfix_y", "felfüggesztett", problems=problems, label="open 12.2 on another branch")
     return done(ctx, problems)
 
 
 def _rmerge_subcycle_order(ctx):
-    """A roadmap-szinkron a számsor szerinti helyre teszi az új ciklus-szakaszt: base `11 ✅`, `12 ✅`; ours
+    """The roadmap sync puts the new cycle section into its place by the number sequence: base `11 ✅`, `12 ✅`; ours
     `+ 13`; theirs `+ 12.1 ✅` → `11, 12, 12.1, 13`."""
     base = rm_text(rm_block(11, "A", True), rm_block(12, "B", True))
     ours = base + rm_block(13, "C")
@@ -5200,9 +5200,9 @@ def _rmerge_subcycle_order(ctx):
 
 
 def _cis_resolve_subcycle(ctx):
-    """A CI ciklus-feloldása az alsorszámmal: a `feature/cycle-12.1_bugfix_x` ág a beolvadt `cycle-12-x` mappa
-    mellett a saját mappáját kapja (a PR diffjéből, az ág nevének keresztellenőrzésével), és a beolvadt PR-en
-    az ág nevéből is (nem a `12`-est)."""
+    """The CI's cycle resolution with the sub-number: the `feature/cycle-12.1_bugfix_x` branch next to the merged `cycle-12-x` folder
+    gets its own folder (from the PR's diff, with a cross-check against the branch's name), and on the merged PR
+    from the branch's name too (not that of `12`)."""
     problems = []
     root = project(ctx, conventions(), remote=True, files={"specs/roadmap.md": "# Roadmap\n",
                                                            "specs/cycle-12-x/spec.md": "# Spec\n"})
@@ -5215,21 +5215,21 @@ def _cis_resolve_subcycle(ctx):
     git(root, "push", "-q", "origin", "feature/cycle-12.1_bugfix_x")
     r = _cis_resolve(ctx, root, "feature/cycle-12.1_bugfix_x")
     if r.returncode != 0 or (r.stdout or "").strip() != "specs/cycle-12.1_bugfix_x":
-        problems.append(f"a PR diffjéből: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
+        problems.append(f"from the PR's diff: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
     git(root, "switch", "-q", "main")
     git(root, "merge", "-q", "--no-ff", "-m", "merge", "feature/cycle-12.1_bugfix_x")
     git(root, "push", "-q", "origin", "main")
     git(root, "switch", "-q", "feature/cycle-12.1_bugfix_x")
     r = _cis_resolve(ctx, root, "feature/cycle-12.1_bugfix_x")
     if r.returncode != 0 or (r.stdout or "").strip() != "specs/cycle-12.1_bugfix_x":
-        problems.append(f"beolvadt PR: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
+        problems.append(f"merged PR: rc={r.returncode} `{(r.stdout or '').strip()}` — {(r.stderr or '')[-200:]}")
     return done(ctx, problems)
 
 
 def _vb_bugfix_tag(ctx):
-    """A `PATCH`-lépés jele a ciklus-azonosító utáni `bugfix` tag: az új (`cycle-12.1_bugfix_x`,
-    `cycle-14_bugfix_quick-flow_x`) és a régi (`cycle-34_bugfix-for-32_x`, `cycle-08_quick-flow_bugfix-for-05_x`)
-    név `PATCH`; egy normál quick-flow ciklus `bugfix-…` kezdetű neve (`cycle-05_quick-flow_bugfix-login`) `MINOR`."""
+    """The sign of the `PATCH` step is the `bugfix` tag after the cycle identifier: the new (`cycle-12.1_bugfix_x`,
+    `cycle-14_bugfix_quick-flow_x`) and the old (`cycle-34_bugfix-for-32_x`, `cycle-08_quick-flow_bugfix-for-05_x`)
+    names are `PATCH`; a normal quick-flow cycle's name starting with `bugfix-…` (`cycle-05_quick-flow_bugfix-login`) is `MINOR`."""
     code = """
 from pathlib import Path
 vb = load("version-bump")
@@ -5242,8 +5242,8 @@ for name, want in (("cycle-12.1_bugfix_x", "PATCH"), ("cycle-14_bugfix_quick-flo
 
 
 def _cs_subcycle_order_and_flow(ctx):
-    """`cycle-status.py`: a `cycle-12.1_bugfix_quick-flow_x` a `12` és a `13` közé sorolódik, quick-flow
-    ciklusként (a `_quick-flow_` névrész az új sorrendben is); a `12` lezárt címsora nem zárja a `12.1`-et."""
+    """`cycle-status.py`: `cycle-12.1_bugfix_quick-flow_x` is ordered between `12` and `13`, as a quick-flow
+    cycle (the `_quick-flow_` name part in the new order too); the closed heading of `12` does not close `12.1`."""
     files = {"specs/roadmap.md": rm_text(rm_block(12, "A", True), sub_block("12.1", "Javítás"), rm_block(13, "B")),
              "specs/cycle-12-a/spec.md": "# Spec\n", "specs/cycle-13-b/spec.md": "# Spec\n",
              "specs/cycle-12.1_bugfix_quick-flow_x/spec-plan.md": "# Spec-terv\n"}
@@ -5256,12 +5256,12 @@ check("sorrend", [p.name for p in cs.get_cycles()], ["cycle-12-a", "cycle-12.1_b
     r = script(ctx, "cycle-status.py", "specs/cycle-12.1_bugfix_quick-flow_x", cwd=root)
     text = (r.stdout or "") + (r.stderr or "")
     if r.returncode not in (0, 1) or "spec-plan" not in text:
-        problems.append(f"a 12.1 quick-flow ciklusként: rc={r.returncode} — {text[-300:]}")
+        problems.append(f"12.1 as a quick-flow cycle: rc={r.returncode} — {text[-300:]}")
     return done(ctx, problems)
 
 
 def _rcl_subcycle_heading(ctx):
-    """`roadmap-close.py specs/cycle-12.1_bugfix_x` csak a `12.1` címsorát zárja le, a `12`-ét nem (és fordítva)."""
+    """`roadmap-close.py specs/cycle-12.1_bugfix_x` closes only the heading of `12.1`, not that of `12` (and vice versa)."""
     root = project(ctx, conventions(), files={"specs/roadmap.md": rm_text(rm_block(12, "A"), sub_block("12.1", "Javítás")),
                                               "specs/cycle-12.1_bugfix_x/spec.md": "# Spec\n"})
     r = script(ctx, "roadmap-close.py", "specs/cycle-12.1_bugfix_x", cwd=root)
@@ -5345,7 +5345,7 @@ check("saját ág", [gp.is_own("feature/cycle-12.1_bugfix_x", "cycle-12.1_bugfix
 
 def _sub_folder(script_name):
     def run(ctx):
-        """Az alsorszámos ciklusmappa (`cycle-12.1_bugfix_x`) a scriptben `12.1`, nem `12`."""
+        """The cycle folder with a sub-number (`cycle-12.1_bugfix_x`) is `12.1` in the script, not `12`."""
         code = SUB_FOLDER_PROBES[script_name]
         if code is not None:
             return done(ctx, _sub_probe(ctx, code))
@@ -5354,7 +5354,7 @@ def _sub_folder(script_name):
             d = ctx.workdir / "specs" / "cycle-12.1_bugfix_x"
             d.mkdir(parents=True)
             r = script(ctx, "ds22-gate-check.py", str(d), cwd=ctx.workdir)
-            expect(r, 2, "cycle-12.1_bugfix_x", problems=problems, label="ciklusmappára futtatva")
+            expect(r, 2, "cycle-12.1_bugfix_x", problems=problems, label="run on a cycle folder")
         elif script_name == "cycle-status":
             return _cs_subcycle_order_and_flow(ctx)
         elif script_name == "roadmap-close":
@@ -5364,7 +5364,7 @@ def _sub_folder(script_name):
             (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
             r = _pcm(ctx, root, "--phase", "02", "--cycle", c, tools=_pcm_green_gate(ctx))
             if r.returncode != 0 or _subject(root) != "cycle-12.1: 02-spec":
-                problems.append(f"a commit tárgya: rc={r.returncode} `{_subject(root)}` — {(r.stdout + r.stderr)[-300:]}")
+                problems.append(f"the commit's subject: rc={r.returncode} `{_subject(root)}` — {(r.stdout + r.stderr)[-300:]}")
         return done(ctx, problems)
     return run
 
@@ -5378,7 +5378,7 @@ def _co(ctx, root, *args):
 
 
 def _co_next_remote(ctx):
-    """Két, csak a távolin foglalt szám mellett a helyes következő."""
+    """The correct next one with two numbers taken only on the remote."""
     root = project(ctx, conventions(), remote=True, cycle="cycle-02-a",
                    files={"specs/roadmap.md": "# R\n\n## Cycle 03 — x ✅\n"})
     for name in ("feature/cycle-05-tavoli", "feature/ABC-1-cycle-07-masik"):
@@ -5404,25 +5404,25 @@ def _co_create_forms(ctx):
         if r.returncode != 0 or d.get("folder") != folder or d.get("branch") != want_branch:
             problems.append(f"--create {' '.join(args)}: rc={r.returncode} {d}")
         elif git(root, "branch", "--show-current").stdout.strip() != want_branch:
-            problems.append(f"--create {' '.join(args)}: nem az új ágon áll")
-    # folytatás: a saját ágon állva nincs ágváltás
+            problems.append(f"--create {' '.join(args)}: not on the new branch")
+    # continuation: standing on the own branch there is no branch switch
     r, d = _co(ctx, root, "--create", "cycle-04_bugfix_quick-flow_slug2")
     if r.returncode != 0 or not d.get("resumed"):
-        problems.append(f"folytatás: {d}")
-    # meglévő mappához számítás nélkül ágat nyit
+        problems.append(f"continuation: {d}")
+    # opens a branch for an existing folder without computing
     git(root, "switch", "-q", "main")
     (root / "specs" / "cycle-09-kesz").mkdir(parents=True)
     r, d = _co(ctx, root, "--create", "cycle-09-kesz")
     if r.returncode != 0 or d.get("number") != 9 or d.get("branch") != "feature/cycle-09-kesz":
-        problems.append(f"meglévő mappa: {d}")
-    # rossz név
+        problems.append(f"existing folder: {d}")
+    # wrong name
     r, d = _co(ctx, root, "--create", "Rossz_Nev")
     if r.returncode != 2:
-        problems.append(f"nem kebab-case név: rc={r.returncode}")
-    # 244 bájt fölött
+        problems.append(f"not a kebab-case name: rc={r.returncode}")
+    # above 244 bytes
     r, d = _co(ctx, root, "--create", "-".join(["hosszu"] * 40))
     if r.returncode != 2 or "244" not in d.get("error", ""):
-        problems.append(f"túl hosszú ágnév: rc={r.returncode} {d}")
+        problems.append(f"too long branch name: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
@@ -5432,10 +5432,10 @@ def _co_jira(ctx):
     problems = []
     r, d = _co(ctx, root, "--create", "login")
     if r.returncode != 2 or "--jira" not in d.get("error", ""):
-        problems.append(f"--jira nélkül: rc={r.returncode} {d}")
+        problems.append(f"without --jira: rc={r.returncode} {d}")
     r, d = _co(ctx, root, "--create", "login", "--jira", "ABC-12")
     if r.returncode != 0 or d.get("branch") != "feature/ABC-12-cycle-01-login":
-        problems.append(f"--jira-val: rc={r.returncode} {d}")
+        problems.append(f"with --jira: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
@@ -5445,7 +5445,7 @@ def _co_not_template(ctx):
     r, d = _co(ctx, root, "--create", "login")
     problems = []
     if r.returncode != 2 or "/as-project-setup frissítés" not in d.get("error", ""):
-        problems.append(f"nem sablon-alakú szabály: rc={r.returncode} {d}")
+        problems.append(f"not a template-shaped rule: rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
@@ -5460,10 +5460,10 @@ def _co_no_vcs(ctx):
 
 
 def _co_list_open(ctx):
-    """`--list-open`: egy be nem olvasztott aktív ciklus-ág `suspended: false`-szal; egy
-    `suspended.md`-s ág `true`-val; egy beolvasztott (és egy squash-beolvasztott, a mappája a
-    fő ágon) ciklus-ág nem; egy csak távoli ág listázva; a munkafa és az ág változatlan;
-    No-VCS mappán üres lista, `exit 0`."""
+    """`--list-open`: an active, unmerged cycle branch with `suspended: false`; a branch with
+    `suspended.md` with `true`; a merged (and a squash-merged one, its folder on the
+    main branch) cycle branch not; a remote-only branch listed; the worktree and the branch unchanged;
+    on a No-VCS folder an empty list, `exit 0`."""
     root = project(ctx, conventions(), remote=True)
     problems = []
 
@@ -5495,10 +5495,10 @@ def _co_list_open(ctx):
             "feature/cycle-02-felfuggesztett": ("specs/cycle-02-felfuggesztett", True, False),
             "feature/cycle-05-tavoli": ("specs/cycle-05-tavoli", False, True)}
     if r.returncode != 0 or got != want:
-        problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
+        problems.append(f"--list-open: rc={r.returncode} {got} (expected: {want})")
     head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
     if head != "main" or git(root, "status", "--porcelain").stdout != before:
-        problems.append(f"--list-open mellékhatással: HEAD={head}")
+        problems.append(f"--list-open with a side effect: HEAD={head}")
     nov = ctx.workdir / "novcs"
     nov.mkdir()
     (nov / "conventions.md").write_text(conventions(vcs=False), encoding="utf-8")
@@ -5514,9 +5514,9 @@ def _co_list_open(ctx):
 
 
 def _co_list_open_was_suspended(ctx):
-    """`--list-open` `was_suspended`: egy ciklus-ág, amelyen a `suspended.md`-t egy commit hozzáadta,
-    egy másik törölte (a szinkron után) → `suspended: false`, `was_suspended: true`, és a szöveges
-    sorban a jelölő; egy soha fel nem függesztett ág → `false`; egy most felfüggesztett → mindkettő
+    """`--list-open` `was_suspended`: a cycle branch on which one commit added `suspended.md`,
+    another deleted it (after the sync) → `suspended: false`, `was_suspended: true`, and in the text
+    line the marker; a branch never suspended → `false`; one suspended now → both
     `true`."""
     root = project(ctx, conventions())
     susp = "# Felfüggesztve\n\n**Hibajavító ciklus:** cycle-12.1_bugfix_x\n"
@@ -5557,17 +5557,17 @@ def _co_list_open_was_suspended(ctx):
             "feature/cycle-15-most": (True, True), "feature/cycle-16-elorevett": (False, False),
             "feature/cycle-18-atszamozott": (False, True)}
     if r.returncode != 0 or got != want:
-        problems.append(f"--list-open: rc={r.returncode} {got} (várt: {want})")
+        problems.append(f"--list-open: rc={r.returncode} {got} (expected: {want})")
     keys = _rs_keys()
     rt = script(ctx, "cycle-open.py", "--list-open", cwd=root)
     mark = keys.get("co_open_was_suspended", "\0")
     line13 = next((ln for ln in (rt.stdout or "").splitlines() if "cycle-13" in ln), "")
     line15 = next((ln for ln in (rt.stdout or "").splitlines() if "cycle-15" in ln), "")
     if mark not in line13 or mark in line15:
-        problems.append(f"szöveges kimenet: a jelölő nem a szinkronizált ág során áll — {rt.stdout.strip()[-300:]}")
+        problems.append(f"text output: the marker does not stand on the synced branch's line — {rt.stdout.strip()[-300:]}")
     return done(ctx, problems)
 
-# ── phase-commit — a fázis zárása egy hívásban ───────────────────────────────
+# ── phase-commit — closing the phase in one call ─────────────────────────────
 
 def _pcm_repo(ctx, cyc="cycle-01-x"):
     root = project(ctx, conventions(), cycle=cyc,
@@ -5587,8 +5587,8 @@ def _pcm(ctx, root, *args, tools=None, env=None):
 
 
 def _pcm_green_gate(ctx):
-    """A scriptek másolata, a validálás záró kapuja zöld csonkkal: a commit mechanikájának
-    esetei a kapu nélkül mérnek (a kaput a `phase-commit/close-gate` méri)."""
+    """A copy of the scripts, the validation's closing gate with a green stub: the commit mechanics'
+    cases measure without the gate (the gate is measured by `phase-commit/close-gate`)."""
     import shutil
     base = ctx.workdir / "keret-zold"
     tools = base / "scripts"
@@ -5596,13 +5596,13 @@ def _pcm_green_gate(ctx):
         shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
         (tools / "validate-gate-check.py").write_text("import sys\nsys.exit(0)\n", encoding="utf-8")
-        (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+        (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # the installed form
     return tools
 
 
 def _pcm_close_gate(ctx):
-    """A `07` sikeres lezárása piros záró kapuval (`validate-gate-check --stage close`) nem
-    commitol: `exit 1`, a kapu parancsával; a `HEAD` nem mozdul."""
+    """A successful close of `07` with a red closing gate (`validate-gate-check --stage close`) does not
+    commit: `exit 1`, with the gate's command; `HEAD` does not move."""
     problems = []
     root, c = _pcm_repo(ctx)
     (root / "src" / "app.py").write_text("x = 9\n", encoding="utf-8")
@@ -5610,12 +5610,12 @@ def _pcm_close_gate(ctx):
     r = _pcm(ctx, root, "--phase", "07", "--cycle", c)
     if r.returncode != 1 or "--stage close" not in (r.stdout + r.stderr) \
             or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"piros kapu: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"red gate: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 
 def _cf_round(root, c, folder="validate"):
-    """Egy zöld teljes kör a mostani munkafán (a kód ujjlenyomatával és a fájával), a `HEAD` commitján."""
+    """A green full round on the current worktree (with the code fingerprint and its tree), on the commit of `HEAD`."""
     fp, tree = _ff_module().worktree_fingerprint(root, revs=("HEAD",))
     v = root / c / "test-report" / folder
     (v / "round-01").mkdir(parents=True, exist_ok=True)
@@ -5631,9 +5631,9 @@ def _index_tree(root):
 
 
 def _cf_untracked(ctx):
-    """A `07` záró commitja: a validált kódban egy nem követett teszttermék, a commit nem vinné →
-    `exit 1`, nincs commit, a fájl neve és a két teendő; az index a hívás előtti állapotában; a
-    `.gitignore`-sorral és `--add .gitignore`-ral újrahívva `exit 0`, a termék nincs a commitban."""
+    """The closing commit of `07`: an untracked test product in the validated code, the commit would not take it →
+    `exit 1`, no commit, the file's name and the two tasks; the index in its state before the call; called
+    again with a `.gitignore` line and `--add .gitignore` `exit 0`, the product is not in the commit."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
@@ -5644,23 +5644,23 @@ def _cf_untracked(ctx):
     head, index = git(root, "rev-parse", "HEAD").stdout.strip(), _index_tree(root)
     r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools)
     expect(r, 1, "config/x/password", "--add <fájl>", "--add .gitignore", "Újravalidálás nem kell",
-           problems=problems, label="nem követett termék")
+           problems=problems, label="untracked product")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("nem követett termék: a commit létrejött")
+        problems.append("untracked product: the commit was created")
     if _index_tree(root) != index:
-        problems.append("nem követett termék: az index nem a hívás előtti állapotában")
+        problems.append("untracked product: the index is not in its state before the call")
     (root / ".gitignore").write_text("config/x/\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "07", "--cycle", c, "--add", ".gitignore", tools=tools)
     expect(r, 0, problems=problems, label=".gitignore + --add .gitignore")
     got = _files(root)
     if ".gitignore" not in got or "src/app.py" not in got or any(f.startswith("config/x/") for f in got):
-        problems.append(f".gitignore után: a commit fájljai {sorted(got)}")
+        problems.append(f"after .gitignore: the commit's files are {sorted(got)}")
     return done(ctx, problems)
 
 
 def _cf_changed(ctx):
-    """A zöld kör után módosított követett fájl: a `07` záró commitja `exit 1`, „új validálási kör
-    kell”, a fájl nevével, commit nélkül."""
+    """A tracked file modified after the green round: the closing commit of `07` is `exit 1`, „új validálási kör
+    kell”, with the file's name, without a commit."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
@@ -5668,49 +5668,49 @@ def _cf_changed(ctx):
     (root / "src" / "app.py").write_text("x = 3\n", encoding="utf-8")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     r = _pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools)
-    expect(r, 1, "src/app.py", "új validálási kör kell", problems=problems, label="változott a zöld kör óta")
+    expect(r, 1, "src/app.py", "új validálási kör kell", problems=problems, label="changed since the green round")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("a commit létrejött")
+        problems.append("the commit was created")
     if "--add .gitignore" in (r.stdout + r.stderr):
-        problems.append("a változott fájlra a .gitignore teendőjét adta")
+        problems.append("it gave the .gitignore task for the changed file")
     return done(ctx, problems)
 
 
 def _cf_add(ctx):
-    """A validált kód egy új forrásfájlja: `--add <fájl>`-lal a `07` záró commitja `exit 0`, a fájl a commitban."""
+    """A new source file of the validated code: with `--add <file>` the closing commit of `07` is `exit 0`, the file is in the commit."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
     (root / "src" / "new.py").write_text("y = 1\n", encoding="utf-8")
     _cf_round(root, c)
     expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools), 1, "src/new.py",
-           problems=problems, label="--add nélkül")
+           problems=problems, label="without --add")
     expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--add", "src/new.py", tools=tools), 0,
            problems=problems, label="--add src/new.py")
     if "src/new.py" not in _files(root):
-        problems.append("a commitban nincs src/new.py")
+        problems.append("src/new.py is not in the commit")
     return done(ctx, problems)
 
 
 def _cf_pr_validate(ctx):
-    """`--folder pr-validate`: a PR körének utolsó zöld teljes körével vet össze (a `validate/` köre
-    nélkül is); a kör utáni változásra `exit 1`, a `pr-validate/` útjával; változatlan kódon `exit 0`."""
+    """`--folder pr-validate`: compares with the last green full round of the PR round (even without a round in
+    `validate/`); for a change after the round `exit 1`, with the `pr-validate/` path; on unchanged code `exit 0`."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
     _cf_round(root, c, folder="pr-validate")
     (root / "src" / "app.py").write_text("x = 4\n", encoding="utf-8")
     expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--folder", "pr-validate", tools=tools), 1,
-           "pr-validate/", "src/app.py", problems=problems, label="pr-validate, változott")
+           "pr-validate/", "src/app.py", problems=problems, label="pr-validate, changed")
     (root / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
     expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, "--folder", "pr-validate", tools=tools), 0,
-           problems=problems, label="pr-validate, változatlan")
+           problems=problems, label="pr-validate, unchanged")
     return done(ctx, problems)
 
 
 def _cf_prestaged(ctx):
-    """A felhasználó előre stage-elt új fájlja a megállás után is stage-elt marad (az index a másolatból
-    áll vissza), a ciklus mappája nem."""
+    """The user's pre-staged new file stays staged after the stop too (the index is restored from the
+    copy), the cycle's folder does not."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
@@ -5720,10 +5720,10 @@ def _cf_prestaged(ctx):
     (root / "out" / "run.log").write_text("x\n", encoding="utf-8")
     _cf_round(root, c)
     expect(_pcm(ctx, root, "--phase", "07", "--cycle", c, tools=tools), 1, "out/run.log",
-           problems=problems, label="előre stage-elt fájl mellett")
+           problems=problems, label="with a pre-staged file")
     staged = set(git(root, "diff", "--cached", "--name-only").stdout.split())
     if staged != {"src/staged.py"}:
-        problems.append(f"a megállás után stage-elt: {sorted(staged)}")
+        problems.append(f"staged after the stop: {sorted(staged)}")
     return done(ctx, problems)
 
 
@@ -5734,10 +5734,10 @@ def _fs_write(root):
 
 
 def _fs_untracked(ctx):
-    """Idegen, nem követett út a `specs/` alatt (egy teszt a `specs/cycle-26-x/` alá írt): a `07` és a
-    `06` záró commitja `exit 1`, nincs commit, a mappa nevével és a teendővel; `--keep`-pel a `07`
-    `exit 0` (a záró kapun át, a commit létrejön, az út nincs benne); törlés után a `06` `exit 0`; a
-    `validate-gate-check.py --stage close` kimenete az idegen út mellett ugyanaz, mint nélküle."""
+    """A foreign untracked path under `specs/` (a test wrote under `specs/cycle-26-x/`): the closing commit of `07` and
+    `06` is `exit 1`, no commit, with the folder's name and the task; with `--keep` `07` is
+    `exit 0` (through the closing gate, the commit is created, the path is not in it); after deletion `06` is `exit 0`; the
+    output of `validate-gate-check.py --stage close` is the same with the foreign path as without it."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
@@ -5748,41 +5748,41 @@ def _fs_untracked(ctx):
     gate = script(ctx, "validate-gate-check.py", c, "--stage", "close", "--folder", "validate",
                   "--conventions", "conventions.md", cwd=root)
     if (plain.returncode, plain.stdout) != (gate.returncode, gate.stdout):
-        problems.append("a validate-gate-check --stage close kimenete az idegen út miatt megváltozott")
+        problems.append("the output of validate-gate-check --stage close changed because of the foreign path")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     msg = ("--message", "cycle-01: 06-implement - kész, validálásra kész")
     for phase, extra in (("07", ()), ("06", msg)):
         r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra, tools=tools)
-        expect(r, 1, "specs/cycle-26-x/", "--keep", "ideiglenes mappába", problems=problems, label=f"{phase}, idegen út")
+        expect(r, 1, "specs/cycle-26-x/", "--keep", "ideiglenes mappába", problems=problems, label=f"{phase}, foreign path")
         if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-            problems.append(f"{phase}, idegen út: a commit létrejött")
+            problems.append(f"{phase}, foreign path: the commit was created")
     r = _pcm(ctx, root, "--phase", "07", "--cycle", c, "--keep", "specs/cycle-26-x/", tools=tools)
     expect(r, 0, problems=problems, label="07, --keep")
     if git(root, "rev-parse", "HEAD").stdout.strip() == head or any(f.startswith("specs/cycle-26-x") for f in _files(root)):
-        problems.append(f"07, --keep: a commit hiányzik vagy viszi az utat: {sorted(_files(root))}")
+        problems.append(f"07, --keep: the commit is missing or takes the path: {sorted(_files(root))}")
     shutil.rmtree(root / "specs" / "cycle-26-x")
     (root / c / "tasks.md").write_text("# Taskok\n\n- [x] T001 kész\n- [x] T002 kész\n", encoding="utf-8")
     expect(_pcm(ctx, root, "--phase", "06", "--cycle", c, *msg, tools=tools), 0, problems=problems,
-           label="06, törlés után")
+           label="06, after deletion")
     return done(ctx, problems)
 
 
 def _fs_planning_once(ctx):
-    """A tervezési fázisban (`03a`) az írási határ fogja meg az idegen utat — egy megállás, nem kettő."""
+    """In the planning phase (`03a`) the write boundary catches the foreign path — one stop, not two."""
     root, c = _pcm_repo(ctx)
     (root / c / "plan.md").write_text("# Terv\n", encoding="utf-8")
     _fs_write(root)
     r = _pcm(ctx, root, "--phase", "03a", "--cycle", c)
     problems = []
-    expect(r, 1, "specs/cycle-26-x", problems=problems, label="03a, idegen út")
+    expect(r, 1, "specs/cycle-26-x", problems=problems, label="03a, foreign path")
     if "nem követett út áll" in (r.stdout + r.stderr):
-        problems.append("03a: az írási határ mellett az idegen út megállása is kiíródott")
+        problems.append("03a: next to the write boundary the foreign path's stop was printed too")
     return done(ctx, problems)
 
 
 def _fs_own_stage(ctx):
-    """A fázis saját, új `specs/` fájlja nem idegen: a `01` új `specs/roadmap.md`-vel és a `08` új
-    `specs/test-conventions.md`-vel `exit 0`."""
+    """The phase's own new `specs/` file is not foreign: `01` with a new `specs/roadmap.md` and `08` with a new
+    `specs/test-conventions.md` are `exit 0`."""
     problems = []
     root = project(ctx, conventions(), files={"src/app.py": "x = 1\n"}, branch="feature/cycle-01-x")
     tools = _pcm_green_gate(ctx)
@@ -5792,14 +5792,14 @@ def _fs_own_stage(ctx):
     (root / c).mkdir(parents=True)
     (root / c / "cycle-design-input.md").write_text("# Bemenet\n", encoding="utf-8")
     expect(_pcm(ctx, root, "--phase", "01", "--cycle", c, tools=tools), 0, problems=problems,
-           label="01, új roadmap.md")
+           label="01, new roadmap.md")
     (root / "specs" / "test-conventions.md").write_text("# Teszt-konvenciók\n", encoding="utf-8")
     (root / "docs-generated").mkdir()
     (root / "docs-generated" / "x.md").write_text("# x\n", encoding="utf-8")
     expect(_pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close", tools=tools), 0, problems=problems,
-           label="08, új test-conventions.md")
+           label="08, new test-conventions.md")
     if "specs/test-conventions.md" not in _files(root):
-        problems.append("08: a commitban nincs specs/test-conventions.md")
+        problems.append("08: specs/test-conventions.md is not in the commit")
     return done(ctx, problems)
 
 
@@ -5812,7 +5812,7 @@ def _files(root):
 
 
 def _pcm_table(ctx):
-    """A fázistábla sorai: a várt utak és a várt üzenet."""
+    """The rows of the phase table: the expected paths and the expected message."""
     problems = []
     root, c = _pcm_repo(ctx)
     tools = _pcm_green_gate(ctx)
@@ -5839,15 +5839,15 @@ def _pcm_table(ctx):
         r = _pcm(ctx, root, "--phase", phase, "--cycle", c, *extra, tools=tools)
         got = _files(root)
         if r.returncode != 0 or _subject(root) != subject or not must <= got:
-            problems.append(f"{phase}: rc={r.returncode}, tárgy `{_subject(root)}`, fájlok {sorted(got)} — "
+            problems.append(f"{phase}: rc={r.returncode}, subject `{_subject(root)}`, files {sorted(got)} — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
-    # a záró üzenet farka (a phase-close kimenete) a 04 sorában
+    # the tail of the closing message (the output of phase-close) in the row of 04
     return done(ctx, problems)
 
 
 def _pcm_implement_code_left(ctx):
-    """A `06` lezárása commitolatlan kódváltozás mellett (a taskok commitjai hiányoznak) nem
-    commitol: `exit 1`, a fájl nevével; a kód commitja után átmegy."""
+    """Closing `06` with an uncommitted code change (the tasks' commits are missing) does not
+    commit: `exit 1`, with the file's name; after the code's commit it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     (root / "src" / "app.py").write_text("x = 7\n", encoding="utf-8")
@@ -5856,16 +5856,16 @@ def _pcm_implement_code_left(ctx):
     msg = ("--message", "cycle-01: 06-implement - kész, validálásra kész")
     r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
     if r.returncode != 1 or "src/app.py" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"commitolatlan kód: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"uncommitted code: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     git(root, "commit", "-q", "-m", "cycle-01: T001", "src/app.py")
     r = _pcm(ctx, root, "--phase", "06", "--cycle", c, *msg)
     if r.returncode != 0 or _subject(root) != msg[1]:
-        problems.append(f"a kód commitja után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"after the code's commit: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 def _pcm_spec_gate_stamp(ctx):
-    """A `02` lezárása `Tervezésre kész` spec mellett a `Kapu` sor bélyegét kéri: a kitöltetlen
-    sorral `exit 1`, a két ellenőrzés parancsával, commit nélkül; a bélyeggel átmegy."""
+    """Closing `02` with a `Tervezésre kész` spec asks for the stamp of the `Kapu` line: with the unfilled
+    line `exit 1`, with the commands of the two checks, without a commit; with the stamp it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     probe = ("import sys; sys.path.insert(0, sys.argv[1])\nfrom lang_keys import fld, st\n"
@@ -5877,17 +5877,17 @@ def _pcm_spec_gate_stamp(ctx):
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 1 or "--paths-only" not in (r.stdout + r.stderr) or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"bélyeg nélkül: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"without the stamp: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     (root / c / "spec.md").write_text(spec.format(stamp="analyze-gate-check --paths-only, --temp-only — PASS (2026-10-20)"),
                                       encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
-        problems.append(f"a bélyeggel: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"with the stamp: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 def _pcm_doc_sync_temp(ctx):
-    """A `08` lezárása ciklus mellett a gyökér `temp/` doksi-szinkron munkafájljával nem
-    commitol: `exit 1`, az áthelyezés céljával; a ciklus mappájába tett fájllal átmegy."""
+    """Closing `08` with a cycle and the root `temp/` doc-sync work file does not
+    commit: `exit 1`, with the move's target; with the file put into the cycle's folder it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     (root / "docs-generated").mkdir(exist_ok=True)
@@ -5901,13 +5901,13 @@ def _pcm_doc_sync_temp(ctx):
     (root / "temp" / "doc-sync-plan.md").rename(root / c / "doc-sync-plan.md")
     r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
     if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
-        problems.append(f"a ciklus mappájában: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"in the cycle's folder: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 def _pcm_doc_sync_open(ctx):
-    """A `08` lezárása kipipálatlan `doc-sync-plan.md` tétellel vagy nyitott `doc-sync-questions.md`
-    kérdéssel nem commitol (`exit 1`, a fájl és a darabszám a kimenetben) — ugyanaz a feltétel,
-    amelyet a `09a` belépője mér; minden tétel `[x]` és megválaszolt kérdés mellett átmegy."""
+    """Closing `08` with an unticked `doc-sync-plan.md` item or an open `doc-sync-questions.md`
+    question does not commit (`exit 1`, the file and the count in the output) — the same condition
+    that the entry of `09a` measures; with every item `[x]` and the questions answered it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     (root / "docs-generated").mkdir(exist_ok=True)
@@ -5919,18 +5919,18 @@ def _pcm_doc_sync_open(ctx):
     out = r.stdout + r.stderr
     if r.returncode != 1 or "doc-sync-plan.md: 1" not in out or "doc-sync-questions.md: 1" not in out \
             or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"nyitott tétel: rc={r.returncode} — {out.strip()[-240:]}")
+        problems.append(f"open item: rc={r.returncode} — {out.strip()[-240:]}")
     (root / c / "doc-sync-plan.md").write_text("# Terv\n\n- [x] a.md — új\n- [x] b.md — új\n", encoding="utf-8")
     (root / c / "doc-sync-questions.md").write_text("# Kérdések\n\n- [x] Q01 — út? → (b)\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "08", "--cycle", c, "--no-close")
     if r.returncode != 0 or _subject(root) != "cycle-01: 08-doc-sync":
-        problems.append(f"mind kész: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"all done: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 def _pcm_src1_open(ctx):
-    """A `06` lezárása nem commitol (`exit 1`, `SRC1` a kimenetben), ha az `implement_sources`
-    ponton példány futott, de a `check-log.md` Források-alszakaszából hiányzik a sora — ugyanaz a
-    mérés, amelyet a `07` belépője végez; a sorral átmegy."""
+    """Closing `06` does not commit (`exit 1`, `SRC1` in the output) if an instance ran on the `implement_sources`
+    point, but its line is missing from the `Források` subsection of `check-log.md` — the same
+    measurement that the entry of `07` does; with the line it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     res = root / c / "plugins/implement_sources/attempt-01/07-kb"
@@ -5943,20 +5943,20 @@ def _pcm_src1_open(ctx):
     r = _pcm(ctx, root, "--phase", "06", "--cycle", c, "--no-close", "--message", "cycle-01: 06-implement")
     out = r.stdout + r.stderr
     if r.returncode != 1 or "SRC1" not in out or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"hiányzó Források-sor: rc={r.returncode} — {out.strip()[-240:]}")
+        problems.append(f"missing Források line: rc={r.returncode} — {out.strip()[-240:]}")
     log.write_text("# Check log\n\n## Források — kódolási szabályok\n\n"
                    "- 07-kb: Coding standards — https://kb.example/pages/1\n\n- T001 ok\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "06", "--cycle", c, "--no-close", "--message", "cycle-01: 06-implement")
     out = r.stdout + r.stderr
     if "SRC1" in out:
-        problems.append(f"a Források-sorral is SRC1: rc={r.returncode} — {out.strip()[-240:]}")
+        problems.append(f"SRC1 even with the Források line: rc={r.returncode} — {out.strip()[-240:]}")
     return done(ctx, problems)
 
 
 def _pcm_src1_roadmap(ctx):
-    """A `01` lezárása nem commitol (`exit 1`, `SRC1`), ha a `cycle_open_sources` ponton példány futott, de a
-    roadmap ciklus-blokkjából hiányzik a Források-mező (élő Copilot-próba: a hiány csak a `02` kapujában derült
-    ki, ahol a skill a roadmaphez nem nyúlhat); a mezővel átmegy."""
+    """Closing `01` does not commit (`exit 1`, `SRC1`) if an instance ran on the `cycle_open_sources` point, but the
+    `Források` field is missing from the roadmap's cycle block (live Copilot trial: the gap only came out at the gate of `02`,
+    where the skill may not touch the roadmap); with the field it passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     res = root / c / "plugins/cycle_open_sources/attempt-01/03-knowledge-base"
@@ -5968,14 +5968,14 @@ def _pcm_src1_roadmap(ctx):
     out = r.stdout + r.stderr
     if r.returncode != 1 or "SRC1" not in out or "roadmap.md" not in out \
             or git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append(f"hiányzó Források-mező: rc={r.returncode} — {out.strip()[-240:]}")
+        problems.append(f"missing Források field: rc={r.returncode} — {out.strip()[-240:]}")
     (root / "specs/roadmap.md").write_text(
         "# Roadmap\n\n## Cycle 01 — x\n\n**Források — a ciklus bemenete:**\n"
         "- 03-knowledge-base: Spring Boot standards — https://kb.example/pages/1\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
     out = r.stdout + r.stderr
     if "SRC1" in out or r.returncode != 0:
-        problems.append(f"a Források-mezővel is megállt: rc={r.returncode} — {out.strip()[-240:]}")
+        problems.append(f"stopped even with the Források field: rc={r.returncode} — {out.strip()[-240:]}")
     return done(ctx, problems)
 
 
@@ -5991,7 +5991,7 @@ def _pcm_outside(ctx):
         problems.append(f"OUTSIDE: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--keep", "README.md")
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec" or "README.md" in _files(root):
-        problems.append(f"--keep után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"after --keep: rc={r.returncode} subject `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
@@ -6006,7 +6006,7 @@ def _pcm_no_vcs(ctx):
 
 
 def _pcm_missing_script(ctx):
-    """Hiányzó keret-script → `exit 2`, nincs csendes kihagyás (a scriptek másolatán)."""
+    """A missing framework script → `exit 2`, no silent skip (on the scripts' copy)."""
     import shutil
     base = ctx.workdir / "keret"
     tools = base / "scripts"
@@ -6019,7 +6019,7 @@ def _pcm_missing_script(ctx):
                 cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=120)
     problems = []
     if r.returncode != 2 or "/as-version --verify" not in (r.stdout + r.stderr):
-        problems.append(f"hiányzó secrets-check.py: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"missing secrets-check.py: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
@@ -6030,20 +6030,20 @@ def _pcm_quick_flow(ctx):
     problems = []
     r = _pcm(ctx, root, "--phase", "quick-flow-1", "--cycle", c)
     if r.returncode != 2:
-        problems.append(f"quick-flow --message nélkül: rc={r.returncode}")
+        problems.append(f"quick-flow without --message: rc={r.returncode}")
     r = _pcm(ctx, root, "--phase", "quick-flow-1", "--cycle", c, "--message", "ABC-1: spec-plan jóváhagyva")
     if r.returncode != 0 or _subject(root) != "ABC-1: spec-plan jóváhagyva":
-        problems.append(f"quick-flow-1: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"quick-flow-1: rc={r.returncode} subject `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
-# ── secrets-check — a hibaanyag és az elemzés titok-literálja ───────────────
+# ── secrets-check — the secret literal of the bug material and the analysis ──
 
 LEAK = "log: API_TOKEN=abcd1234efgh5678\n"
 
 
 def _sx_paths(ctx):
-    """`--paths` → a literál megállít (`fájl:sor`), paraméter nélkül figyelmeztetés marad."""
+    """`--paths` → the literal stops (`file:line`), without the parameter it stays a warning."""
     bug = "specs/cycle-01-x/bugfix-01/bug-report.md"
     root = project(ctx, conventions(), files={bug: "# Hiba\n\n" + LEAK,
                                               ".alespec-issues/01-x.md": "# Elemzés\n\n" + LEAK})
@@ -6053,40 +6053,40 @@ def _sx_paths(ctx):
     r = script(ctx, "secrets-check.py", "--paths", ".alespec-issues", cwd=root)
     expect(r, 1, ".alespec-issues/01-x.md:3", problems=problems, label="--paths .alespec-issues")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 0, ".alespec-issues/01-x.md:3", problems=problems, label="paraméter nélkül (figyelmeztetés)")
+    expect(r, 0, ".alespec-issues/01-x.md:3", problems=problems, label="without the parameter (warning)")
     if "abcd1234efgh5678" in (r.stdout + r.stderr):
-        problems.append("a kimenet a titok értékét is kiírta")
+        problems.append("the output also printed the secret's value")
     return done(ctx, problems)
 
 
 def _pcm_bugfix_secret(ctx):
-    """A `report-bug-fix` commitja megáll a hibaanyag titkán; az ok (stderr) a kimenetben."""
+    """The commit of `report-bug-fix` stops on the bug material's secret; the reason (stderr) is in the output."""
     root, c = _pcm_repo(ctx)
     (root / c / "bugfix-01").mkdir()
     (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\n" + LEAK, encoding="utf-8")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     problems = []
     r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01")
-    expect(r, 1, f"{c}/bugfix-01/bug-report.md:3", "API_TOKEN=***", problems=problems, label="report-bug-fix titokkal")
+    expect(r, 1, f"{c}/bugfix-01/bug-report.md:3", "API_TOKEN=***", problems=problems, label="report-bug-fix with a secret")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("titok mellett commit készült")
+        problems.append("a commit was made despite the secret")
     (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\nlog: API_TOKEN=***\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01")
     if r.returncode != 0 or _subject(root) != "cycle-01: report-bug 01":
-        problems.append(f"kitakarás után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"after masking: rc={r.returncode} subject `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
-# ── secrets-check — a szándékosan követett tesztkulcsok kivétel-listája ─────
+# ── secrets-check — the exception list of intentionally tracked test keys ───
 
 KEY = "-----BEGIN PRIVATE KEY-----\n" + "A" * 64 + "\n-----END PRIVATE KEY-----\n"
 EXC = ".alespec-env/secret-exceptions.txt"
 
 
 def _sx_exceptions(ctx):
-    """A listán álló követett kulcs figyelmeztet (`exit 0`); a listán kívüli megáll a két
-    úttal; a `.alespec-secrets/` alatti követett fájl a listán is megáll; a betöltő a listát
-    nem olvassa `NÉV=érték` sorként."""
+    """A tracked key on the list warns (`exit 0`); one off the list stops with the two
+    paths; a tracked file under `.alespec-secrets/` stops even on the list; the loader does not read
+    the list as `NAME=value` lines."""
     root = project(ctx, conventions(), files={"config/dev.key": KEY, ".alespec-secrets/token.txt": "x\n",
                                               ".alespec-env/README.md": "x\n"})
     problems = []
@@ -6094,49 +6094,49 @@ def _sx_exceptions(ctx):
     git(root, "commit", "-q", "-m", "untrack")
     r = script(ctx, "secrets-check.py", cwd=root)
     expect(r, 1, "config/dev.key", EXC, "chore: secret-exceptions", "git rm --cached",
-           problems=problems, label="listán kívüli kulcs")
+           problems=problems, label="key off the list")
     (root / EXC).write_text("# tesztkulcsok\nconfig/dev.key # helyi teszt=tanúsítvány kulcsa\n", encoding="utf-8")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 0, "config/dev.key", problems=problems, label="listán álló kulcs (figyelmeztetés)")
+    expect(r, 0, "config/dev.key", problems=problems, label="key on the list (warning)")
     git(root, "add", "-f", ".alespec-secrets/token.txt")
     git(root, "commit", "-q", "-m", "token")
     (root / EXC).write_text("config/dev.key # teszt\n.alespec-secrets/token.txt # nem hat\n", encoding="utf-8")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 1, ".alespec-secrets/token.txt", problems=problems, label=".alespec-secrets/ a listán is")
+    expect(r, 1, ".alespec-secrets/token.txt", problems=problems, label=".alespec-secrets/ even on the list")
     probe = ("import sys; sys.path.insert(0, sys.argv[1]); import secrets_env as s; "
              "print(s.read_folder(s.find_root() / '.alespec-env'))")
     r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
     if r.returncode != 0 or "tanúsítvány" in r.stdout or "teszt" in r.stdout:
-        problems.append(f"a betöltő a kivétel-listát is olvasta: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"the loader also read the exception list: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
 def _sx_staged(ctx):
-    """A még nem commitolt, stage-elt privát kulcs (a fázis eleji munkafa-ellenőrzés commitja
-    előtt): megáll, a teendő kulcsonként az eredetet kérdezi, és a stage visszavonását is adja;
-    ugyanez a kulcs a kivétel-listán átmegy (`exit 0`)."""
+    """A not yet committed, staged private key (before the commit of the phase-start worktree check):
+    stops, the task asks for the origin per key, and also gives undoing the stage;
+    the same key passes on the exception list (`exit 0`)."""
     root = project(ctx, conventions(), files={".alespec-env/README.md": "x\n"})
     problems = []
     (root / "certs").mkdir()
     (root / "certs" / "dev.key").write_text(KEY, encoding="utf-8")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 0, problems=problems, label="követetlen kulcs")
+    expect(r, 0, problems=problems, label="untracked key")
     git(root, "add", "certs/dev.key")
     r = script(ctx, "secrets-check.py", cwd=root)
     expect(r, 1, "certs/dev.key", "honnan való", "helyben generált", "git remote -v",
            "git restore --staged", "csak a keret titok-védelmét engedi át",
-           problems=problems, label="stage-elt kulcs")
+           problems=problems, label="staged key")
     (root / EXC).write_text("certs/dev.key # helyben generált: helyi teszt-tanúsítvány\n", encoding="utf-8")
     r = script(ctx, "secrets-check.py", cwd=root)
-    expect(r, 0, "certs/dev.key", problems=problems, label="stage-elt kulcs a listán")
+    expect(r, 0, "certs/dev.key", problems=problems, label="staged key on the list")
     return done(ctx, problems)
 
 
 def _pcm_secret_exception(ctx):
-    """A #1 útja a fázis-commitban: a `git rm --cached` utáni stage-elt törlés `OUTSIDE`
-    (commit nélkül); a kulcson megálló commit után a listára szűkített `chore` commit
-    (egy stage-elt törlés az indexben marad), majd a fázis-commit átmegy; a lista nem
-    hozzáadó változása és más `.alespec-env/` fájl `OUTSIDE`."""
+    """The path of #1 in the phase commit: the staged deletion after `git rm --cached` is `OUTSIDE`
+    (without a commit); after the commit stopping on the key the `chore` commit narrowed to the list
+    (a staged deletion stays in the index), then the phase commit passes; a non-adding change of the
+    list and another `.alespec-env/` file are `OUTSIDE`."""
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
@@ -6145,43 +6145,43 @@ def _pcm_secret_exception(ctx):
     problems = []
     (root / c / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
-    # a régi tanács: git rm --cached → a stage-elt törlés nem csúszhat a fázis-commitba
+    # the old advice: git rm --cached → the staged deletion may not slip into the phase commit
     git(root, "rm", "-q", "--cached", "config/dev.key")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
-    expect(r, 1, "config/dev.key", "OUTSIDE", problems=problems, label="git rm --cached után")
+    expect(r, 1, "config/dev.key", "OUTSIDE", problems=problems, label="after git rm --cached")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("a stage-elt törlés commitba került")
+        problems.append("the staged deletion got into a commit")
     git(root, "reset", "-q", "--", "config/dev.key")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
-    expect(r, 1, EXC, problems=problems, label="követett kulcs a fázis-commitban")
-    # „tesztkulcs” → egy sor a listába, a listára szűkített commit; egy stage-elt törlés marad
+    expect(r, 1, EXC, problems=problems, label="tracked key in the phase commit")
+    # „test key” → one line into the list, the commit narrowed to the list; a staged deletion stays
     (root / ".alespec-env").mkdir(exist_ok=True)
     (root / EXC).write_text("config/dev.key # helyi teszt-kulcs, A=B\n", encoding="utf-8")
     git(root, "rm", "-q", "--cached", "src/old.txt")
     git(root, "add", EXC)
     git(root, "commit", "-q", "-m", "chore: secret-exceptions — config/dev.key", "--", EXC)
     if _files(root) != {EXC}:
-        problems.append(f"a szűkített commit mást is vitt: {sorted(_files(root))}")
+        problems.append(f"the narrowed commit took something else too: {sorted(_files(root))}")
     if "src/old.txt" not in git(root, "diff", "--cached", "--name-only").stdout:
-        problems.append("a stage-elt törlés nem maradt az indexben")
+        problems.append("the staged deletion did not stay in the index")
     git(root, "reset", "-q", "--", "src/old.txt")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
-        problems.append(f"a lista után: rc={r.returncode} tárgy `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-240:]}")
-    # a lista nem hozzáadó változása és más `.alespec-env/` fájl sértés
+        problems.append(f"after the list: rc={r.returncode} subject `{_subject(root)}` — {(r.stdout + r.stderr).strip()[-240:]}")
+    # a non-adding change of the list and another `.alespec-env/` file are a violation
     (root / c / "spec.md").write_text("# Spec\n\nújra\n", encoding="utf-8")
     (root / EXC).write_text("config/other.key # átírva\n", encoding="utf-8")
     (root / ".alespec-env" / "sonar.env").write_text("SONAR_MODE=none\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
-    expect(r, 1, EXC, ".alespec-env/sonar.env", "OUTSIDE", problems=problems, label="nem hozzáadó változás")
+    expect(r, 1, EXC, ".alespec-env/sonar.env", "OUTSIDE", problems=problems, label="non-adding change")
     return done(ctx, problems)
 
 
-# ── a konvenció-kérés fájlja: gitignore-olt, az írási határ nem látja ─────────
+# ── the convention request file: gitignored, the write boundary does not see it ─
 
 def _pcm_request_file(ctx):
-    """A `.alespec-requests/conventions-NN.md` kérés-fájl mellett a tervezési fázis-commit
-    átmegy (a mappa gitignore-olt); egy követett fájl (`conventions.md`) változása `OUTSIDE`."""
+    """With the `.alespec-requests/conventions-NN.md` request file the planning phase commit
+    passes (the folder is gitignored); a change of a tracked file (`conventions.md`) is `OUTSIDE`."""
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x\n", f"{c}/spec.md": "# Spec\n",
@@ -6193,15 +6193,15 @@ def _pcm_request_file(ctx):
     (root / c / "spec.md").write_text("# Spec\n\nx\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
-        problems.append(f"kérés-fájl mellett: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"with the request file: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     (root / c / "spec.md").write_text("# Spec\n\ny\n", encoding="utf-8")
     (root / "conventions.md").write_text(conventions() + "\nátírva\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
-    expect(r, 1, "conventions.md", "OUTSIDE", problems=problems, label="a conventions.md átírva")
+    expect(r, 1, "conventions.md", "OUTSIDE", problems=problems, label="conventions.md rewritten")
     return done(ctx, problems)
 
 
-# ── alespec-issue — az ügyféladat-szűrés (`scan --strict`, a `send` kapuja) ───
+# ── alespec-issue — the customer-data filter (`scan --strict`, the gate of `send`) ──
 
 ISSUE_CONV = ("# K\n\n**Konvenciók formátuma:** 10\n\n## Ale-spec hibajelentés\n\n"
               "**Hibajelentés célja:** `{target}`\n**Projekt-kód:** PRJ-42\n{terms}"
@@ -6221,98 +6221,98 @@ def _issue_repo(ctx, target="command", terms=TERMS):
 
 
 def _ai_no_jira(ctx):
-    """A Jira-cél megszűnt: `Hibajelentés célja: jira` → `exit 2` az ismeretlen céllal és a
-    megmaradt célokkal (`alespec-repo` · `command` · `helyben`); Jira-jegy a `command` célon át
-    nyitható (a `jira` gyári plugin a ciklus pontjain dolgozik, nem a keret-hibajelentésen)."""
+    """The Jira target was removed: `Hibajelentés célja: jira` → `exit 2` with the unknown target and the
+    remaining targets (`alespec-repo` · `command` · `helyben`); a Jira ticket can be opened through the `command`
+    target (the `jira` factory plugin works on the cycle's points, not on the framework bug report)."""
     problems = []
     root = _issue_repo(ctx, target="jira")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", ".alespec-issues/01-x.public.md",
                "--dry-run", cwd=root)
-    expect(r, 2, "jira", "alespec-repo · command", problems=problems, label="jira cél")
+    expect(r, 2, "jira", "alespec-repo · command", problems=problems, label="jira target")
     if "· jira ·" in (r.stdout or "") + (r.stderr or ""):
-        problems.append("a megengedett célok közt még ott a `jira`")
+        problems.append("`jira` is still among the allowed targets")
     return done(ctx, problems)
 
 
 def _ai_scan_strict(ctx):
-    """`scan --strict`: a 2.3 mintáinak szerkezete kitalált nevekkel — kötőjeles, aláhúzásos,
-    szóközös, nagybetűs alak is — `exit 1`; a küldhető változat tiszta; a projekt-kód nem
-    találat; `--terms` fájlból is; `--strict` nélkül tájékoztat (`exit 0`)."""
+    """`scan --strict`: the structure of the 2.3 patterns with made-up names — the hyphenated, underscored,
+    spaced and capitalized forms too — is `exit 1`; the sendable version is clean; the project code is not
+    a match; from a `--terms` file too; without `--strict` it informs (`exit 0`)."""
     root = _issue_repo(ctx)
     problems = []
     r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.md", cwd=root)
-    expect(r, 1, "customer-term", problems=problems, label="elemzés")
+    expect(r, 1, "customer-term", problems=problems, label="analysis")
     lines = {l.split("\t")[1] for l in r.stdout.splitlines() if l.startswith("customer-term")}
     if not {"1", "8", "10"} <= lines:
-        problems.append(f"nem minden sor jelzett (1, 8, 10 kell): {sorted(lines)}")
+        problems.append(f"not every line flagged (1, 8, 10 needed): {sorted(lines)}")
     r = script(ctx, "alespec-issue.py", "scan", "--strict", ".alespec-issues/01-x.public.md", cwd=root)
-    expect(r, 0, problems=problems, label="küldhető változat")
+    expect(r, 0, problems=problems, label="sendable version")
     (root / "code.md").write_text("# [PRJ-42] cím\n\nPRJ-42\n", encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "scan", "--strict", "code.md", cwd=root)
-    expect(r, 0, problems=problems, label="a projekt-kód")
+    expect(r, 0, problems=problems, label="the project code")
     (root / "terms.txt").write_text("# ideiglenes\nlogin\n", encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.public.md", cwd=root)
-    expect(r, 0, problems=problems, label="--terms (a public-ban nincs `login`)")
+    expect(r, 0, problems=problems, label="--terms (no `login` in the public one)")
     r = script(ctx, "alespec-issue.py", "scan", "--strict", "--terms", "terms.txt", ".alespec-issues/01-x.md", cwd=root)
     expect(r, 1, problems=problems, label="--terms")
     r = script(ctx, "alespec-issue.py", "scan", ".alespec-issues/01-x.md", cwd=root)
-    expect(r, 0, problems=problems, label="--strict nélkül")
+    expect(r, 0, problems=problems, label="without --strict")
     return done(ctx, problems)
 
 
 def _ai_send_gate(ctx):
-    """A `send` kapuja: a küldhető változat megy ki (`command` cél: a parancs a `.public.md`-t
-    látja), a `Továbbítva` sor az elemzésbe kerül; a kifejezés a küldhető változat címében vagy
-    a ciklus nevében → `exit 1`, nincs küldés (`--dry-run` mellett is); a hiányzó mező →
-    `exit 2` a paranccsal; `nincs — <indok>` mellett a minták maradnak; a `helyben` célnál nem kell."""
+    """The gate of `send`: the sendable version goes out (`command` target: the command sees the `.public.md`),
+    the `Továbbítva` line goes into the analysis; the term in the sendable version's title or in
+    the cycle's name → `exit 1`, no sending (with `--dry-run` too); the missing field →
+    `exit 2` with the command; with `nincs — <reason>` the patterns stay; with the `helyben` target it is not needed."""
     problems = []
     root = _issue_repo(ctx)
     sent = root.parent / "sent-issue.md"
     pub = ".alespec-issues/01-x.public.md"
     (root / pub).write_text(ISSUE_PUBLIC.replace("egy modulon", "az ACME modulon"), encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, "--dry-run", cwd=root)
-    expect(r, 1, "customer-term", problems=problems, label="kifejezés a címben (dry-run)")
+    expect(r, 1, "customer-term", problems=problems, label="term in the title (dry-run)")
     (root / pub).write_text(ISSUE_PUBLIC.replace("cycle-03-<app>", "cycle-03-acme-bank-login"), encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
-    expect(r, 1, "customer-term", problems=problems, label="kifejezés a ciklus nevében")
+    expect(r, 1, "customer-term", problems=problems, label="term in the cycle's name")
     if sent.exists():
-        problems.append("a megállás ellenére küldés történt")
+        problems.append("sending happened despite the stop")
     (root / pub).write_text(ISSUE_PUBLIC, encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--body", pub, cwd=root)
     if r.returncode != 0 or not sent.is_file() or "acme" in sent.read_text(encoding="utf-8").lower():
-        problems.append(f"küldhető változat: rc={r.returncode}, elküldve: {sent.is_file()} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"sendable version: rc={r.returncode}, sent: {sent.is_file()} — {(r.stdout + r.stderr).strip()[-200:]}")
     if "Továbbítva" not in (root / ".alespec-issues/01-x.md").read_text(encoding="utf-8") \
             or "Továbbítva" in (root / pub).read_text(encoding="utf-8"):
-        problems.append("a `Továbbítva` sor nem az elemzésbe került")
+        problems.append("the `Továbbítva` line did not go into the analysis")
     root2 = ctx.workdir / "b"
     root2.mkdir()
     (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms=""), encoding="utf-8")
     (root2 / ".alespec-issues").mkdir()
     (root2 / ".alespec-issues" / "01-x.md").write_text(ISSUE_PUBLIC, encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
-    expect(r, 2, "/as-project-setup issue-report", problems=problems, label="hiányzó Ügyfél-kifejezések")
+    expect(r, 2, "/as-project-setup issue-report", problems=problems, label="missing Ügyfél-kifejezések")
     (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="command", terms="**Ügyfél-kifejezések:** nincs — belső eszköz, ügyfél nélkül\n"), encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", "--dry-run", cwd=root2)
-    expect(r, 0, problems=problems, label="`nincs — <indok>`")
+    expect(r, 0, problems=problems, label="`nincs — <reason>`")
     (root2 / "conventions.md").write_text(ISSUE_CONV.format(target="helyben", terms=""), encoding="utf-8")
     r = script(ctx, "alespec-issue.py", "send", ".alespec-issues/01-x.md", cwd=root2)
-    expect(r, 0, problems=problems, label="helyben, mező nélkül")
+    expect(r, 0, problems=problems, label="helyben, without the field")
     r = script(ctx, "alespec-issue.py", "next", "y", cwd=root)
-    expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="a .public.md nem külön sorszám")
+    expect(r, 0, ".alespec-issues/02-y.md", problems=problems, label="the .public.md is not a separate number")
     return done(ctx, problems)
 
 
 def _ai_github_labels(ctx):
-    """A GitHub-út (`gh`, a csonkkal, token nélkül): üres címkekészletnél a `send` létrehozza
-    a `reported`, `alespec-issue`, `project:`, `phase:`, `platform:` címkét a rögzített
-    színnel, és az `issue create` mind az ötöt viszi, `--assignee` és `--milestone` nélkül;
-    ha a `label create` `403`-mal bukik, a címke kimarad, a `dropped` sor kiíródik, a küldés
-    `exit 0`. A `--dry-run` parancsa a `reported`-et is mutatja."""
+    """The GitHub path (`gh`, with the stub, without a token): on an empty label set `send` creates
+    the `reported`, `alespec-issue`, `project:`, `phase:`, `platform:` labels with the fixed
+    color, and `issue create` takes all five, without `--assignee` and `--milestone`;
+    if `label create` fails with `403`, the label is dropped, the `dropped` line is printed, the sending is
+    `exit 0`. The command of `--dry-run` shows `reported` too."""
     problems = []
     root = project(ctx, ISSUE_CONV.format(target="alespec-repo", terms=TERMS),
                    files={".alespec-issues/01-x.md": ISSUE_FULL, ".alespec-issues/01-x.public.md": ISSUE_PUBLIC},
                    remote=True)
-    # a scriptek a projekt `.claude/scripts/`-éből, a platform a nyilvántartásból (`platform:` címke)
+    # the scripts from the project's `.claude/scripts/`, the platform from the registry (`platform:` label)
     shutil.copytree(SCRIPTS, root / ".claude" / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
     (root / ".claude" / "alespec-install.json").write_text(json.dumps(
         {"schema": 2, "platform": "claude", "version": "v1.0.0", "branch": "main", "commit": "0" * 40,
@@ -6334,36 +6334,36 @@ def _ai_github_labels(ctx):
     r = send("--dry-run")
     expect(r, 0, "--label reported", problems=problems, label="--dry-run")
     if "--assignee" in r.stdout or "--milestone" in r.stdout:
-        problems.append("--dry-run: a parancsban --assignee vagy --milestone áll")
+        problems.append("--dry-run: --assignee or --milestone stands in the command")
     r = send()
-    expect(r, 0, "reported", problems=problems, label="üres címkekészlet")
+    expect(r, 0, "reported", problems=problems, label="empty label set")
     st = json.loads(state.read_text()) if state.is_file() else {"labels": [], "issues": []}
     got = {lb["name"]: lb["color"] for lb in st.get("labels", [])}
     if got != want:
-        problems.append(f"a létrehozott címkék: {got} (várt: {want})")
+        problems.append(f"the created labels: {got} (expected: {want})")
     issue = (st.get("issues") or [{}])[-1]
     if sorted(issue.get("labels", [])) != sorted(want):
-        problems.append(f"az issue címkéi: {issue.get('labels')}")
+        problems.append(f"the issue's labels: {issue.get('labels')}")
     if any(a in ("--assignee", "--milestone") for a in issue.get("args", [])):
-        problems.append("az issue create --assignee vagy --milestone kapcsolót kapott")
-    # a jog hiánya: a címke kimarad, a küldés átmegy
+        problems.append("issue create got the --assignee or --milestone switch")
+    # the missing permission: the label is dropped, the sending passes
     state.write_text(json.dumps({"labels": [], "issues": []}), encoding="utf-8")
     (root / ".alespec-issues" / "01-x.md").write_text(ISSUE_FULL, encoding="utf-8")
     r = send(deny=True)
     expect(r, 0, "kimaradtak", problems=problems, label="label create 403")
     st = json.loads(state.read_text())
     if st.get("labels") or (st.get("issues") or [{}])[-1].get("labels"):
-        problems.append(f"403 mellett címke került az issue-ra: {st}")
+        problems.append(f"with 403 a label got onto the issue: {st}")
     if len(st.get("issues", [])) != 1:
-        problems.append("403 mellett nem jött létre az issue")
+        problems.append("with 403 the issue was not created")
     return done(ctx, problems)
 
 
-# ── product-text-check — az ügyfél-azonosító nevek tilalma (PT11) ────────────
+# ── product-text-check — the ban on customer-identifying names (PT11) ────────
 
 def _pt11(ctx):
-    """Egy beírt régi ügyfélnév — kötőjeles, szóközös és nagybetűs alakban — `exit 1`; a
-    semleges példanév átmegy. (A név a teszt forrásában sem áll olvashatóan: megfordítva.)"""
+    """An old customer name written in — in hyphenated, spaced and capitalized form — is `exit 1`; the
+    neutral example name passes. (The name does not stand readably in the test's source either: reversed.)"""
     old = "nigol-ycagel"[::-1]
     root = ctx.workdir / "repo"
     (root / "prompts").mkdir(parents=True)
@@ -6374,20 +6374,20 @@ def _pt11(ctx):
     r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
                 stdin_devnull=True, timeout=60)
     if r.returncode != 1 or r.stdout.count("PT11") < 2:
-        problems.append(f"régi név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+        problems.append(f"old name: rc={r.returncode} — {r.stdout.strip()[-240:]}")
     (root / "docs" / "x.md").write_text("# Példa\n\napps/acme-login/src\n\nAcme login gomb\n", encoding="utf-8")
     r = ctx.run([sys.executable, str(SCRIPTS / "product-text-check.py"), "--root", str(root), "--check"],
                 stdin_devnull=True, timeout=60)
     if r.returncode != 0:
-        problems.append(f"semleges név: rc={r.returncode} — {r.stdout.strip()[-240:]}")
+        problems.append(f"neutral name: rc={r.returncode} — {r.stdout.strip()[-240:]}")
     return done(ctx, problems)
 
 
-# ── a kontextus-csökkentés: tömör kapu-kimenet, PT12, igény szerinti függőség ─
+# ── context reduction: terse gate output, PT12, on-demand dependency ─────────
 
 def _ag_terse(ctx):
-    """A kapu-mód kimenete tömör (az összesítő sor, leltár és mátrix nélkül); a `--verbose`
-    a teljeset adja; az `--emit-slices` kimenete a `--verbose`-tól független (változatlan)."""
+    """The gate mode's output is terse (the summary line, without inventory and matrix); `--verbose`
+    gives the full one; the output of `--emit-slices` is independent of `--verbose` (unchanged)."""
     c = "specs/cycle-01-x"
     spec = "# Spec\n\n**Státusz:** Tervezésre kész\n\n## Definition of Done\n\n- [ ] DoD-01 — x\n"
     plan = "# Plan\n\n**Státusz:** Piszkozat\n\n## Cél és megközelítés\n\nx\n"
@@ -6398,19 +6398,19 @@ def _ag_terse(ctx):
     r = script(ctx, "analyze-gate-check.py", c, cwd=root)
     out = r.stdout
     if "EREDMÉNY:" not in out or "--verbose" not in out:
-        problems.append(f"tömör: nincs összesítő sor — {out.strip()[-200:]}")
+        problems.append(f"terse: no summary line — {out.strip()[-200:]}")
     rv = script(ctx, "analyze-gate-check.py", c, "--verbose", cwd=root)
     if rv.returncode != r.returncode or "EREDMÉNY:" in rv.stdout:
-        problems.append(f"--verbose: rc={rv.returncode} (tömör: {r.returncode}) — {rv.stdout.strip()[-200:]}")
+        problems.append(f"--verbose: rc={rv.returncode} (terse: {r.returncode}) — {rv.stdout.strip()[-200:]}")
     e1 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", cwd=root)
     e2 = script(ctx, "analyze-gate-check.py", c, "--emit-slices", "--verbose", cwd=root)
     if e1.stdout != e2.stdout or "EREDMÉNY:" in e1.stdout:
-        problems.append("az --emit-slices kimenete a --verbose-tól függ, vagy tömör lett")
+        problems.append("the output of --emit-slices depends on --verbose, or became terse")
     return done(ctx, problems)
 
 
 def _pt12(ctx):
-    """Egy 150 karakternél hosszabb skill-leírás `exit 1` (`PT12`); az ágensé nem számít."""
+    """A skill description longer than 150 characters is `exit 1` (`PT12`); the agent's does not count."""
     import json as _json
     root = ctx.workdir / "repo"
     (root / "prompts" / "lang" / "hu").mkdir(parents=True)
@@ -6426,18 +6426,18 @@ def _pt12(ctx):
 
 
 def _on_demand_deps(ctx):
-    """Az igény szerint betöltött blokk a skill függősége: a `quality-check-spec.md`
-    változása a `02`-t hozza a hatókörbe (különben csendben szűkebb teszt futna)."""
+    """The block loaded on demand is the skill's dependency: a change of `quality-check-spec.md`
+    brings `02` into scope (otherwise a narrower test would silently run)."""
     from . import deps
     problems = []
     item = deps.skills()["02-write-spec"]
     for rel in ("shared/quality-check-spec.md", "shared/drift.md", "shared/fix-mode-spec.md"):
         if rel not in item.shared:
-            problems.append(f"a 02 függőségei közül hiányzik: {rel}")
+            problems.append(f"missing from the dependencies of 02: {rel}")
     return done(ctx, problems)
 
 
-# ── test-substance-check — a JS/TS teszt törzse a paraméterlista után ──────
+# ── test-substance-check — the JS/TS test body after the parameter list ─────
 
 PW_CASES = {
     "e2e/destructured.spec.ts": ('test("pw", async ({ page }, testInfo) => {\n  await page.goto("/");\n'
@@ -6450,8 +6450,8 @@ PW_CASES = {
 
 
 def _tsc_playwright(ctx):
-    """A destrukturált paraméter (`async ({ page }, testInfo) => { … }`) kapcsos zárójele nem
-    törzs; az üres törzs üres marad; a `function (…)` alak és a beágyazott `test.step` rendben."""
+    """The brace of a destructured parameter (`async ({ page }, testInfo) => { … }`) is not the
+    body; an empty body stays empty; the `function (…)` form and the nested `test.step` are fine."""
     files = {path: text for path, (text, _) in PW_CASES.items()}
     root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
     problems = []
@@ -6463,9 +6463,9 @@ def _tsc_playwright(ctx):
 
 
 def _tsc_unittest_pattern(ctx):
-    """TB2: a `unittest discover -s tests -p <fájl>` mintája a `-s` mappára vonatkozik — a
-    szelektor a `tests/<fájl>`-ban; joker-mintánál és `-p` nélkül a mappa fájljaiban; a nem
-    létező szelektor `exit 1`."""
+    """TB2: the pattern of `unittest discover -s tests -p <file>` applies to the `-s` folder — the
+    selector in `tests/<file>`; with a wildcard pattern and without `-p` in the folder's files; a
+    non-existent selector is `exit 1`."""
     tasks = ("# T\n\n- [ ] T001 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p test_a.py -k test_one -v`\n"
              "- [ ] T002 [CHECK] Futtasd: `python3 -m unittest discover -s tests -p 'test*.py' -k test_one`\n"
              "- [ ] T003 [CHECK] Futtasd: `python3 -m unittest discover -s tests -k test_one`\n")
@@ -6474,37 +6474,37 @@ def _tsc_unittest_pattern(ctx):
     root = project(ctx, conventions(), cycle="cycle-01-x", files=files)
     problems = []
     r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
-    expect(r, 0, "TB2", problems=problems, label="létező szelektorok")
+    expect(r, 0, "TB2", problems=problems, label="existing selectors")
     (root / "specs/cycle-01-x/tasks.md").write_text(tasks.replace("-k test_one -v", "-k test_two -v"), encoding="utf-8")
     r = script(ctx, "test-substance-check.py", "specs/cycle-01-x", "--selectors-only", cwd=root)
-    expect(r, 1, "T001", "test_two", problems=problems, label="nem létező szelektor")
+    expect(r, 1, "T001", "test_two", problems=problems, label="non-existent selector")
     return done(ctx, problems)
 
 
 def _cla_quoted_args(ctx):
-    """`check-log-append.py … -- python3 -c "<kód szóközzel>"`: a több argumentumként érkező
-    parancs idézve fűződik össze — a kód egyben fut (`exit 0`), a naplósor ✓."""
+    """`check-log-append.py … -- python3 -c "<code with a space>"`: the command arriving as several arguments
+    is joined quoted — the code runs as one (`exit 0`), the log line is ✓."""
     root = project(ctx, conventions(), cycle="cycle-01-x")
     log = "specs/cycle-01-x/test-report/implement/check-log.md"
     r = script(ctx, "check-log-append.py", "--log", log, "--task", "T001", "--",
                "python3", "-c", "import sys; print('a b', sys.version_info[0])", cwd=root)
     problems = []
-    expect(r, 0, "VERDICT: PASS", problems=problems, label="idézett -c kód")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="quoted -c code")
     text = (root / log).read_text(encoding="utf-8") if (root / log).is_file() else ""
     if "| T001 |" not in text or "✓" not in text:
-        problems.append(f"a naplósor nem ✓: {text.strip()[-300:]!r}")
+        problems.append(f"the log line is not ✓: {text.strip()[-300:]!r}")
     return done(ctx, problems)
 
 
 def _ds22_cycle_dir(ctx):
-    """`ds22-gate-check.py specs/cycle-01-x` → `exit 2`, a helyes hívással (`docs-generated/`);
-    a `docs-generated/` mappára a kapu fut."""
+    """`ds22-gate-check.py specs/cycle-01-x` → `exit 2`, with the correct call (`docs-generated/`);
+    on the `docs-generated/` folder the gate runs."""
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={"specs/cycle-01-x/spec.md": "# S\n", "docs-generated/README.md": "# Docs\n\n- [a](a.md)\n",
                           "docs-generated/a.md": "# A\n"})
     problems = []
     r = script(ctx, "ds22-gate-check.py", "specs/cycle-01-x", cwd=root)
-    expect(r, 2, "ds22-gate-check.py docs-generated/", problems=problems, label="ciklus-mappa")
+    expect(r, 2, "ds22-gate-check.py docs-generated/", problems=problems, label="cycle folder")
     r = script(ctx, "ds22-gate-check.py", "docs-generated/", cwd=root)
     if r.returncode == 2:
         problems.append(f"docs-generated/: rc=2 — {(r.stdout + r.stderr).strip()[-200:]}")
@@ -6512,10 +6512,10 @@ def _ds22_cycle_dir(ctx):
 
 
 def _tic_unittest_paths(ctx):
-    """A teszt-leltár kapuja (`item_paths`) a `unittest` parancs tesztfájlját feloldja: a
-    `discover -s tests -p <fájl>` mintáját a `-s` mappában, a `-m unittest tests.modul.Osztály`
-    alakot a `tests/modul.py`-ra; a pytest-útvonal változatlanul; a JVM-es szelektor (Maven `-Dit.test=Osztály#m`,
-    Gradle `--tests csomag.Osztály.m`) az osztály forrásfájljára, a `target/` másolata nélkül."""
+    """The test inventory gate (`item_paths`) resolves the test file of the `unittest` command: the
+    pattern of `discover -s tests -p <file>` in the `-s` folder, the form `-m unittest tests.module.Class`
+    to `tests/module.py`; the pytest path unchanged; the JVM selector (Maven `-Dit.test=Class#m`,
+    Gradle `--tests package.Class.m`) to the class's source file, without its copy in `target/`."""
     root = ctx.workdir / "proj"
     (root / "tests").mkdir(parents=True)
     (root / "tests" / "test_a.py").write_text("x = 1\n", encoding="utf-8")
@@ -6545,7 +6545,7 @@ def _tic_unittest_paths(ctx):
     except ValueError:
         got = None
     want = [["tests/test_a.py"]] * 3 + [["src/test/java/com/x/FooIT.java"]] * 2
-    return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (várt: {want}) — "
+    return done(ctx, [] if got == want else [f"item_paths: rc={r.returncode} {got} (expected: {want}) — "
                                               f"{(r.stderr or '').strip()[-300:]}"])
 
 TIC_CONV = ("# Konvenciók\n\n## Teszt-futtatás\n\n**Teszt-kategóriák:** unit, manual\n\n### Tesztfájl-helyek\n\n"
@@ -6563,14 +6563,14 @@ TIC_MANUAL = ("# TI-M-0001 — Kiadás előtt a nyitólap betölt\n\n- **Környe
 
 
 def _tic_layout(ctx):
-    """A kategória-mappás leltár (`docs-generated/test-inventory/<kategória>/TI-<PREFIX>-NNNN.md`): a régi,
-    egyfájlos leltárnál a kapu megáll az átalakítás parancsával; prefix nélkül a `--migrate` nem bont; a
-    prefixszel szétbont (a `TL-`/`TI-` régi számok kategóriánként `TI-U-0001`-től, a hivatkozások — a
-    tételben és a `test-conventions.md`-ben — átírva, a régi fájl törölve, az index kész), és a kapu zöld; a
-    kézi (minta nélküli) kategória tétele futtató parancs nélkül is zöld; a hézag, a rossz prefix, a fájlnév-
-    eltérés, a gyökérben álló fájl, az elavult index és a prefix-ütközés `FAIL` (az idegen prefixű tétel nem
-    számít a kategória számozásába); a `--write-index` javítja az
-    indexet; a hiányzó tesztfájlhoz a váz a kategória következő számát és fájl-útvonalát adja."""
+    """The inventory with category folders (`docs-generated/test-inventory/<category>/TI-<PREFIX>-NNNN.md`): with the old,
+    single-file inventory the gate stops with the conversion command; without a prefix `--migrate` does not split; with
+    the prefix it splits (the old `TL-`/`TI-` numbers per category from `TI-U-0001`, the references — in the
+    item and in `test-conventions.md` — rewritten, the old file deleted, the index ready), and the gate is green; an
+    item of a manual (pattern-less) category is green even without a run command; the gap, the wrong prefix, the file-name
+    mismatch, a file standing in the root, a stale index and a prefix collision are `FAIL` (an item with a foreign prefix does not
+    count in the category's numbering); `--write-index` fixes the
+    index; for a missing test file the skeleton gives the category's next number and file path."""
     root = ctx.workdir / "proj-inv"
     (root / "docs-generated").mkdir(parents=True)
     (root / "specs").mkdir()
@@ -6582,29 +6582,29 @@ def _tic_layout(ctx):
     inv = root / "docs-generated" / "test-inventory"
     problems = []
     r = script(ctx, "test-inventory-check.py", cwd=root)
-    expect(r, 1, "test-description.md", "--migrate", problems=problems, label="régi leltár")
+    expect(r, 1, "test-description.md", "--migrate", problems=problems, label="old inventory")
     r = script(ctx, "test-inventory-check.py", "--migrate", cwd=root)
-    expect(r, 1, "`unit`", problems=problems, label="átalakítás prefix nélkül")
+    expect(r, 1, "`unit`", problems=problems, label="conversion without a prefix")
     (root / "conventions.md").write_text(TIC_CONV.format(u="`U`"), encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--migrate", cwd=root)
-    expect(r, 0, "TI-001 → TI-U-0001", "TL-002 → TI-U-0002", problems=problems, label="átalakítás")
+    expect(r, 0, "TI-001 → TI-U-0001", "TL-002 → TI-U-0002", problems=problems, label="conversion")
     if (root / "docs-generated" / "test-description.md").exists():
-        problems.append("a régi leltár megmaradt")
+        problems.append("the old inventory remained")
     t2 = (inv / "unit" / "TI-U-0002.md").read_text(encoding="utf-8") if (inv / "unit" / "TI-U-0002.md").is_file() else ""
     if "utódja TI-U-0001" not in t2:
-        problems.append(f"a tétel hivatkozása nincs átírva: {t2!r}")
+        problems.append(f"the item's reference is not rewritten: {t2!r}")
     if "TI-U-0001" not in (root / "specs" / "test-conventions.md").read_text(encoding="utf-8"):
-        problems.append("a test-conventions.md hivatkozása nincs átírva")
+        problems.append("the reference of test-conventions.md is not rewritten")
     (inv / "manual").mkdir()
     (inv / "manual" / "TI-M-0001.md").write_text(TIC_MANUAL, encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", cwd=root)
-    expect(r, 1, "manual-inventory.md", "--write-index", problems=problems, label="új kategória index nélkül")
+    expect(r, 1, "manual-inventory.md", "--write-index", problems=problems, label="new category without an index")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
-    expect(r, 0, "Összesített státusz: PASS", problems=problems, label="átalakítás + kézi tétel után")
+    expect(r, 0, "Összesített státusz: PASS", problems=problems, label="after the conversion + a manual item")
     idx = (inv / "unit" / "unit-inventory.md").read_text(encoding="utf-8")
     if "[TI-U-0001](TI-U-0001.md)" not in idx or "`test/unit/test_health.py`" not in idx or "Kivezetve" not in idx:
-        problems.append(f"az index: {idx!r}")
-    # hibák: hézag (TI-U-0002 törölve), rossz prefix (TI-X-0003 a unit-ban), fájlnév-eltérés, gyökér-fájl
+        problems.append(f"the index: {idx!r}")
+    # errors: gap (TI-U-0002 deleted), wrong prefix (TI-X-0003 in unit), file-name mismatch, root file
     (inv / "unit" / "TI-U-0002.md").rename(inv / "unit" / "TI-U-0003.md")
     (inv / "unit" / "TI-X-0004.md").write_text("# TI-X-0004 — x\n\n- **Forrás-ciklus:** cycle-01\n- Kivezetve\n",
                                                encoding="utf-8")
@@ -6613,29 +6613,29 @@ def _tic_layout(ctx):
                                                encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
     expect(r, 1, "TI-U-0003` — ", "TI-U-0004` — ", "TI-X-0004` — ", "TI-U-0003.md", "stray.md", problems=problems,
-           label="hibák")
+           label="errors")
     for f in (inv / "unit" / "TI-X-0004.md", inv / "stray.md", inv / "unit" / "TI-U-0005.md"):
         f.unlink()
     (inv / "unit" / "TI-U-0003.md").rename(inv / "unit" / "TI-U-0002.md")
-    # új tesztfájl → váz a kategória következő számával; prefix-ütközés
+    # a new test file → skeleton with the category's next number; prefix collision
     (root / "test" / "unit" / "test_more.py").write_text("def test_b():\n    pass\n", encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
     expect(r, 1, "test/unit/test_more.py", "docs-generated/test-inventory/unit/TI-U-0003.md", problems=problems,
-           label="váz")
+           label="skeleton")
     (root / "conventions.md").write_text(TIC_CONV.format(u="`m`"), encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
-    expect(r, 1, "`unit` → `m`", problems=problems, label="rossz prefix")
+    expect(r, 1, "`unit` → `m`", problems=problems, label="wrong prefix")
     (root / "conventions.md").write_text(TIC_CONV.format(u="`M`"), encoding="utf-8")
     r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
-    expect(r, 1, "`M` — ", "(`manual`, `unit`)", problems=problems, label="prefix-ütközés")
+    expect(r, 1, "`M` — ", "(`manual`, `unit`)", problems=problems, label="prefix collision")
     return done(ctx, problems)
 
 
-# ── failure-counter — a `test-report/` alatti mappa nem ciklus ──────────────
+# ── failure-counter — a folder under `test-report/` is not a cycle ──────────
 
 def _fc_misplaced(ctx):
-    """A `test-report/` alatti mappa → `exit 2`, a helyes hívással (a ciklus gyökere, a
-    nem alapértelmezett kör-mappa `--folder`-rel); fájl nem jön létre."""
+    """A folder under `test-report/` → `exit 2`, with the correct call (the cycle's root, a
+    non-default round folder with `--folder`); no file is created."""
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={f"{c}/test-report/validate/.keep": "", f"{c}/test-report/pr-validate/.keep": ""})
@@ -6647,20 +6647,20 @@ def _fc_misplaced(ctx):
     expect(r, 2, f"failure-counter.py {c} --status --folder pr-validate", problems=problems, label="pr-validate")
     made = sorted(str(x.relative_to(root)) for x in root.rglob("failure-counter.json"))
     if made:
-        problems.append(f"a hibás hívás fájlt hozott létre: {made}")
+        problems.append(f"the wrong call created a file: {made}")
     r = script(ctx, "failure-counter.py", c, *args, cwd=root)
     if r.returncode != 0 or not (root / c / "test-report" / "validate" / "failure-counter.json").is_file():
-        problems.append(f"a ciklus gyökerével: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"with the cycle's root: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
-# ── a hiányzó nem-mag szakasz = el nem döntött ───────────────────────────────
+# ── a missing non-core section = undecided ───────────────────────────────────
 
 def _missing_section(ctx):
-    """Jelölővel bíró, `## Architektúra` nélküli `conventions.md`: a `03a` belépője
-    (`exit 1`) és a terv kapuja (`exit 2`, piszkozat terv) megáll a `/as-project-setup
-    architecture` paranccsal; a jóváhagyott tervnél csak figyelmeztet. A kimondott
-    `nincs előírás` szakasz átmegy; a jelölő nélküli fájlt a formátum-kapu állítja meg."""
+    """A `conventions.md` with the marker, without `## Architektúra`: the entry of `03a`
+    (`exit 1`) and the plan's gate (`exit 2`, draft plan) stop with the `/as-project-setup
+    architecture` command; for an approved plan it only warns. The explicit
+    `nincs előírás` section passes; a file without the marker is stopped by the format gate."""
     c = "specs/cycle-01-x"
     plan = "# Plan\n\n**Státusz:** {status}\n\n## Cél és megközelítés\n\nx\n"
     root = project(ctx, conventions(arch=""), cycle="cycle-01-x",
@@ -6668,24 +6668,24 @@ def _missing_section(ctx):
                           "specs/roadmap.md": "# Roadmap\n"})
     problems = []
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
-    expect(r, 1, "Architektúra", "/as-project-setup architecture", problems=problems, label="belépő")
+    expect(r, 1, "Architektúra", "/as-project-setup architecture", problems=problems, label="entry")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
-    expect(r, 2, "/as-project-setup architecture", problems=problems, label="AT1, piszkozat terv")
+    expect(r, 2, "/as-project-setup architecture", problems=problems, label="AT1, draft plan")
     (root / c / "plan.md").write_text(plan.format(status="Teszt-tervezésre kész"), encoding="utf-8")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
     if r.returncode == 2 or "/as-project-setup architecture" not in (r.stdout + r.stderr):
-        problems.append(f"AT1, jóváhagyott terv: rc={r.returncode} (figyelmeztetés kellett) — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"AT1, approved plan: rc={r.returncode} (a warning was needed) — {(r.stdout + r.stderr).strip()[-200:]}")
     (root / "conventions.md").write_text(conventions(), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-code-plan", cwd=root)
     if "undecided" in (r.stdout + r.stderr) or "hiányzik" in (r.stdout + r.stderr):
-        problems.append(f"kimondott `nincs előírás`: {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"explicit `nincs előírás`: {(r.stdout + r.stderr).strip()[-200:]}")
     (root / "conventions.md").write_text(conventions(rest=""), encoding="utf-8")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-write-tasks", cwd=root)
-    expect(r, 1, "Teszt-riportolás", "/as-project-setup test-report", problems=problems, label="hiányzó teszt-riport")
+    expect(r, 1, "Teszt-riportolás", "/as-project-setup test-report", problems=problems, label="missing test report")
     return done(ctx, problems)
 
 
-# ── a quick-flow visszatérési kapuja és a PE1 gépi őre ───────────────────────
+# ── the quick-flow return gate and the machine guard of PE1 ──────────────────
 
 QF = "cycle-02_quick-flow_fix"
 QFC = f"specs/{QF}"
@@ -6712,21 +6712,21 @@ def _mac_qf(ctx, root, *extra, env=None):
 
 
 def _qf_return_gate(ctx):
-    """E19 (a), (b), (e)–(g): a belépő visszatéréskor a `RESUME:` sorból folytat; az
-    1–2. fázisban a ciklusmappán kívüli változásra megáll (`--keep`-pel átmegy); a 3.
-    fázisban és a 3. fázisból való visszalépésnél nem; új ciklusnál nem fut."""
+    """E19 (a), (b), (e)–(g): on return the entry continues from the `RESUME:` line; in
+    phases 1–2 it stops on a change outside the cycle folder (passes with `--keep`); in
+    phase 3 and on stepping back from phase 3 it does not; for a new cycle it does not run."""
     problems = []
     root = _qf_repo(ctx)
-    r = _mac_qf(ctx, root)                                    # (e) új ciklus
+    r = _mac_qf(ctx, root)                                    # (e) new cycle
     if r.returncode != 0 or "RESUME:" in r.stdout:
-        problems.append(f"(e) új ciklus: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"(e) new cycle: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     _qf_doc(root, "spec-plan.md", "Task írásra kész")
     r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
     if r.returncode != 0:
         problems.append(f"quick-flow-1: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     _qf_doc(root, "tasks.md", "Piszkozat")
     (root / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
-    r = _mac_qf(ctx, root)                                    # (a) a 2. fázisban kód
+    r = _mac_qf(ctx, root)                                    # (a) code in phase 2
     expect(r, 1, "RESUME:", "2. fázis", "src/app.py", "--keep <fájl>", problems=problems, label="(a)")
     r = _mac_qf(ctx, root, "--keep", "src/app.py")
     expect(r, 0, "RESUME:", problems=problems, label="(a) --keep")
@@ -6736,10 +6736,10 @@ def _qf_return_gate(ctx):
     if r.returncode != 0:
         problems.append(f"quick-flow-2: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     (root / "src" / "app.py").write_text("x = 3\n", encoding="utf-8")
-    r = _mac_qf(ctx, root)                                    # (b) 3. fázis, piszkos fa
+    r = _mac_qf(ctx, root)                                    # (b) phase 3, dirty tree
     expect(r, 0, "RESUME:", "3. fázis", problems=problems, label="(b)")
     _qf_doc(root, "spec-plan.md", "Piszkozat")
-    r = _mac_qf(ctx, root)                                    # (f) visszalépés a 3. fázisból
+    r = _mac_qf(ctx, root)                                    # (f) stepping back from phase 3
     expect(r, 0, "RESUME:", "3. fázisból visszalépett", problems=problems, label="(f)")
     _qf_doc(root, "spec-plan.md", "Task írásra kész")
     for status, needle in (("Validálásra kész", "/as-validate-quick-flow"), ("Kész", "lezárva")):
@@ -6753,7 +6753,7 @@ def _qf_return_gate(ctx):
 
 
 def _qf_return_no_vcs(ctx):
-    """E19 (h): No-VCS-ben csak a `RESUME:` sor fut, megállás nincs."""
+    """E19 (h): in No-VCS only the `RESUME:` line runs, there is no stop."""
     root = _qf_repo(ctx, vcs=False)
     _qf_doc(root, "spec-plan.md", "Task írásra kész")
     _qf_doc(root, "tasks.md", "Piszkozat")
@@ -6765,8 +6765,8 @@ def _qf_return_no_vcs(ctx):
 
 
 def _qf_pe1(ctx):
-    """E19 (c), (d), (d2): a `quick-flow-1` megáll az első jóváhagyás előtt keletkezett
-    (`git add`-dal felvett) `tasks.md`-n; a 3. és a 2. fázisból való visszalépés átmegy."""
+    """E19 (c), (d), (d2): `quick-flow-1` stops on a `tasks.md` created before the first approval
+    (added with `git add`); stepping back from phase 3 and from phase 2 passes."""
     problems = []
     root = _qf_repo(ctx)
     _qf_doc(root, "spec-plan.md", "Task írásra kész")
@@ -6774,20 +6774,20 @@ def _qf_pe1(ctx):
     git(root, "add", f"{QFC}/tasks.md")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")      # (c)
-    expect(r, 1, f"{QFC}/tasks.md", problems=problems, label="(c) idő előtti tasks.md")
+    expect(r, 1, f"{QFC}/tasks.md", problems=problems, label="(c) premature tasks.md")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("(c): commit készült")
+        problems.append("(c): a commit was made")
     git(root, "rm", "-q", "--cached", f"{QFC}/tasks.md")
     (root / QFC / "tasks.md").unlink()
     r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan jóváhagyva")
     if r.returncode != 0:
-        problems.append(f"(c) törlés után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"(c) after deletion: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     _qf_doc(root, "spec-plan.md", "Piszkozat")                                 # (d2)
     _qf_doc(root, "tasks.md", "Piszkozat")
     _qf_doc(root, "spec-plan.md", "Task írásra kész")
     r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan újra jóváhagyva")
     if r.returncode != 0:
-        problems.append(f"(d2) visszalépés a 2. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"(d2) stepping back from phase 2: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     _qf_doc(root, "tasks.md", "Implementálásra kész")
     _qf_commit(ctx, root, "quick-flow-2", "QF: tasks jóváhagyva")
     _qf_doc(root, "spec-plan.md", "Task írásra kész")                          # (d)
@@ -6795,11 +6795,11 @@ def _qf_pe1(ctx):
                                              encoding="utf-8")
     r = _qf_commit(ctx, root, "quick-flow-1", "QF: spec-plan módosítva")
     if r.returncode != 0:
-        problems.append(f"(d) visszalépés a 3. fázisból: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"(d) stepping back from phase 3: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
-# ── cycle-status — a hibajegyek eredménye az „Eredmény” részben ──────────────
+# ── cycle-status — the bug tickets' result in the „Eredmény” part ────────────
 
 JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\n'
          '<testcase classname="tests.test_app" name="test_fixed"/>\n'
@@ -6808,8 +6808,8 @@ JUNIT = ('<?xml version="1.0"?>\n<testsuite tests="3" failures="1" skipped="1">\
 
 
 def _cs_bug_results(ctx):
-    """`igazolva` csak zöld reprodukáló teszttel; teszt nélkül, piros vagy kihagyott teszttel
-    `nem igazolt`; a `Lezárva — nem hiba` hibajegy sorában `nem hiba`."""
+    """`igazolva` only with a green reproducing test; without a test, with a red or a skipped test
+    `nem igazolt`; in the line of a `Lezárva — nem hiba` bug ticket `nem hiba`."""
     c = "specs/cycle-01-x"
     rd = f"{c}/test-report/validate/round-01"
     bug = "# Hibajegy {n} — x\n\n**Státusz:** {st}\n**Reprodukáló teszt neve:** {t}\n"
@@ -6836,11 +6836,11 @@ def _cs_bug_results(ctx):
     for name, verdict in want.items():
         line = next((ln for ln in text.splitlines() if ln.startswith(f"- `{name}` — ")), "")
         if not line[len(f"- `{name}` — "):].startswith(verdict):
-            problems.append(f"{name}: várt `{verdict}`, a sor: {line!r}")
+            problems.append(f"{name}: expected `{verdict}`, the line: {line!r}")
     return done(ctx, problems)
 
 
-# ── az apró út (`as-small-change`) scriptjei ─────────────────────────────────
+# ── the scripts of the small path (`as-small-change`) ────────────────────────
 
 SC_TESTS = ("### Tesztfájl-helyek\n\n| Kategória | Glob |\n|---|---|\n| unit | `tests/test_*.py` |\n\n")
 
@@ -6861,35 +6861,35 @@ def _scc(ctx, root, *args):
 
 
 def _scc_levels(ctx):
-    """A méret-őr: belefér · quick-flow (4 fájl, 31 sor, nem követett új fájl, tesztfájl) ·
-    teljes ciklus (a határ háromszorosa fölött); a határ a `conventions.md`-ből is."""
+    """The size guard: fits · quick-flow (4 files, 31 lines, an untracked new file, a test file) ·
+    full cycle (above three times the limit); the limit from `conventions.md` too."""
     problems = []
     root = _sc_repo(ctx)
     (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
     r, d = _scc(ctx, root)
     if r.returncode != 0 or d.get("level") != "ok" or d.get("files") != 1 or d.get("lines") != 2:
-        problems.append(f"egy sor: rc={r.returncode} {d}")
+        problems.append(f"one line: rc={r.returncode} {d}")
     (root / "new.txt").write_text("\n".join(["x"] * 31) + "\n", encoding="utf-8")
     r, d = _scc(ctx, root)
     if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("lines") != 33:
-        problems.append(f"31 új (nem követett) sor: rc={r.returncode} {d}")
+        problems.append(f"31 new (untracked) lines: rc={r.returncode} {d}")
     (root / "new.txt").unlink()
     for name in ("a", "b"):
         (root / "src" / f"{name}.py").write_text(f"{name} = 2\n", encoding="utf-8")
     (root / "src" / "c.py").write_text("c = 1\n", encoding="utf-8")
     r, d = _scc(ctx, root)
     if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("files") != 4:
-        problems.append(f"négy fájl: rc={r.returncode} {d}")
+        problems.append(f"four files: rc={r.returncode} {d}")
     git(root, "checkout", "-q", "--", "src")
     (root / "src" / "c.py").unlink()
     (root / "tests" / "test_app.py").write_text("x = 2\n", encoding="utf-8")
     r, d = _scc(ctx, root)
     if r.returncode != 1 or d.get("level") != "quick-flow" or d.get("test_files") != ["tests/test_app.py"]:
-        problems.append(f"tesztfájl: rc={r.returncode} {d}")
+        problems.append(f"test file: rc={r.returncode} {d}")
     git(root, "checkout", "-q", "--", "tests")
     (root / "big.txt").write_text("\n".join(["x"] * 91) + "\n", encoding="utf-8")
     r = script(ctx, "small-change-check.py", cwd=root)
-    expect(r, 1, "/as-add-cycles", problems=problems, label="91 sor (teljes ciklus)")
+    expect(r, 1, "/as-add-cycles", problems=problems, label="91 lines (full cycle)")
     (root / "big.txt").unlink()
     root2 = _sc_repo(type("C", (), {"workdir": ctx.workdir / "b"})(),
                      extra="")
@@ -6905,25 +6905,25 @@ def _scc_levels(ctx):
     except ValueError:
         d = {}
     if r.returncode != 1 or d.get("limit_files") != 1 or d.get("limit_lines") != 1:
-        problems.append(f"a conventions.md határa (1/1): rc={r.returncode} {d}")
+        problems.append(f"the limit of conventions.md (1/1): rc={r.returncode} {d}")
     return done(ctx, problems)
 
 
 def _sc_open(ctx):
-    """`cycle-open.py --flow small-change`: az ág a sablonból, mappa és szám nélkül; `<jira>`
-    nélkül megáll; No-VCS-ben `exit 2`."""
+    """`cycle-open.py --flow small-change`: the branch from the template, without a folder and a number; without
+    `<jira>` it stops; in No-VCS `exit 2`."""
     problems = []
     root = _sc_repo(ctx)
     (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
     r, d = _co(ctx, root, "--create", "config-timeout", "--flow", "small-change")
     if r.returncode != 0 or d.get("branch") != "feature/small-change-config-timeout" or d.get("folder") is not None \
             or (root / "specs").exists() or "app.yaml" not in git(root, "status", "--short").stdout:
-        problems.append(f"alap: rc={r.returncode} {d}")
+        problems.append(f"base: rc={r.returncode} {d}")
     root2 = project(type("C", (), {"workdir": ctx.workdir / "j"})(),
                     conventions().replace("`feature/cycle-NN-<name>`", "`feature/<jira>-cycle-NN-<name>`"))
     r, d = _co(ctx, root2, "--create", "x", "--flow", "small-change")
     if r.returncode != 2:
-        problems.append(f"<jira> nélkül: rc={r.returncode} {d}")
+        problems.append(f"without <jira>: rc={r.returncode} {d}")
     r, d = _co(ctx, root2, "--create", "x", "--flow", "small-change", "--jira", "ABC-7")
     if r.returncode != 0 or d.get("branch") != "feature/ABC-7-small-change-x":
         problems.append(f"--jira: rc={r.returncode} {d}")
@@ -6935,8 +6935,8 @@ def _sc_open(ctx):
 
 
 def _sc_commit(pr):
-    """`phase-commit.py --phase small-change`: PR nélkül fast-forward a fő ágra és az ág
-    törlése; PR-rel az ág marad; a záró farok a beolvasztást, illetve a push parancsát adja."""
+    """`phase-commit.py --phase small-change`: without a PR fast-forward onto the main branch and deleting the
+    branch; with a PR the branch stays; the closing tail gives the merge, or the push command."""
     def run(ctx):
         problems = []
         root = _sc_repo(ctx, pr=pr)
@@ -6948,18 +6948,18 @@ def _sc_commit(pr):
         main_subject = git(root, "log", "-1", "--format=%s", "main").stdout.strip()
         if pr == "no":
             if r.returncode != 0 or branch != "main" or exists or main_subject != "chore: timeout 60":
-                problems.append(f"PR nélkül: rc={r.returncode} ág={branch} megvan={exists} main=`{main_subject}` — "
+                problems.append(f"without a PR: rc={r.returncode} branch={branch} exists={exists} main=`{main_subject}` — "
                                 f"{(r.stdout + r.stderr).strip()[-200:]}")
         else:
-            expect(r, 0, "git push -u origin feature/small-change-config-timeout", problems=problems, label="PR-rel")
+            expect(r, 0, "git push -u origin feature/small-change-config-timeout", problems=problems, label="with a PR")
             if branch != "feature/small-change-config-timeout" or main_subject == "chore: timeout 60":
-                problems.append(f"PR-rel: ág={branch} main=`{main_subject}`")
+                problems.append(f"with a PR: branch={branch} main=`{main_subject}`")
         return done(ctx, problems)
     return run
 
 
 def _sc_not_ff(ctx):
-    """Ha a fő ág közben előrement, nincs beolvasztás: `exit 1`, a munkafa az ágon."""
+    """If the main branch moved ahead meanwhile, there is no merge: `exit 1`, the worktree on the branch."""
     root = _sc_repo(ctx)
     (root / "config" / "app.yaml").write_text("timeout: 60\nretries: 3\n", encoding="utf-8")
     _co(ctx, root, "--create", "t", "--flow", "small-change")
@@ -6971,45 +6971,45 @@ def _sc_not_ff(ctx):
     git(root, "stash", "pop", "-q")
     r = script(ctx, "phase-commit.py", "--phase", "small-change", "--message", "chore: t", cwd=root)
     problems = []
-    expect(r, 1, "--ff-only", problems=problems, label="nem fast-forward")
+    expect(r, 1, "--ff-only", problems=problems, label="not fast-forward")
     if git(root, "branch", "--show-current").stdout.strip() != "feature/small-change-t" \
             or git(root, "log", "-1", "--format=%s", "main").stdout.strip() != "közben":
-        problems.append("a megállás után nem az ágon áll, vagy a fő ág megváltozott")
+        problems.append("after the stop it is not on the branch, or the main branch changed")
     return done(ctx, problems)
 
 
 def _sc_version(ctx):
-    """`version-bump.py --small-change`: PATCH a fő ág `VERSION`-jéből, nyom nélkül; ciklussal
-    együtt használati hiba."""
+    """`version-bump.py --small-change`: PATCH from the main branch's `VERSION`, without a trace; together with
+    a cycle a usage error."""
     root = _sc_repo(ctx)
     _co(ctx, root, "--create", "v", "--flow", "small-change")
     problems = []
     r = script(ctx, "version-bump.py", "--small-change", cwd=root)
     expect(r, 0, "VERSION_NEXT=1.4.1", "VERSION_STEP=PATCH", "CHANGED\tVERSION", problems=problems, label="--small-change")
     if (root / "VERSION").read_text(encoding="utf-8").strip() != "1.4.1" or list(root.rglob("version-bump.json")):
-        problems.append("a VERSION nem 1.4.1, vagy nyom keletkezett")
+        problems.append("VERSION is not 1.4.1, or a trace was created")
     r = script(ctx, "version-bump.py", "specs/x", "--small-change", cwd=root)
-    expect(r, 2, problems=problems, label="ciklussal együtt")
+    expect(r, 2, problems=problems, label="together with a cycle")
     return done(ctx, problems)
 
 
 def _sc_entry(ctx):
-    """A belépő: az apró út a fő ág előresietésén nem áll meg, de el nem döntött Review and
-    merge szakasznál igen."""
+    """The entry: the small path does not stop on the main branch moving ahead, but on an undecided Review and
+    merge section it does."""
     problems = []
     root = project(ctx, conventions())
     r = script(ctx, "main-ahead-check.py", "--skill", "as-small-change", cwd=root)
-    expect(r, 0, problems=problems, label="kész konvenciók")
+    expect(r, 0, problems=problems, label="finished conventions")
     root2 = project(type("C", (), {"workdir": ctx.workdir / "u"})(), conventions(pr="undecided"))
     r = script(ctx, "main-ahead-check.py", "--skill", "as-small-change", cwd=root2)
     expect(r, 1, "/as-project-setup", problems=problems, label="undecided Review and merge")
     return done(ctx, problems)
 
 
-# ── dod-check — a bizonyíték-címke mindkét prompt-nyelven ────────────────────
+# ── dod-check — the evidence label in both prompt languages ──────────────────
 
 def _dod_evidence_label(ctx):
-    """A `_evidence:_` (angol promptból) és a `_bizonyíték:_` címke egyaránt bizonyíték."""
+    """The `_evidence:_` (from the English prompt) and the `_bizonyíték:_` label are both evidence."""
     c = "specs/cycle-01-x"
     spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _evidence:_ `manual: kézi ellenőrzés`\n"
             "- [ ] **DoD-02** — b\n      · _bizonyíték:_ `manual: kézi ellenőrzés`\n")
@@ -7020,15 +7020,15 @@ def _dod_evidence_label(ctx):
     for dod in ("DoD-01", "DoD-02"):
         line = next((ln for ln in text.splitlines() if dod in ln), "")
         if not line or "kézi ellenőrzés" not in line:
-            problems.append(f"{dod}: a bizonyíték nem olvasódott be — {line!r} / {text.strip()[-200:]}")
+            problems.append(f"{dod}: the evidence was not read in — {line!r} / {text.strip()[-200:]}")
     return done(ctx, problems)
 
 
 
 def _dod_text_cases(ctx):
-    """Riport-eszköz nélküli projekt: a `run-tests.py` a `unittest -v`/`pytest -v` szöveges
-    kimenetéből tesztenkénti sorokat ír (`cases`), és a `dod-check.py` tesztnév-bizonyítéka
-    ezekből igazolható — a zöld teszt ✓, a bukott ✗ (`exit 1`)."""
+    """A project without a report tool: `run-tests.py` writes per-test lines (`cases`) from the text
+    output of `unittest -v`/`pytest -v`, and the test-name evidence of `dod-check.py` can be
+    proven from them — the green test ✓, the failed one ✗ (`exit 1`)."""
     probe = ("import importlib.util, json, os, sys\n"
              "sys.path.insert(0, os.path.dirname(sys.argv[1]))\n"
              "spec = importlib.util.spec_from_file_location('rt', sys.argv[1])\n"
@@ -7055,17 +7055,17 @@ def _dod_text_cases(ctx):
     rd = f"{c}/test-report/validate/round-01"
     root = project(ctx, conventions(), files={f"{c}/spec.md": spec, f"{rd}/results.json": results})
     r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
-    expect(r, 0, "DoD-01", "DoD-02", problems=problems, label="zöld tesztnév-bizonyíték")
+    expect(r, 0, "DoD-01", "DoD-02", problems=problems, label="green test-name evidence")
     (root / c / "spec.md").write_text(spec.replace("`test_py`", "`test_bad`"), encoding="utf-8")
     r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
-    expect(r, 1, "DoD-02", problems=problems, label="bukott teszt")
+    expect(r, 1, "DoD-02", problems=problems, label="failed test")
     return done(ctx, problems)
 
 
 def _dod_plan_chain(ctx):
-    """A viselkedés-szintű bizonyíték (`[tesztnév: …]`) a terv láncán oldódik fel: a
-    `Spec-lefedettség` `DoD-01` → `TC-01`, az adatlap `test_ok` → `TC-01`, a zöld `test_ok` → ✓;
-    a terven sem feloldható leírás `?`; egy le nem futott, azonosító-alakú tesztnév ✗."""
+    """The behavior-level evidence (`[tesztnév: …]`) resolves on the plan's chain: the
+    `Spec-lefedettség` `DoD-01` → `TC-01`, the data sheet `test_ok` → `TC-01`, the green `test_ok` → ✓;
+    a description not resolvable on the plan either is `?`; an identifier-shaped test name that did not run is ✗."""
     c = "specs/cycle-01-x"
     spec = ("# Spec\n\n## Definition of done\n\n"
             "- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: a slugify kisbetűsít]`\n"
@@ -7091,14 +7091,14 @@ def _dod_plan_chain(ctx):
         if ln.startswith("| DoD-"):
             rows.setdefault(ln.split("|")[1].strip(), ln.split("|")[2].strip())
     if r.returncode != 1 or rows != {"DoD-01": "✓", "DoD-02": "?", "DoD-03": "✗"}:
-        problems.append(f"rc={r.returncode} (várt 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
+        problems.append(f"rc={r.returncode} (expected 1) {rows} — {(r.stdout + r.stderr).strip()[-300:]}")
     return done(ctx, problems)
 
 def _dod_cmd_plan_chain(ctx):
-    """Egy leírás-alakú `cmd:` bizonyíték (`cmd: a build és a formátum-ellenőrzés a terv szerint`) a terv láncán
-    oldódik fel: a `Spec-lefedettség` `DoD-04` → `TS-06`, a forgatókönyv lépésének parancsa
-    (`./mvnw -B -ntp clean verify`) a lefutott kategória parancsával (`./mvnw -B verify`) egyenértékű → annak az
-    állapota: zöld → ✓, bukott → ✗; egyenértékű lefutott parancs nélkül ✗ marad."""
+    """A description-shaped `cmd:` evidence (`cmd: a build és a formátum-ellenőrzés a terv szerint`) resolves on the plan's
+    chain: the `Spec-lefedettség` `DoD-04` → `TS-06`, the command of the scenario's step
+    (`./mvnw -B -ntp clean verify`) is equivalent to the run category's command (`./mvnw -B verify`) → its
+    state: green → ✓, failed → ✗; without an equivalent run command it stays ✗."""
     c = "specs/cycle-01-x"
     spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-04** — a build zöld\n"
             "      · _bizonyíték:_ `cmd: a build és a formátum-ellenőrzés a terv szerint`\n")
@@ -7120,14 +7120,14 @@ def _dod_cmd_plan_chain(ctx):
         r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
         row = next((ln.split("|")[2].strip() for ln in r.stdout.splitlines() if ln.startswith("| DoD-04")), None)
         if r.returncode != want_rc or row != want:
-            problems.append(f"{cmd} {status}: rc={r.returncode} (várt {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-300:]}")
+            problems.append(f"{cmd} {status}: rc={r.returncode} (expected {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-300:]}")
     return done(ctx, problems)
 
 
 def _dod_ti_reuse(ctx):
-    """Egy meglévő, újrahasznált teszttel (`TI-NNN`) bizonyított DoD: a `Spec-lefedettség` `DoD-01` →
-    `TI-U-0001`, a leltár-tétel futtató parancsának szelektora (`::test_up`) a zöld `test_up` → ✓; a bukott
-    teszt → ✗."""
+    """A DoD proven by an existing, reused test (`TI-NNN`): the `Spec-lefedettség` `DoD-01` →
+    `TI-U-0001`, the selector of the inventory item's run command (`::test_up`) the green `test_up` → ✓; the failed
+    test → ✗."""
     c = "specs/cycle-01-x"
     spec = "# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `[tesztnév: az egészség-végpont]`\n"
     plan = "# Terv\n\n## {ts}\n\n### {cov}\n\n| Spec | Terv | Szint |\n|---|---|---|\n| DoD-01 | `TI-U-0001` | unit |\n"
@@ -7150,15 +7150,15 @@ def _dod_ti_reuse(ctx):
         r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
         row = next((ln.split("|")[2].strip() for ln in r.stdout.splitlines() if ln.startswith("| DoD-01")), None)
         if r.returncode != want_rc or row != want or "TI-U-0001" not in r.stdout:
-            problems.append(f"{status}: rc={r.returncode} (várt {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-400:]}")
+            problems.append(f"{status}: rc={r.returncode} (expected {want_rc}) {row} — {(r.stdout + r.stderr).strip()[-400:]}")
     return done(ctx, problems)
 
 
-# ── analyze-gate-check — a jóvá nem hagyott feltevés ────────────────────────
+# ── analyze-gate-check — the unapproved assumption ──────────────────────────
 
 def _ag_open_assumption(ctx):
-    """`--temp-only`: egy `- [ ] FT-NN` sorral a spec nem zárható (`FT1`, `exit 1`); a
-    jóváhagyott (`- [x]`) sorral a kapu átmegy."""
+    """`--temp-only`: with a `- [ ] FT-NN` line the spec cannot be closed (`FT1`, `exit 1`); with the
+    approved (`- [x]`) line the gate passes."""
     c = "specs/cycle-01-x"
     spec = ("# Spec\n\n## Ideiglenes szerkezetek\n\nnincs ideiglenes szerkezet\n\n"
             "## Feltevések (jóváhagyandó)\n\n- [{mark}] FT-01 — 30 mp időkorlát — elég a mai terheléshez\n\n"
@@ -7167,14 +7167,14 @@ def _ag_open_assumption(ctx):
                                               "specs/roadmap.md": "# Roadmap\n"})
     problems = []
     r = script(ctx, "analyze-gate-check.py", c, "--temp-only", cwd=root)
-    expect(r, 1, "FT1", "FT-01", problems=problems, label="nyitott feltevés")
+    expect(r, 1, "FT1", "FT-01", problems=problems, label="open assumption")
     (root / c / "spec.md").write_text(spec.format(mark="x"), encoding="utf-8")
     r = script(ctx, "analyze-gate-check.py", c, "--temp-only", cwd=root)
-    expect(r, 0, problems=problems, label="jóváhagyott feltevés")
+    expect(r, 0, problems=problems, label="approved assumption")
     return done(ctx, problems)
 
 
-# ── round-log — az LLM-szöveg fájlon át ──────────────────────────────────────
+# ── round-log — the LLM text through a file ──────────────────────────────────
 
 def _round_log_files(ctx):
     root = ctx.workdir / "proj"
@@ -7200,16 +7200,16 @@ def _round_log_files(ctx):
     text = (root / rep).read_text(encoding="utf-8") if (root / rep).is_file() else ""
     for want in (tricky, "nem éri meg — `x`"):
         if want not in text:
-            problems.append(f"a riportból hiányzik (vagy sérült): {want!r}")
+            problems.append(f"missing from the report (or damaged): {want!r}")
     r = script(ctx, "round-log.py", "fix", rep, "--item", "VF-01|x|src/a.py", cwd=root)
-    expect(r, 1, "--items-file", problems=problems, label="a régi --item")
+    expect(r, 1, "--items-file", problems=problems, label="the old --item")
     return done(ctx, problems)
 
 
-# ── P9 — a telepített Python-előtag és a kódolás ─────────────────────────────
+# ── P9 — the installed Python prefix and the encoding ────────────────────────
 
 def _python_prefix(ctx):
-    """A telepítő által kiválasztott parancs a telepített fában: csak az az előtag áll."""
+    """The command chosen by the installer in the installed tree: only that prefix stands."""
     dest = ctx.workdir / "proj"
     dest.mkdir()
     r = ctx.run([sys.executable, str(SCRIPTS / "install-helper.py"), "claude", str(ROOT), str(dest),
@@ -7217,20 +7217,20 @@ def _python_prefix(ctx):
                 cwd=ROOT, stdin_devnull=True, timeout=300)
     problems = []
     if r.returncode != 0:
-        return Result("fail", f"a telepítés bukott (rc={r.returncode})")
+        return Result("fail", f"the install failed (rc={r.returncode})")
     skills = dest / ".claude" / "skills"
     texts = [f.read_text(encoding="utf-8") for f in skills.rglob("*.md")]
     good = sum(t.count("py -3 .claude/scripts/") for t in texts)
     bad = sum(t.count("python3 .claude/scripts/") for t in texts)
     if good == 0 or bad != 0:
-        problems.append(f"a telepített előtag: `py -3` {good}×, `python3` {bad}×")
+        problems.append(f"the installed prefix: `py -3` {good}×, `python3` {bad}×")
     return done(ctx, problems)
 
 
 def _agent_gitignore(ctx):
-    """Izolált telepítésnél az ágens-fájlok a `.gitignore`-ban (a telepített utak második szintje és a
-    nyilvántartás), a `.github/workflows/` nem; a követett ágens-fájlokhoz a `git rm -r --cached` parancs
-    sora, a git indexe érintetlen; központosított újratelepítés a blokkot kiveszi."""
+    """On an isolated install the agent files are in `.gitignore` (the second level of the installed paths and the
+    registry), `.github/workflows/` is not; for tracked agent files the line of the `git rm -r --cached` command,
+    the git index untouched; a centralized reinstall removes the block."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -7240,36 +7240,36 @@ def _agent_gitignore(ctx):
     git(root, "init", "-q", "-b", "main"); git(root, "add", "-A"); git(root, "commit", "-q", "-m", "init")
     res = layout.install(Combo("copilot", "hu", "hu"), root)
     if res.returncode != 0:
-        return done(ctx, [f"a telepítés bukott — {(res.stdout + res.stderr)[-300:]}"])
+        return done(ctx, [f"the install failed — {(res.stdout + res.stderr)[-300:]}"])
     gi = (root / ".gitignore").read_text(encoding="utf-8")
     for rule in (".github/agents/", ".github/skills/", ".github/scripts/", ".github/alespec-blocks/",
                  ".github/alespec-install.json", ".github/copilot/settings.json"):
         if rule not in gi.splitlines():
-            problems.append(f"izolált: hiányzik a `.gitignore` szabálya: {rule}")
+            problems.append(f"isolated: the `.gitignore` rule is missing: {rule}")
     if "workflows" in gi:
-        problems.append("izolált: a `.github/workflows/` a `.gitignore`-ba került")
+        problems.append("isolated: `.github/workflows/` got into `.gitignore`")
     git(root, "add", "-A")
     staged = git(root, "diff", "--cached", "--name-only").stdout.split()
     leak = [f for f in staged if f.startswith(".github/") and f != ".github/workflows/ci.yml"]
     if leak:
-        problems.append(f"izolált: követhető ágens-fájl maradt: {leak[:3]}")
+        problems.append(f"isolated: a trackable agent file remained: {leak[:3]}")
     git(root, "commit", "-q", "-m", "telepítés")
     git(root, "add", "-f", ".github/agents"); git(root, "commit", "-q", "-m", "régi: követett ágensek")
     res = layout.install(Combo("copilot", "hu", "hu"), root)
     if "git rm -r --cached -- .github/agents" not in res.stdout:
-        problems.append(f"követett ágens-fájl: nincs kiírva a parancs — {res.stdout[-400:]}")
+        problems.append(f"tracked agent file: the command is not printed — {res.stdout[-400:]}")
     if not git(root, "ls-files", ".github/agents").stdout.strip():
-        problems.append("követett ágens-fájl: a telepítő kivette az indexből")
+        problems.append("tracked agent file: the installer removed it from the index")
     res = layout.install(Combo("copilot", "hu", "hu", ci_agent="copilot"), root,
                          extra_args=["--git-provider", "github"])
     if res.returncode != 0 or "ale-spec: agent files" in (root / ".gitignore").read_text(encoding="utf-8"):
-        problems.append(f"központosított: a blokk maradt (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
+        problems.append(f"centralized: the block remained (rc={res.returncode}) — {(res.stdout + res.stderr)[-300:]}")
     return done(ctx, problems)
 
 
 def _training_banner_on_write(ctx):
-    """A gyakorló telepítés író skilljeiben (`00`, `01` …) a „figyelmeztetés már íráskor” blokk ott áll
-    (`INCLUDE-TRAINING`), a normál telepítésben nincs nyoma (se a blokk, se a marker)."""
+    """In the training install's writing skills (`00`, `01` …) the „warning already at write time” block stands
+    (`INCLUDE-TRAINING`), in the normal install there is no trace of it (neither the block nor the marker)."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -7279,26 +7279,26 @@ def _training_banner_on_write(ctx):
         git(root, "init", "-q", "-b", "main")
         res = layout.install(Combo("claude", "hu", "hu", training=training), root)
         if res.returncode != 0:
-            problems.append(f"training={training}: a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+            problems.append(f"training={training}: the install failed — {(res.stdout + res.stderr)[-300:]}")
             continue
         skills = root / ".claude" / "skills"
         texts = {d.name: (d / "SKILL.md").read_text(encoding="utf-8") for d in skills.iterdir() if (d / "SKILL.md").is_file()}
         marker = [n for n, t in texts.items() if "INCLUDE-TRAINING" in t]
         block = [n for n, t in texts.items() if "training_banner.py <a fájl útja>" in t]
         if marker:
-            problems.append(f"training={training}: feloldatlan marker: {marker[:3]}")
+            problems.append(f"training={training}: unresolved marker: {marker[:3]}")
         want = {"as-01-add-cycles", "as-00-project-setup", "as-02-write-spec"}
         if training and not want <= set(block):
-            problems.append(f"gyakorló: hiányzik a blokk: {sorted(want - set(block))}")
+            problems.append(f"training: the block is missing: {sorted(want - set(block))}")
         if not training and block:
-            problems.append(f"normál: a blokk bekerült: {block[:3]}")
+            problems.append(f"normal: the block got in: {block[:3]}")
     return done(ctx, problems)
 
 
 def _sonar_podman_hidden(ctx):
-    """A Sonar-pluginok (`sonar-remote`, `sonar-local`): podmannál a szkenner `--userns=keep-id`-del fut (a
-    csak a tulajdonosnak olvasható `.alespec-tls/` futás-mappán a rootless konténer `AccessDeniedException`-nel
-    állt meg — a Felhasználó esete), dockernél nem; a kapcsolók között a `sonar.scanner.excludeHiddenFiles`."""
+    """The Sonar plugins (`sonar-remote`, `sonar-local`): with podman the scanner runs with `--userns=keep-id` (on the
+    owner-only readable `.alespec-tls/` run folder the rootless container stopped with `AccessDeniedException`
+    — the User's case), with docker not; among the switches `sonar.scanner.excludeHiddenFiles`."""
     import importlib.util
     problems = []
     for name in ("sonar-remote", "sonar-local"):
@@ -7310,10 +7310,10 @@ def _sonar_podman_hidden(ctx):
         if "--userns=keep-id" not in got or mod.podman_keep_id("docker run --rm img") != "docker run --rm img":
             problems.append(f"{name}: podman_keep_id — {got}")
         if mod.podman_keep_id("podman run --userns=auto img").count("--userns") != 1:
-            problems.append(f"{name}: a meglévő --userns mellé is betette")
+            problems.append(f"{name}: it also added it next to the existing --userns")
         text = (ROOT / "prompts" / "plugins" / name / "run.py").read_text(encoding="utf-8")
         if '"sonar.scanner.excludeHiddenFiles", "true"' not in text:
-            problems.append(f"{name}: nincs `sonar.scanner.excludeHiddenFiles`")
+            problems.append(f"{name}: no `sonar.scanner.excludeHiddenFiles`")
     return done(ctx, problems)
 
 
@@ -7324,7 +7324,7 @@ PRODUCT_SCRIPTS = ("alespec-version", "cycle-status", "local-tls", "main-ahead-c
 
 
 def _cp1252(ctx):
-    """A termék-scriptek régi kódlapú konzolon (`cp1252`) sem buknak el a kiírásnál."""
+    """The product scripts do not fail at printing on an old code-page console (`cp1252`) either."""
     problems = []
     env = dict(os.environ, PYTHONIOENCODING="cp1252")
     for name in PRODUCT_SCRIPTS:
@@ -7336,8 +7336,8 @@ def _cp1252(ctx):
 
 
 def _pcm_generated_files(ctx):
-    """A szűk szabályú fázisok (`01`, `report-bug-fix`) commitja után a generált
-    `cycle-status.md` sem marad commitolatlanul — a munkafa tiszta."""
+    """After the commit of the narrow-rule phases (`01`, `report-bug-fix`) the generated
+    `cycle-status.md` does not stay uncommitted either — the worktree is clean."""
     problems = []
     root, c = _pcm_repo(ctx)
     (root / c / "cycle-design-input.md").write_text("# design\n", encoding="utf-8")
@@ -7345,19 +7345,19 @@ def _pcm_generated_files(ctx):
     r = _pcm(ctx, root, "--phase", "01", "--cycle", c, "--no-close")
     dirty = git(root, "status", "--porcelain").stdout.strip()
     if r.returncode != 0 or dirty:
-        problems.append(f"01: rc={r.returncode}, piszkos: {dirty!r}")
+        problems.append(f"01: rc={r.returncode}, dirty: {dirty!r}")
     (root / c / "bugfix-01").mkdir()
     (root / c / "bugfix-01" / "bug-report.md").write_text("# Hiba\n\n**Státusz:** Rögzítve\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "report-bug-fix", "--cycle", c, "--bugfix", "01", "--no-close")
     dirty = git(root, "status", "--porcelain").stdout.strip()
     if r.returncode != 0 or dirty:
-        problems.append(f"report-bug-fix: rc={r.returncode}, piszkos: {dirty!r}")
+        problems.append(f"report-bug-fix: rc={r.returncode}, dirty: {dirty!r}")
     return done(ctx, problems)
 
 
 def _phase_close_not_a_bug(ctx):
-    """A „nem hiba” hibajegy után a `report-bug` farka nem ajánl szinkronizálást; a
-    `Rögzítve` hibajegy (lezárt spec mellett) igen."""
+    """After a „nem hiba” bug ticket the tail of `report-bug` does not suggest a sync; after a
+    `Rögzítve` bug ticket (with a closed spec) it does."""
     c = "specs/cycle-01-x"
     spec = "# Spec\n\n**Státusz:** Tervezésre kész\n"
     root = project(ctx, conventions(), cycle="cycle-01-x", branch="feature/cycle-01-x",
@@ -7370,15 +7370,15 @@ def _phase_close_not_a_bug(ctx):
         r = script(ctx, "phase-close.py", "--phase", "report-bug", "--result", "pass", "--cycle", c, cwd=root)
         has = "/as-synchronize" in (r.stdout or "")
         if r.returncode != 0 or has != want_sync:
-            problems.append(f"{status}: rc={r.returncode}, szinkron-ajánlás={has} (várt {want_sync}) — "
+            problems.append(f"{status}: rc={r.returncode}, sync suggestion={has} (expected {want_sync}) — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
 def _phase_close_09a_sdd(ctx):
-    """A `09a` farka az `SDD mode` szerint: központosított úton nincs `/as-merge`, a CI-ről szóló
-    mondat és az `/as-finish-pr` kódblokk áll; izolált úton a `/clear`, az `/as-merge` kódblokk és a
-    szolgáltatónál beolvasztott PR sora (`/as-finish-pr`); a hibás érték `exit 2`."""
+    """The tail of `09a` per `SDD mode`: on the centralized path there is no `/as-merge`, the sentence about CI
+    and the `/as-finish-pr` code block stand; on the isolated path `/clear`, the `/as-merge` code block and the
+    line of the PR merged at the provider (`/as-finish-pr`); a wrong value is `exit 2`."""
     keys = json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
     c = "specs/cycle-01-x"
     problems = []
@@ -7393,14 +7393,14 @@ def _phase_close_09a_sdd(ctx):
         if mode == "centralized":
             expect(r, 0, keys["pc_09a_centralized"], f"/as-finish-pr input: @{c}", problems=problems, label=mode)
             if "/as-merge " in out:
-                problems.append(f"{mode}: a farokban `/as-merge` áll — {out.strip()[-240:]}")
+                problems.append(f"{mode}: `/as-merge` stands in the tail — {out.strip()[-240:]}")
         elif mode == "isolated":
             expect(r, 0, keys["pc_clear"], f"/as-merge input: @{c}", f"/as-finish-pr input: @{c}",
                    problems=problems, label=mode)
         else:
             expect(r, 2, "SDD mode", problems=problems, label=mode)
-    # szabály alapú zárás (L35-D14): a `.ci/`-ben csak a README áll, `CI_AGENT="none"` → a szabályok
-    # mondata, az `/as-finish-pr` marad; egy belépő mellett a CI mondata
+    # rule-based close (L35-D14): only the README stands in `.ci/`, `CI_AGENT="none"` → the rules'
+    # sentence, `/as-finish-pr` stays; with an entry the CI's sentence
     (root / "conventions.md").write_text(
         conventions(pr="yes").replace("**SDD mode:** isolated", "**SDD mode:** centralized"), encoding="utf-8")
     (root / ".ci").mkdir(exist_ok=True)
@@ -7409,21 +7409,21 @@ def _phase_close_09a_sdd(ctx):
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
     expect(r, 0, keys["pc_09a_rules"], f"/as-finish-pr input: @{c}", problems=problems, label="rules")
     if keys["pc_09a_centralized"] in (r.stdout or ""):
-        problems.append("rules: a CI mondata is kiíródott")
+        problems.append("rules: the CI's sentence was printed too")
     (root / ".ci" / "ci-run-skill.sh").write_text('CI_AGENT="claude-code"\n', encoding="utf-8")
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", c, cwd=root)
-    expect(r, 0, keys["pc_09a_centralized"], problems=problems, label="rules+belépő")
+    expect(r, 0, keys["pc_09a_centralized"], problems=problems, label="rules+entry")
     return done(ctx, problems)
 
 
-# ── a szolgáltatónál beolvasztott PR utáni lezárás (`finish-pr.py`, `/as-finish-pr`) ──────────
+# ── the close after a PR merged at the provider (`finish-pr.py`, `/as-finish-pr`) ─────────────
 
 FP_CYCLE = "specs/cycle-01-x"
 
 
 def _fp_repo(ctx, name, provider="GitHub", pr=True):
-    """(gyökér, env): a ciklus ága `✅`-tel a roadmapban felküldve (ahogy az `/as-create-pr` hagyja),
-    és — `pr` mellett — a PR / MR megnyitva a csonknál; a csonkok a PATH elején."""
+    """(root, env): the cycle branch with `✅` in the roadmap pushed (as `/as-create-pr` leaves it),
+    and — with `pr` — the PR / MR opened at the stub; the stubs at the front of PATH."""
     root = ctx.workdir / name
     root.mkdir()
     conv = conventions(pr="yes") + f"## Merge stratégia\n\n- **Szolgáltató:** {provider}\n- **Merge típusa:** squash\n\n"
@@ -7456,31 +7456,31 @@ def _fp_branch(root):
 
 
 def _finish_pr_github(ctx):
-    """GitHub: nyitott PR → `exit 1` (a `fp_open` mondata), az ág nem vált; a szolgáltatónál
-    (a csonkkal, squash) beolvasztva → `exit 0`, a fő ágon állunk, a fő ág a beolvasztott commitot
-    hordozza, a roadmap `✅`-je megvan; a `phase-close --phase 09c` a következő ciklust adja."""
+    """GitHub: open PR → `exit 1` (the sentence of `fp_open`), the branch does not switch; merged at the provider
+    (with the stub, squash) → `exit 0`, we stand on the main branch, the main branch carries the merged commit,
+    the roadmap's `✅` is there; `phase-close --phase 09c` gives the next cycle."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "gh")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 1, keys["fp_open"].split("{url}")[0], problems=problems, label="nyitott PR")
+    expect(r, 1, keys["fp_open"].split("{url}")[0], problems=problems, label="open PR")
     if _fp_branch(root) != "feature/cycle-01-x":
-        problems.append(f"nyitott PR: ágat váltott ({_fp_branch(root)})")
+        problems.append(f"open PR: switched branch ({_fp_branch(root)})")
     _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
     expect(r, 0, keys["fp_merged"].split("{url}")[0], keys["fp_roadmap_closed"], problems=problems,
-           label="beolvasztott PR")
+           label="merged PR")
     if _fp_branch(root) != "main":
-        problems.append(f"beolvasztott PR: nem a fő ágon állunk ({_fp_branch(root)})")
+        problems.append(f"merged PR: we are not on the main branch ({_fp_branch(root)})")
     if "✅" not in (root / "specs" / "roadmap.md").read_text(encoding="utf-8"):
-        problems.append("beolvasztott PR: a fő ág roadmapján nincs `✅`")
+        problems.append("merged PR: no `✅` on the main branch's roadmap")
     r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", FP_CYCLE, cwd=root, env=env)
     expect(r, 0, "cycle-02", problems=problems, label="phase-close 09c")
     return done(ctx, problems)
 
 
 def _finish_pr_gitlab(ctx):
-    """GitLab: a beolvasztott MR (`glab mr list --all -F json`, `merged`) után `exit 0`, a fő ágon."""
+    """GitLab: after the merged MR (`glab mr list --all -F json`, `merged`) `exit 0`, on the main branch."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "gl", provider="GitLab")
@@ -7488,14 +7488,14 @@ def _finish_pr_gitlab(ctx):
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
     expect(r, 0, keys["fp_merged"].split("{url}")[0], keys["fp_roadmap_closed"], problems=problems, label="GitLab")
     if _fp_branch(root) != "main":
-        problems.append(f"GitLab: nem a fő ágon állunk ({_fp_branch(root)})")
+        problems.append(f"GitLab: we are not on the main branch ({_fp_branch(root)})")
     return done(ctx, problems)
 
 
 def _finish_pr_reused_branch(ctx):
-    """Ugyanarról az ágról két MR (a Felhasználó GitLab-esete): a `!1` beolvadt, az ág újabb commitot
-    kapott → MR nélkül `exit 1` (`fp_stale`), ágváltás nélkül; a nyitott `!2` mellett `exit 1`
-    (`fp_open`) — a régi, beolvasztott `!1` nem számít; a `!2` beolvasztása után `exit 0`."""
+    """Two MRs from the same branch (the User's GitLab case): `!1` merged, the branch got a newer commit
+    → without an MR `exit 1` (`fp_stale`), without a branch switch; with the open `!2` `exit 1`
+    (`fp_open`) — the old, merged `!1` does not count; after merging `!2` `exit 0`."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "reuse", provider="GitLab")
@@ -7503,42 +7503,42 @@ def _finish_pr_reused_branch(ctx):
     (root / FP_CYCLE / "spec.md").write_text("# Spec\n\nújabb\n", encoding="utf-8")
     git(root, "commit", "-q", "-am", "újabb commit"); git(root, "push", "-q")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 1, keys["fp_stale"].split("(")[0], problems=problems, label="újabb commit, MR nélkül")
+    expect(r, 1, keys["fp_stale"].split("(")[0], problems=problems, label="newer commit, without an MR")
     if _fp_branch(root) != "feature/cycle-01-x":
-        problems.append("újabb commit, MR nélkül: ágat váltott")
+        problems.append("newer commit, without an MR: switched branch")
     _er_tool(root, env["PATH"], "GitLab", "mr", "create", "--source-branch", "feature/cycle-01-x",
              "--target-branch", "main", "--title", "cycle-01 (2)", "--description", "x", "--yes")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 1, keys["fp_open"].split("{url}")[0], problems=problems, label="nyitott !2, beolvasztott !1 mellett")
+    expect(r, 1, keys["fp_open"].split("{url}")[0], problems=problems, label="open !2, with a merged !1")
     if _fp_branch(root) != "feature/cycle-01-x":
-        problems.append("nyitott !2: ágat váltott")
+        problems.append("open !2: switched branch")
     _er_tool(root, env["PATH"], "GitLab", "mr", "merge", "2", "--yes")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 0, keys["fp_merged"].split("{url}")[0], problems=problems, label="a !2 beolvasztva")
+    expect(r, 0, keys["fp_merged"].split("{url}")[0], problems=problems, label="!2 merged")
     return done(ctx, problems)
 
 
 def _finish_pr_stops(ctx):
-    """A megállások: beolvasztás nélkül lezárt PR → `exit 1`; nincs PR → `exit 1`; piszkos munkafa
-    egy beolvasztott PR után → `exit 1`, ágváltás nélkül; Bitbucket → `exit 3` (nem kérdezhető),
-    `--merged`-del `exit 0`; a fő ág roadmapján hiányzó `✅` → `exit 0` és a figyelmeztető sor."""
+    """The stops: a PR closed without merging → `exit 1`; no PR → `exit 1`; a dirty worktree
+    after a merged PR → `exit 1`, without a branch switch; Bitbucket → `exit 3` (cannot be queried),
+    with `--merged` `exit 0`; a missing `✅` on the main branch's roadmap → `exit 0` and the warning line."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "closed")
     _er_tool(root, env["PATH"], "GitHub", "pr", "close", "1")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 1, keys["fp_closed"].split("{url}")[0], problems=problems, label="lezárt PR")
+    expect(r, 1, keys["fp_closed"].split("{url}")[0], problems=problems, label="closed PR")
     root, env = _fp_repo(ctx, "nopr", pr=False)
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
-    expect(r, 1, "feature/cycle-01-x", problems=problems, label="nincs PR")
+    expect(r, 1, "feature/cycle-01-x", problems=problems, label="no PR")
     root, env = _fp_repo(ctx, "dirty")
     _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
     (root / FP_CYCLE / "spec.md").write_text("# Spec\n\nmódosítva\n", encoding="utf-8")
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
     expect(r, 1, keys["fp_dirty"].split("{files}")[0] + "specs/cycle-01-x/spec.md", problems=problems,
-           label="piszkos munkafa")
+           label="dirty worktree")
     if _fp_branch(root) != "feature/cycle-01-x":
-        problems.append("piszkos munkafa: ágat váltott")
+        problems.append("dirty worktree: switched branch")
     root, env = _fp_repo(ctx, "bb", provider="Bitbucket Cloud", pr=False)
     r = script(ctx, "finish-pr.py", FP_CYCLE, cwd=root, env=env)
     expect(r, 3, "Bitbucket Cloud", problems=problems, label="Bitbucket")
@@ -7551,42 +7551,42 @@ def _finish_pr_stops(ctx):
     git(root, "reset", "-q", "--hard", "HEAD~1"); git(root, "switch", "-q", "feature/cycle-01-x")
     r = script(ctx, "finish-pr.py", FP_CYCLE, "--merged", cwd=root, env=env)
     expect(r, 0, keys["fp_merged_told"].split("(")[0], keys["fp_roadmap_open"].split("`")[0], problems=problems,
-           label="Bitbucket --merged, ✅ nélkül")
+           label="Bitbucket --merged, without ✅")
     if _fp_branch(root) != "main" or git(root, "log", "-1", "--format=%s").stdout.strip() != "squash":
-        problems.append(f"Bitbucket --merged: a fő ág nem a beolvasztott ({_fp_branch(root)})")
+        problems.append(f"Bitbucket --merged: the main branch is not the merged one ({_fp_branch(root)})")
     return done(ctx, problems)
 
 
 def _setup_branch(ctx):
-    """`setup-branch.py`: a fő ágon új ág (`feature/project-setup`, foglalt névnél `-2`), akkor is, ha már
-    vannak ciklusok; egy ciklus ágán marad (`cycle`); a beállítás ágán folytat; más ágon `exit 1`."""
+    """`setup-branch.py`: on the main branch a new branch (`feature/project-setup`, for a taken name `-2`), even if there
+    are cycles already; on a cycle's branch it stays (`cycle`); on the setup branch it continues; on another branch `exit 1`."""
     problems = []
     root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x")
     r = script(ctx, "setup-branch.py", cwd=root)
-    expect(r, 0, "SETUP-BRANCH: feature/project-setup (new)", problems=problems, label="fő ág")
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup (new)", problems=problems, label="main branch")
     if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "feature/project-setup":
-        problems.append("fő ág: nem váltott a beállítás ágára")
+        problems.append("main branch: did not switch to the setup branch")
     r = script(ctx, "setup-branch.py", cwd=root)
-    expect(r, 0, "SETUP-BRANCH: feature/project-setup (continued)", problems=problems, label="folytatás")
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup (continued)", problems=problems, label="continuation")
     git(root, "switch", "-q", "main")
     r = script(ctx, "setup-branch.py", "--dry-run", cwd=root)
-    expect(r, 0, "SETUP-BRANCH: feature/project-setup-2 (new)", problems=problems, label="foglalt név")
+    expect(r, 0, "SETUP-BRANCH: feature/project-setup-2 (new)", problems=problems, label="taken name")
     if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "main":
-        problems.append("--dry-run: ágat váltott")
+        problems.append("--dry-run: switched branch")
     git(root, "switch", "-q", "-c", "feature/cycle-01-x")
     r = script(ctx, "setup-branch.py", cwd=root)
-    expect(r, 0, "SETUP-BRANCH: feature/cycle-01-x (cycle)", problems=problems, label="ciklus ága")
+    expect(r, 0, "SETUP-BRANCH: feature/cycle-01-x (cycle)", problems=problems, label="cycle's branch")
     git(root, "switch", "-q", "-c", "sajat-ag")
     r = script(ctx, "setup-branch.py", cwd=root)
-    expect(r, 1, "git switch main", problems=problems, label="más ág")
+    expect(r, 1, "git switch main", problems=problems, label="another branch")
     return done(ctx, problems)
 
 
 
 def _setup_branch_install_files(ctx):
-    """A friss telepítés commitolatlan keret-fájljai (`install_files.py`): a `00` git-preflightja nem
-    piszkos fának veszi őket (`branch` + `install_files`), a `setup-branch.py` a beállítás ágán commitolja
-    őket, a fő ág érintetlen; egy saját fájl vagy egy saját `.gitignore`-sor továbbra is `dirty`."""
+    """The uncommitted framework files of a fresh install (`install_files.py`): the git preflight of `00` does not
+    take them as a dirty tree (`branch` + `install_files`), `setup-branch.py` commits them on the setup branch,
+    the main branch untouched; an own file or an own `.gitignore` line is still `dirty`."""
     problems = []
     root = project(ctx, conventions(pr="yes"), remote=True, files={".gitignore": "target/\n"})
     git(root, "add", "-A"); git(root, "commit", "-q", "-m", "gitignore"); git(root, "push", "-q", "origin", "main")
@@ -7597,63 +7597,63 @@ def _setup_branch_install_files(ctx):
         f.write(".alespec-secrets/*\n!.alespec-secrets/README.md\n\n# ale-spec: agent files\n.claude/skills/\n")
     r, d = _gp(ctx, root, "--cycle", "feature/project-setup")
     if d.get("next") != "branch" or d.get("dirty") or len(d.get("install_files", [])) != 4:
-        problems.append(f"csak keret-fájlok: {d}")
+        problems.append(f"only framework files: {d}")
     r, d = _gp(ctx, root)
     if d.get("next") != "dirty":
-        problems.append(f"nem a beállítás hívása — a keret-fájl is piszkos: {d}")
+        problems.append(f"not the setup's call — the framework file is dirty too: {d}")
     (root / "sajat.txt").write_text("x\n", encoding="utf-8")
     with open(root / ".gitignore", "a", encoding="utf-8") as f:
         f.write("node_modules/\n")
     r, d = _gp(ctx, root, "--cycle", "feature/project-setup")
     if d.get("next") != "dirty" or sorted(d.get("dirty", [])) != [".gitignore", "sajat.txt"]:
-        problems.append(f"saját fájl és saját .gitignore-sor: {d}")
+        problems.append(f"own file and own .gitignore line: {d}")
     (root / "sajat.txt").unlink()
     lines = (root / ".gitignore").read_text(encoding="utf-8").splitlines()
     (root / ".gitignore").write_text("\n".join(lines[:-1]) + "\n", encoding="utf-8")
     r = script(ctx, "setup-branch.py", cwd=root)
-    expect(r, 0, "chore: ale-spec install files", problems=problems, label="a beállítás ága")
+    expect(r, 0, "chore: ale-spec install files", problems=problems, label="the setup branch")
     if git(root, "status", "--porcelain").stdout.strip():
-        problems.append("a keret-fájlok commitja után a fa nem tiszta")
+        problems.append("after the framework files' commit the tree is not clean")
     if git(root, "log", "-1", "--format=%s").stdout.strip() != "chore: ale-spec install files":
-        problems.append("nincs `chore: ale-spec install files` commit a beállítás ágán")
+        problems.append("no `chore: ale-spec install files` commit on the setup branch")
     if git(root, "rev-list", "--count", "origin/main..main").stdout.strip() != "0":
-        problems.append("a fő ágra is került commit")
+        problems.append("a commit also got onto the main branch")
     return done(ctx, problems)
 
 def _phase_close_00_branch(ctx):
-    """A `00` farka az ág szerint: a beállítás ágán PR-es projektben, ha az ág túl van a fő ágon,
-    `/as-create-pr` (input nélkül), commit nélkül `/as-add-cycles`; PR nélkül `/as-add-cycles`; egy ciklus ágán a ciklus első nyitott fázisa (nem `/as-add-cycles`)."""
+    """The tail of `00` per branch: on the setup branch in a project with PRs, if the branch is ahead of the main branch,
+    `/as-create-pr` (without input), without a commit `/as-add-cycles`; without a PR `/as-add-cycles`; on a cycle's branch the cycle's first open phase (not `/as-add-cycles`)."""
     keys = _rs_keys()
     problems = []
     root = project(ctx, conventions(pr="yes"), cycle="cycle-01-x", branch="feature/project-setup",
                    files={"specs/cycle-01-x/spec.md": "# Spec\n\n**Státusz:** Piszkozat\n"})
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
-    expect(r, 0, "/as-add-cycles", problems=problems, label="beállítás-ág, a fő ágon túl nincs commit")
+    expect(r, 0, "/as-add-cycles", problems=problems, label="setup branch, no commit beyond the main branch")
     (root / "conventions.md").write_text(conventions(pr="yes") + "\n", encoding="utf-8")
     git(root, "commit", "-q", "-am", "cycle-01: 00-project-setup")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
-    expect(r, 0, keys["pc_00_pr"].split("`")[0], "/as-create-pr", problems=problems, label="beállítás-ág, PR")
+    expect(r, 0, keys["pc_00_pr"].split("`")[0], "/as-create-pr", problems=problems, label="setup branch, PR")
     if "/as-add-cycles" in (r.stdout or ""):
-        problems.append("beállítás-ág, PR: `/as-add-cycles` áll")
+        problems.append("setup branch, PR: `/as-add-cycles` stands")
     (root / "conventions.md").write_text(conventions(pr="no"), encoding="utf-8")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
-    expect(r, 0, "/as-add-cycles", problems=problems, label="beállítás-ág, PR nélkül")
+    expect(r, 0, "/as-add-cycles", problems=problems, label="setup branch, without a PR")
     (root / "conventions.md").write_text(conventions(pr="yes") + "\n", encoding="utf-8")
     git(root, "switch", "-q", "-c", "feature/cycle-01-x")
     r = script(ctx, "phase-close.py", "--phase", "00", "--result", "pass", cwd=root)
-    expect(r, 0, keys["pc_00_cycle"].split("`")[0], "/as-write-spec", "cycle-01-x", problems=problems, label="ciklus ága")
+    expect(r, 0, keys["pc_00_cycle"].split("`")[0], "/as-write-spec", "cycle-01-x", problems=problems, label="cycle's branch")
     if "/as-add-cycles" in (r.stdout or "") or "/as-create-pr" in (r.stdout or ""):
-        problems.append(f"ciklus ága: rossz parancs — {(r.stdout or '')[-300:]}")
+        problems.append(f"cycle's branch: wrong command — {(r.stdout or '')[-300:]}")
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", cwd=root)
-    expect(r, 0, keys["pc_09a_setup"].split("(")[0], "/as-finish-pr", problems=problems, label="09a ciklus nélkül")
+    expect(r, 0, keys["pc_09a_setup"].split("(")[0], "/as-finish-pr", problems=problems, label="09a without a cycle")
     r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", cwd=root)
-    expect(r, 0, "/as-add-cycles", problems=problems, label="09c ciklus nélkül, roadmap nélkül")
+    expect(r, 0, "/as-add-cycles", problems=problems, label="09c without a cycle, without a roadmap")
     return done(ctx, problems)
 
 
 def _finish_pr_setup(ctx):
-    """`finish-pr.py` ciklus nélkül, a beállítás ágán: a mostani ág PR-je; beolvasztva → `exit 0`, a fő ágon,
-    roadmap-sor nélkül; a fő ágon ciklus nélkül → `exit 1`."""
+    """`finish-pr.py` without a cycle, on the setup branch: the current branch's PR; merged → `exit 0`, on the main branch,
+    without a roadmap line; on the main branch without a cycle → `exit 1`."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "setup", pr=False)
@@ -7664,21 +7664,21 @@ def _finish_pr_setup(ctx):
     _er_tool(root, env["PATH"], "GitHub", "pr", "create", "--base", "main", "--head", "feature/project-setup",
              "--title", "project setup", "--body", "x")
     _er_tool(root, env["PATH"], "GitHub", "pr", "merge", "1", "--squash")
-    # a belépő-kapu: a beolvasztás után a fő ág épp ezért jár előrébb — az `as-finish-pr` kivétel
+    # the entry gate: after the merge the main branch is ahead exactly because of this — `as-finish-pr` is an exception
     r = script(ctx, "main-ahead-check.py", "--skill", "as-finish-pr", cwd=root, env=env)
-    expect(r, 0, problems=problems, label="belépő-kapu a beolvasztás után")
+    expect(r, 0, problems=problems, label="entry gate after the merge")
     r = script(ctx, "finish-pr.py", cwd=root, env=env)
-    expect(r, 0, keys["fp_merged"].split("{url}")[0], problems=problems, label="beállítás PR")
+    expect(r, 0, keys["fp_merged"].split("{url}")[0], problems=problems, label="setup PR")
     if "roadmap" in (r.stdout or "").lower():
-        problems.append("beállítás PR: roadmap-sor áll")
+        problems.append("setup PR: a roadmap line stands")
     if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != "main":
-        problems.append("beállítás PR: nem a fő ágon állunk")
+        problems.append("setup PR: we are not on the main branch")
     r = script(ctx, "finish-pr.py", cwd=root, env=env)
-    expect(r, 1, keys["fp_no_setup_branch"].split("`")[0], problems=problems, label="fő ágon, ciklus nélkül")
+    expect(r, 1, keys["fp_no_setup_branch"].split("`")[0], problems=problems, label="on the main branch, without a cycle")
     return done(ctx, problems)
 
 
-# ── a hibajavító ciklus vége: a felfüggesztett ciklus folytatása ─────────────
+# ── the end of the bugfix cycle: continuing the suspended cycle ──────────────
 
 RS_BUG = "specs/cycle-12.1_bugfix_login"
 RS_SUSP = "specs/cycle-13-x"
@@ -7692,9 +7692,9 @@ def _rs_keys():
 
 def _rs_repo(ctx, field="cycle-13-x · `feature/cycle-13-x` ág · 06-implement", merged=True, pr="no",
              validated=False, other_bugfix=False, sdd="isolated"):
-    """Egy gites projekt: a felfüggesztett 13-as a saját ágán (`06`-nál állt, van `analyze-report.md`,
-    `suspended.md`), a `12.1` hibajavító ciklus a `Felfüggesztett ciklus` mezővel; `merged` → a
-    `12.1` beolvasztva a `main`-be (ott állunk), különben a `12.1` ágán állunk, beolvasztás nélkül."""
+    """A git project: the suspended 13 on its own branch (stood at `06`, has `analyze-report.md`,
+    `suspended.md`), the `12.1` bugfix cycle with the `Felfüggesztett ciklus` field; `merged` → the
+    `12.1` merged into `main` (we stand there), otherwise we stand on the branch of `12.1`, without a merge."""
     conv = conventions(pr=pr).replace("**SDD mode:** isolated", f"**SDD mode:** {sdd}")
     root = project(ctx, conv, files={"specs/roadmap.md": RS_ROADMAP})
     git(root, "switch", "-q", "-c", "feature/cycle-13-x")
@@ -7734,88 +7734,88 @@ def _rs_check(r, problems, label, *, question=True, susp="cycle-13-x", expected=
     out = r.stdout or ""
     expect(r, 0, f"/as-synchronize input: @specs/{susp}", problems=problems, label=label)
     if "/as-write-spec" in out:
-        problems.append(f"{label}: a farok újraspecifikálást ad — {out.strip()[-240:]}")
+        problems.append(f"{label}: the tail gives a respecification — {out.strip()[-240:]}")
     if expected and f"`{expected} input: @specs/{susp}`" not in out:
-        problems.append(f"{label}: a várható lépés nem `{expected}` — {out.strip()[-240:]}")
+        problems.append(f"{label}: the expected step is not `{expected}` — {out.strip()[-240:]}")
     if "alespec-resume-" in out:
-        problems.append(f"{label}: ideiglenes útvonal a kimenetben")
+        problems.append(f"{label}: a temporary path in the output")
     last = out.strip().splitlines()[-1] if out.strip() else ""
     q = keys["pc_resume_question"].split("`")[0]
     if question and not last.startswith(q):
-        problems.append(f"{label}: az utolsó sor nem a visszaváltás kérdése: {last!r}")
+        problems.append(f"{label}: the last line is not the switch-back question: {last!r}")
     if not question and q in out:
-        problems.append(f"{label}: kérdés-sor áll, pedig nem kellene — {last!r}")
+        problems.append(f"{label}: a question line stands, though it should not — {last!r}")
 
 
 def _pcl_resume_09(ctx):
-    """`09` egy hibajavító ciklus végén: a felfüggesztett 13-as szinkronja (nem a `/as-write-spec`),
-    a várható `/as-analyze`, a fázis, az ág, és az utolsó sor a visszaváltás kérdése."""
+    """`09` at the end of a bugfix cycle: the sync of the suspended 13 (not `/as-write-spec`),
+    the expected `/as-analyze`, the phase, the branch, and the last line is the switch-back question."""
     problems = []
     root = _rs_repo(ctx)
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
     _rs_check(r, problems, "09")
-    expect(r, 0, "feature/cycle-13-x", _rs_keys()["ph_implement"].split(" (")[0], problems=problems, label="09 fázis")
+    expect(r, 0, "feature/cycle-13-x", _rs_keys()["ph_implement"].split(" (")[0], problems=problems, label="09 phase")
     return done(ctx, problems)
 
 
 def _pcl_resume_validated(ctx):
-    """A felfüggesztett ciklus `validate/` zöld teljes körrel: a várható lépés `/as-validate`."""
+    """The suspended cycle with a green full round in `validate/`: the expected step is `/as-validate`."""
     problems = []
     root = _rs_repo(ctx, validated=True)
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    _rs_check(r, problems, "validált", expected="/as-validate")
+    _rs_check(r, problems, "validated", expected="/as-validate")
     return done(ctx, problems)
 
 
 def _pcl_resume_09b(ctx):
-    """`09b`: a `12.1` ága a helyi fő ágba nincs beolvasztva (a szolgáltatónál olvadt be) — a farok a
-    13-ast nevezi meg, nem a `12.1`-et."""
+    """`09b`: the branch of `12.1` is not merged into the local main branch (it merged at the provider) — the tail
+    names the 13, not `12.1`."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes")
     r = script(ctx, "phase-close.py", "--phase", "09b", "--result", "pass", "--cycle", RS_BUG, cwd=root)
     _rs_check(r, problems, "09b")
     if "@specs/cycle-12.1" in (r.stdout or ""):
-        problems.append("09b: a lezárt 12.1-et nevezi meg")
+        problems.append("09b: names the closed 12.1")
     return done(ctx, problems)
 
 
 def _pcl_resume_09a_centralized(ctx):
-    """Központosított `09a` egy hibajavító ciklus végén: a farok az `/as-finish-pr` (a PR még nem
-    olvadt be) — a felfüggesztett ciklus folytatását a `09c` adja, nem a `09a`."""
+    """Centralized `09a` at the end of a bugfix cycle: the tail is `/as-finish-pr` (the PR has not merged
+    yet) — the continuation of the suspended cycle is given by `09c`, not `09a`."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    expect(r, 0, f"/as-finish-pr input: @{RS_BUG}", problems=problems, label="09a központi")
+    expect(r, 0, f"/as-finish-pr input: @{RS_BUG}", problems=problems, label="09a centralized")
     if "/as-synchronize" in (r.stdout or ""):
-        problems.append("09a központi: a folytatás-farok a beolvasztás előtt jelent meg")
+        problems.append("09a centralized: the continuation tail appeared before the merge")
     return done(ctx, problems)
 
 
 def _pcl_resume_09c(ctx):
-    """`09c` (a szolgáltatónál beolvasztott PR után): a `12.1` ága a helyi fő ágba nincs beolvasztva
-    (squash a szolgáltatónál) — a farok a felfüggesztett 13-ast nevezi meg, nem a `12.1`-et."""
+    """`09c` (after a PR merged at the provider): the branch of `12.1` is not merged into the local main branch
+    (squash at the provider) — the tail names the suspended 13, not `12.1`."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
     r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", RS_BUG, cwd=root)
     _rs_check(r, problems, "09c")
     if "@specs/cycle-12.1" in (r.stdout or ""):
-        problems.append("09c: a lezárt 12.1-et nevezi meg")
+        problems.append("09c: names the closed 12.1")
     return done(ctx, problems)
 
 
 def _pcl_resume_09a_isolated(ctx):
-    """Izolált `09a`: a farok változatlan (`/as-merge`)."""
+    """Isolated `09a`: the tail is unchanged (`/as-merge`)."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes")
     r = script(ctx, "phase-close.py", "--phase", "09a", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    expect(r, 0, f"/as-merge input: @{RS_BUG}", problems=problems, label="09a izolált")
+    expect(r, 0, f"/as-merge input: @{RS_BUG}", problems=problems, label="09a isolated")
     if "/as-synchronize" in (r.stdout or ""):
-        problems.append("09a izolált: a folytatás-farok jelent meg")
+        problems.append("09a isolated: the continuation tail appeared")
     return done(ctx, problems)
 
 
 def _pcl_resume_09c_ci(ctx):
-    """CI-futásban (`AS_CI_RUN=1`) a `09c` folytatás-farka a parancsot adja, a kérdés sorát nem."""
+    """In a CI run (`AS_CI_RUN=1`) the continuation tail of `09c` gives the command, not the question's line."""
     problems = []
     root = _rs_repo(ctx, merged=False, pr="yes", sdd="centralized")
     r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", RS_BUG, cwd=root,
@@ -7825,7 +7825,7 @@ def _pcl_resume_09c_ci(ctx):
 
 
 def _pcl_resume_worktree(ctx):
-    """A felfüggesztett ág egy másik munkafában áll: a `cd` sora, kérdés nélkül."""
+    """The suspended branch stands in another worktree: the `cd` line, without a question."""
     problems = []
     root = _rs_repo(ctx)
     wt = ctx.workdir / "wt13"
@@ -7833,68 +7833,68 @@ def _pcl_resume_worktree(ctx):
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
     _rs_check(r, problems, "munkafa", question=False)
     if f"cd {wt}" not in (r.stdout or ""):
-        problems.append(f"munkafa: nincs `cd {wt}` sor — {(r.stdout or '').strip()[-240:]}")
+        problems.append(f"worktree: no `cd {wt}` line — {(r.stdout or '').strip()[-240:]}")
     if "git switch" in (r.stdout or ""):
-        problems.append(f"munkafa: `git switch` blokk áll — {(r.stdout or '').strip()[-240:]}")
+        problems.append(f"worktree: a `git switch` block stands — {(r.stdout or '').strip()[-240:]}")
     return done(ctx, problems)
 
 
 def _pcl_resume_switch(ctx):
-    """A fő ágon állva a farok kimondja, hogy a szinkron előtt át kell váltani, és a `git switch <ág>`
-    blokkot a `/clear` sora előtt adja (az utolsó sor a kérdés marad); a felfüggesztett ciklus ágán
-    állva nincs váltás-sor és `git switch` blokk."""
+    """Standing on the main branch the tail states that one has to switch before the sync, and gives the `git switch <branch>`
+    block before the `/clear` line (the last line stays the question); standing on the suspended cycle's branch
+    there is no switch line and no `git switch` block."""
     keys = _rs_keys()
     problems = []
     root = _rs_repo(ctx)
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    _rs_check(r, problems, "fő ág")
+    _rs_check(r, problems, "main branch")
     out = r.stdout or ""
     switch = keys["pc_resume_switch"].split("`")[0]
     block = "```\ngit switch feature/cycle-13-x\n```"
     clear = keys["pc_clear"].split("`")[0]
     if switch not in out or "`main`" not in out or block not in out:
-        problems.append(f"fő ág: nincs váltás-sor vagy `git switch` blokk — {out.strip()[-300:]}")
+        problems.append(f"main branch: no switch line or `git switch` block — {out.strip()[-300:]}")
     elif clear in out and out.index(block) > out.index(clear):
-        problems.append("fő ág: a `git switch` blokk a `/clear` sora után áll")
+        problems.append("main branch: the `git switch` block stands after the `/clear` line")
     git(root, "switch", "-q", "feature/cycle-13-x")
     rep = root / RS_BUG / "bugfix-01" / "bug-report.md"
     rep.parent.mkdir(parents=True)
     rep.write_text(git(root, "show", f"main:{RS_BUG}/bugfix-01/bug-report.md").stdout, encoding="utf-8")
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    _rs_check(r, problems, "felfüggesztett ág")
+    _rs_check(r, problems, "suspended branch")
     if switch in (r.stdout or "") or "git switch" in (r.stdout or ""):
-        problems.append(f"felfüggesztett ág: váltás-sor áll — {(r.stdout or '').strip()[-240:]}")
+        problems.append(f"suspended branch: a switch line stands — {(r.stdout or '').strip()[-240:]}")
     return done(ctx, problems)
 
 
 def _pcl_resume_other_open(ctx):
-    """Egy nyitott `12.2` hibajavító ciklus a felfüggesztett 13-as előtt (a `12.1` mezője fázis
-    nélkül): a farok a `12.2`-t nevezi meg, és kimondja, hogy a 13-as még vár."""
+    """An open `12.2` bugfix cycle before the suspended 13 (the field of `12.1` without a
+    phase): the tail names `12.2`, and states that the 13 is still waiting."""
     keys = _rs_keys()
     problems = []
     root = _rs_repo(ctx, field="cycle-13-x", other_bugfix=True)
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
     expect(r, 0, "/as-synchronize input: @specs/cycle-12.2_bugfix_y", "`cycle-13-x`",
-           keys["pc_resume_wait"].split("(")[0], problems=problems, label="másik nyitott")
+           keys["pc_resume_wait"].split("(")[0], problems=problems, label="another open one")
     if "@specs/cycle-13-x" in (r.stdout or ""):
-        problems.append("másik nyitott: a 13-as szinkronját adja")
+        problems.append("another open one: gives the sync of the 13")
     return done(ctx, problems)
 
 
 def _pcl_no_suspended(ctx):
-    """A `Felfüggesztett ciklus` mező `—`: a mai farok (a roadmap következő ciklusa)."""
+    """The `Felfüggesztett ciklus` field is `—`: today's tail (the roadmap's next cycle)."""
     problems = []
     root = _rs_repo(ctx, field="—")
     r = script(ctx, "phase-close.py", "--phase", "09", "--result", "pass", "--cycle", RS_BUG, cwd=root)
-    expect(r, 0, "/as-write-spec input: @specs/roadmap.md, ciklus: cycle-13", problems=problems, label="mező —")
+    expect(r, 0, "/as-write-spec input: @specs/roadmap.md, ciklus: cycle-13", problems=problems, label="field —")
     if "/as-synchronize" in (r.stdout or ""):
-        problems.append("mező —: a folytatás-farok jelent meg")
+        problems.append("field —: the continuation tail appeared")
     return done(ctx, problems)
 
 
 def _pcl_resume_novcs(ctx):
-    """Verziókezelő nélkül (`09`, az `n/a` ág vége): a munkafa `suspended.md`-je → a szinkron
-    parancsa, a várható lépés, kérdés nélkül."""
+    """Without version control (`09`, the end of the `n/a` branch): the worktree's `suspended.md` → the sync's
+    command, the expected step, without a question."""
     problems = []
     root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, files={
         "specs/roadmap.md": RS_ROADMAP,
@@ -7910,7 +7910,7 @@ def _pcl_resume_novcs(ctx):
 
 def _pcl_cycle_end_novcs(phase):
     def run(ctx):
-        """A `PR submission: n/a` (verziókezelő nélkül) ciklusvége: `/as-merge-deploy-test`, `exit 0`."""
+        """The cycle end of `PR submission: n/a` (without version control): `/as-merge-deploy-test`, `exit 0`."""
         problems = []
         c = "specs/cycle-01-x"
         root = project(ctx, conventions(vcs=False, pr="n/a"), vcs=False, cycle="cycle-01-x")
@@ -7921,16 +7921,16 @@ def _pcl_cycle_end_novcs(phase):
 
 
 def _pcl_cycle_end_invalid(ctx):
-    """Érvénytelen `PR submission` érték: továbbra is `exit 2`, a megengedett értékek közt az `n/a`."""
+    """An invalid `PR submission` value: still `exit 2`, `n/a` among the allowed values."""
     problems = []
     root = project(ctx, conventions(pr="talán"), cycle="cycle-01-x")
     r = script(ctx, "phase-close.py", "--phase", "08", "--result", "pass", "--cycle", "specs/cycle-01-x", cwd=root)
-    expect(r, 2, "PR submission", "`n/a`", problems=problems, label="érvénytelen")
+    expect(r, 2, "PR submission", "`n/a`", problems=problems, label="invalid")
     return done(ctx, problems)
 
 
 def _phase_close_after_merge(ctx):
-    """A `00` a commitja után közvetlenül beolvaszt: a záró farok a fázis commitját nevezi meg."""
+    """`00` merges right after its commit: the closing tail names the phase's commit."""
     root = project(ctx, conventions(), branch="feature/project-setup", files={"specs/roadmap.md": "# R\n"})
     (root / "VERSION").write_text("0.1.0\n", encoding="utf-8")
     git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-01: 00-project-setup")
@@ -7940,22 +7940,22 @@ def _phase_close_after_merge(ctx):
     problems = []
     first = (r.stdout or "").splitlines()[:1]
     if r.returncode != 0 or not first or sha not in first[0]:
-        problems.append(f"merge után a farok első sora: {first} (várt: {sha})")
+        problems.append(f"the tail's first line after merge: {first} (expected: {sha})")
     return done(ctx, problems)
 
 
 def _phase_close_effort(ctx):
-    """Copilot-telepítésben (a scriptek mellett `phase-effort.json`) a szintváltásnál az
-    újraindítás sora áll a `/clear` helyett (`01` → `02`: high; `03b` → `04`: medium;
-    `09b` → a spec: high), szintváltás nélkül a `/clear` (`04` → `05`, `02` → `03a`); a fájl
-    nélkül (Claude) mindig a `/clear`."""
+    """In a Copilot install (`phase-effort.json` next to the scripts) on a level change the
+    restart line stands instead of `/clear` (`01` → `02`: high; `03b` → `04`: medium;
+    `09b` → the spec: high), without a level change `/clear` (`04` → `05`, `02` → `03a`); without the
+    file (Claude) always `/clear`."""
     import json as _json
     import shutil
     base = ctx.workdir / "keret"
     tools = base / "scripts"
     shutil.copytree(SCRIPTS, tools, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(SCRIPTS.parent / "lang", base / "lang")
-    (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # a telepített alak
+    (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # the installed form
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x",
                    files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## cycle-02 — y\n", f"{c}/spec.md": "# S\n"},
@@ -7964,7 +7964,7 @@ def _phase_close_effort(ctx):
     def close(phase):
         return ctx.run([sys.executable, str(tools / "phase-close.py"), "--phase", phase, "--result", "pass",
                         "--cycle", c], cwd=root, env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
-    CLEAR = "a kontextus kiürítéséhez"      # a `/clear` sor (pc_clear)
+    CLEAR = "a kontextus kiürítéséhez"      # the `/clear` line (pc_clear)
     problems = []
     for phase in ("01", "04"):
         r = close(phase)
@@ -7982,15 +7982,15 @@ def _phase_close_effort(ctx):
         if r.returncode != 0:
             problems.append(f"{phase}: rc={r.returncode} — {(out + r.stderr).strip()[-200:]}")
         elif needle and (f"copilot --model claude-haiku-5.5 {needle}" not in out or CLEAR in out):
-            problems.append(f"{phase}: nincs újraindító sor ({needle}) — {out.strip()[-200:]}")
+            problems.append(f"{phase}: no restart line ({needle}) — {out.strip()[-200:]}")
         elif not needle and ("copilot --model" in out or CLEAR not in out):
-            problems.append(f"{phase}: szintváltás nélkül a /clear kell — {out.strip()[-200:]}")
+            problems.append(f"{phase}: without a level change /clear is needed — {out.strip()[-200:]}")
     return done(ctx, problems)
 
 
 def _gate_issues(ctx):
-    """`improvement-gate.py issues`: a fejléc `Forrás:` sorának URL-jei; hibás elem → `exit 1`;
-    sor nélkül üres kimenet, `exit 0`; nem létező lista → `exit 2`."""
+    """`improvement-gate.py issues`: the URLs of the header's `Forrás:` line; a wrong item → `exit 1`;
+    without the line an empty output, `exit 0`; a non-existent list → `exit 2`."""
     root = ctx.workdir / "repo"
     cyc = root / "improvements" / "improvement-cycles"
     cyc.mkdir(parents=True)
@@ -8007,23 +8007,23 @@ def _gate_issues(ctx):
     problems = []
     r = run("list90")
     if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/1", "https://github.com/o/r/issues/22"]:
-        problems.append(f"jó sor: rc={r.returncode} — {r.stdout!r}")
+        problems.append(f"good line: rc={r.returncode} — {r.stdout!r}")
     r = run("list91")
-    if r.returncode != 1 or "ZÁR" not in r.stdout:
-        problems.append(f"hibás URL: rc={r.returncode} — {r.stdout!r}")
+    if r.returncode != 1 or "BLOCKED" not in r.stdout:
+        problems.append(f"wrong URL: rc={r.returncode} — {r.stdout!r}")
     r = run("list92")
     if r.returncode != 0 or r.stdout.strip():
-        problems.append(f"sor nélkül: rc={r.returncode} — {r.stdout!r}")
+        problems.append(f"without the line: rc={r.returncode} — {r.stdout!r}")
     r = run("list93")
     if r.returncode != 2:
-        problems.append(f"nem létező lista: rc={r.returncode}")
+        problems.append(f"non-existent list: rc={r.returncode}")
     return done(ctx, problems)
 
 
 def _gate_next_number_branches(ctx):
-    """`improvement-gate.py next-number` a be nem olvasztott köröket is számolja: a munkafán csak
-    a `list98`, egy `improve-list99` ágon a `list99` listája → `100`; `--under 99` → `99.1`; egy
-    távoli `feature/improve-list120` ág neve (lista nélkül) → `121`."""
+    """`improvement-gate.py next-number` counts the unmerged rounds too: on the worktree only
+    `list98`, on an `improve-list99` branch the list of `list99` → `100`; `--under 99` → `99.1`; the name of a
+    remote `feature/improve-list120` branch (without a list) → `121`."""
     root = ctx.workdir / "repo"
     cyc = root / "improvements" / "improvement-cycles"
     cyc.mkdir(parents=True)
@@ -8046,23 +8046,23 @@ def _gate_next_number_branches(ctx):
     problems = []
     r = run()
     if r.returncode != 0 or r.stdout.strip() != "100":
-        problems.append(f"ágon álló list99: rc={r.returncode} — {r.stdout!r} (várt 100)")
+        problems.append(f"list99 on a branch: rc={r.returncode} — {r.stdout!r} (expected 100)")
     r = run("--under", "99")
     if r.returncode != 0 or r.stdout.strip() != "99.1":
-        problems.append(f"--under 99: rc={r.returncode} — {r.stdout!r} (várt 99.1)")
+        problems.append(f"--under 99: rc={r.returncode} — {r.stdout!r} (expected 99.1)")
     git(root, "update-ref", "refs/remotes/origin/feature/improve-list120", "HEAD")
     r = run()
     if r.returncode != 0 or r.stdout.strip() != "121":
-        problems.append(f"távoli ág neve: rc={r.returncode} — {r.stdout!r} (várt 121)")
+        problems.append(f"remote branch name: rc={r.returncode} — {r.stdout!r} (expected 121)")
     return done(ctx, problems)
 
 
 def _gate_bilingual(ctx):
-    """A kétnyelvű kapu és állapot-tábla: egy angol fejlécű (`Status:`, `Source:`, angol státusz és
-    commit-tárgyak) és egy magyar lista egyszerre — az `improvement-status.py --check`, a
-    `can-implement`, a `can-merge` és az `issues` mindkettőt olvassa; az angol listán egy nyitott
-    kérdés (a `-tasks.md` `Specification` szakaszában `[ ]` `Q…`, vagy `| open |` a Questions
-    szakaszban) mellett a `can-implement` zár; a tábla angol státuszt mutat a magyar listánál is."""
+    """The bilingual gate and status table: an English-header list (`Status:`, `Source:`, English status and
+    commit subjects) and a Hungarian list at once — `improvement-status.py --check`,
+    `can-implement`, `can-merge` and `issues` read both; on the English list with an open
+    question (`[ ]` `Q…` in the `Specification` section of `-tasks.md`, or `| open |` in the Questions
+    section) `can-implement` blocks; the table shows the English status for the Hungarian list too."""
     import json as _json
     root = ctx.workdir / "repo"
     cyc = root / "improvements" / "improvement-cycles"
@@ -8113,7 +8113,7 @@ def _gate_bilingual(ctx):
     table = (root / "improvements" / "improvement-status.md").read_text(encoding="utf-8")
     if table.count("`Ready for implementation` (2026-12-05)") != 2 or "Végrehajtásra kész" in table \
             or "| round | title | status |" not in table:
-        problems.append("a tábla: két `Ready for implementation` sor kell (a magyar listánál is), angol feliratokkal")
+        problems.append("the table: two `Ready for implementation` rows are needed (for the Hungarian list too), with English captions")
     for name in ("list90", "list91"):
         r = gate_run("can-implement", name)
         if r.returncode != 0:
@@ -8124,14 +8124,14 @@ def _gate_bilingual(ctx):
     r = gate_run("issues", "list91")
     if r.returncode != 0 or r.stdout.split() != ["https://github.com/o/r/issues/8"]:
         problems.append(f"issues list91 (Forrás:): rc={r.returncode} — {r.stdout!r}")
-    # nyitott kérdés az angol listán: a `-tasks.md` Specification szakasza, majd a Questions `open` cellája
+    # an open question on the English list: the Specification section of `-tasks.md`, then the `open` cell of Questions
     for label, kw in (("Specification [ ] Q1", {"b": " "}), ("Questions | open |", {"q": "open"})):
         write(st_en="Ready for implementation", st_hu="Végrehajtásra kész", **kw)
         commit("docs: improve-list90 — validated, Ready for implementation")
         r = gate_run("can-implement", "list90")
         if r.returncode != 1 or "Q1" not in r.stdout:
-            problems.append(f"nyitott kérdés ({label}): rc={r.returncode} (várt 1) — {r.stdout.strip()[-200:]}")
-    # a végrehajtás nyomai angolul: `In implementation`, pipa, a Log új sora → a can-implement átenged
+            problems.append(f"open question ({label}): rc={r.returncode} (expected 1) — {r.stdout.strip()[-200:]}")
+    # the traces of execution in English: `In implementation`, a tick, the Log's new line → can-implement lets it through
     write(st_en="Ready for implementation", st_hu="Végrehajtásra kész")
     commit("docs: improve-list90 — validated, Ready for implementation")
     write(st_en="In implementation", c="x", st_hu="Végrehajtásra kész")
@@ -8139,7 +8139,7 @@ def _gate_bilingual(ctx):
         fh.write("- 2026-12-05 — P1 done\n")
     r = gate_run("can-implement", "list90")
     if r.returncode != 0:
-        problems.append(f"In implementation + Log sor: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+        problems.append(f"In implementation + Log line: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
     # can-merge: `Implementation done`, the Execution section ticked, a green targeted run
     write(st_en="Implementation done", c="x", st_hu="Végrehajtás kész", c_hu="x")
     commit("docs: improve-list90 — Implementation done")
@@ -8309,10 +8309,10 @@ def _gate_can_merge_plan_type(ctx):
     return done(ctx, problems)
 
 def _gate_release_issues(ctx):
-    """`improvement-gate.py release-issues <címke>`: a `<címke>..main` tartományban beolvasztott
-    (`Master merge kész`) körök `Forrás:` URL-jei, `<URL>\t<lista>` soronként; a címke előtt
-    beolvasztott, a forrás nélküli és a be nem olvasztott kör kimarad; hibás `Forrás:` elem →
-    `exit 1`; ismeretlen címke → `exit 2`."""
+    """`improvement-gate.py release-issues <tag>`: the `Forrás:` URLs of the rounds merged (`Master merge kész`)
+    in the `<tag>..main` range, one `<URL>\t<list>` per line; a round merged before the tag, one without a source
+    and an unmerged one are skipped; a wrong `Forrás:` item →
+    `exit 1`; an unknown tag → `exit 2`."""
     root = ctx.workdir / "repo"
     cyc = root / "improvements" / "improvement-cycles"
     cyc.mkdir(parents=True)
@@ -8355,27 +8355,27 @@ def _gate_release_issues(ctx):
         problems.append(f"v1.0.0: rc={r.returncode} — {r.stdout!r}")
     r = run("v9.9.9")
     if r.returncode != 2:
-        problems.append(f"ismeretlen címke: rc={r.returncode}")
+        problems.append(f"unknown tag: rc={r.returncode}")
     merged_round(94, "https://github.com/o/r/pull/5")
     r = run("v1.0.0")
-    if r.returncode != 1 or "ZÁR" not in r.stdout:
-        problems.append(f"hibás Forrás-elem: rc={r.returncode} — {r.stdout!r}")
+    if r.returncode != 1 or "BLOCKED" not in r.stdout:
+        problems.append(f"wrong Forrás item: rc={r.returncode} — {r.stdout!r}")
     return done(ctx, problems)
 
-# ── list-format-check — felsorolások egymás alatt ────────────────────────────
+# ── list-format-check — enumerations one under the other ─────────────────────
 
 LF_TEXT = (
     "# Terv\n\n"
     "**Szint:** négy szint: (1) unit, (2) integráció, (3) e2e, (4) kézi.\n"   # 3: (1)…(4)
-    "- **Szint:** négy szint:\n  1. unit\n  2. integráció\n"                # 4–6: lista, rendben
+    "- **Szint:** négy szint:\n  1. unit\n  2. integráció\n"                # 4–6: a list, fine
     "Két út: (a) gyors, (b) alapos.\n"                                     # 7: (a)(b)
     "Lépések: 1) build 2) teszt\n"                                         # 8: 1)2)
     "```\n(1) kódban (2) nem számít\n```\n"                               # 9–11
-    "hívd az `f(a)`-t és a `g(b)`-t; (a) önmagában\n"                      # 12: rendben
-    "lásd (a), (j); f(1) és f(2)\n"                                         # 13: rendben
-    "| eset | (a) x (b) y |\n|---|---|\n| másik | (a) x<br>(b) y |\n"      # 14: cella, 16: <br>
+    "hívd az `f(a)`-t és a `g(b)`-t; (a) önmagában\n"                      # 12: fine
+    "lásd (a), (j); f(1) és f(2)\n"                                         # 13: fine
+    "| eset | (a) x (b) y |\n|---|---|\n| másik | (a) x<br>(b) y |\n"      # 14: cell, 16: <br>
     "- javaslat: (a), mert gyorsabb, mint a (b)\n"                          # 17
-    "- javaslat: (a), mert gyorsabb\n"                                      # 18: rendben
+    "- javaslat: (a), mert gyorsabb\n"                                      # 18: fine
 )
 
 
@@ -8385,43 +8385,43 @@ def _lf_lines(r):
 
 
 def _lf_series(ctx):
-    """A három jelölő-sorozat, a kódblokk, a `kód`, a táblacella és a `<br>`, a magányos és a
-    nem egymást követő jelölő; a teendő a kimenetben."""
+    """The three marker series, the code block, the `code`, the table cell and the `<br>`, the lone and the
+    non-consecutive marker; the task in the output."""
     problems = []
     root = ctx.workdir / "lf"
     root.mkdir(parents=True, exist_ok=True)
     (root / "t.md").write_text(LF_TEXT, encoding="utf-8")
     r = script(ctx, "list-format-check.py", "t.md", cwd=root)
-    expect(r, 1, "egymás alatti listává", problems=problems, label="találatok")
+    expect(r, 1, "egymás alatti listává", problems=problems, label="matches")
     if _lf_lines(r) != [3, 7, 8, 14, 17]:
-        problems.append(f"a jelölt sorok: {_lf_lines(r)} (várt [3, 7, 8, 14, 17])")
+        problems.append(f"the flagged lines: {_lf_lines(r)} (expected [3, 7, 8, 14, 17])")
     r = script(ctx, "list-format-check.py", "t.md", "--lines", "t.md:4-6", "--lines", "t.md:9-13",
                cwd=root)
-    expect(r, 0, problems=problems, label="--lines a rendben lévő sorokra")
+    expect(r, 0, problems=problems, label="--lines on the fine lines")
     r = script(ctx, "list-format-check.py", "t.md", "--lines", "t.md:17-18", cwd=root)
-    expect(r, 1, problems=problems, label="--lines a javaslat-sorokra")
+    expect(r, 1, problems=problems, label="--lines on the suggestion lines")
     if _lf_lines(r) != [17]:
-        problems.append(f"--lines 17-18: {_lf_lines(r)} (várt [17])")
+        problems.append(f"--lines 17-18: {_lf_lines(r)} (expected [17])")
     return done(ctx, problems)
 
 
 def _lf_errors(ctx):
-    """`exit 2`: nem olvasható fájl, hibás tartomány; tiszta fájl `exit 0`."""
+    """`exit 2`: an unreadable file, a wrong range; a clean file `exit 0`."""
     problems = []
     root = ctx.workdir / "lf"
     root.mkdir(parents=True, exist_ok=True)
     (root / "ok.md").write_text("# Rendben\n\n- egy\n- kettő\n", encoding="utf-8")
-    expect(script(ctx, "list-format-check.py", "ok.md", cwd=root), 0, problems=problems, label="tiszta")
+    expect(script(ctx, "list-format-check.py", "ok.md", cwd=root), 0, problems=problems, label="clean")
     expect(script(ctx, "list-format-check.py", "nincs.md", cwd=root), 2, "nincs.md",
-           problems=problems, label="nem olvasható")
+           problems=problems, label="unreadable")
     expect(script(ctx, "list-format-check.py", "ok.md", "--lines", "ok.md:5", cwd=root), 2,
-           "--lines", problems=problems, label="hibás tartomány")
+           "--lines", problems=problems, label="wrong range")
     return done(ctx, problems)
 
 
 def _pcm_list_format(ctx):
-    """A fázis-záró kapu csak az új sorokat méri: egy korábban commitolt egybeírt sor nem
-    állít meg, egy új igen (commit nélkül, a teendővel); a bontás után a commit átmegy."""
+    """The phase-closing gate measures only the new lines: an earlier committed run-on line does not
+    stop, a new one does (without a commit, with the task); after splitting it the commit passes."""
     problems = []
     root, c = _pcm_repo(ctx)
     spec = root / c / "spec.md"
@@ -8432,7 +8432,7 @@ def _pcm_list_format(ctx):
                     encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec":
-        problems.append(f"régi sor: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"old line: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     spec.write_text(spec.read_text(encoding="utf-8") + "\n**Szint:** (1) unit, (2) e2e.\n",
                     encoding="utf-8")
@@ -8440,11 +8440,11 @@ def _pcm_list_format(ctx):
                                                encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     expect(r, 1, f"{c}/spec.md:", f"{c}/spec-questions.md:3", "phase-commit.py --phase 02",
-           problems=problems, label="új egybeírt sor")
+           problems=problems, label="new run-on line")
     if f"{c}/spec.md:3" in (r.stdout or ""):
-        problems.append("a régi (commitolt) sor is jelölve")
+        problems.append("the old (committed) line is flagged too")
     if git(root, "rev-parse", "HEAD").stdout.strip() != head:
-        problems.append("megállásnál commit készült")
+        problems.append("a commit was made at the stop")
     text = spec.read_text(encoding="utf-8").replace("**Szint:** (1) unit, (2) e2e.",
                                                     "**Szint:**\n\n1. unit\n2. e2e")
     spec.write_text(text, encoding="utf-8")
@@ -8453,11 +8453,11 @@ def _pcm_list_format(ctx):
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c)
     if r.returncode != 0 or _subject(root) != "cycle-01: 02-spec" \
             or git(root, "rev-parse", "HEAD").stdout.strip() == head:
-        problems.append(f"a bontás után: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
+        problems.append(f"after splitting: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
 
-# ── a visszaküldés gépi őre (`NX4`) ───────────────────────────────────────────
+# ── the machine guard of sending back (`NX4`) ─────────────────────────────────
 
 NX_SPEC = ("# Cycle 01 — visszaküldött tételek\n\n"
            "- [{m}] N01 — forrás: 03b (teszt-terv), 2026-10-14 · célfázis: 02{note}\n"
@@ -8470,8 +8470,8 @@ NX_PLAN = ("# Cycle 01 — visszaküldött tételek\n\n"
 
 
 def _nx_state(ctx):
-    """Egy `03b` utáni ciklus (hu, `tests/t0-data/after-03b-hu`) eldobható git-tárolóban: a
-    terv mindkét kapuja zöld."""
+    """A cycle after `03b` (hu, `tests/t0-data/after-03b-hu`) in a throwaway git repository: both
+    gates of the plan are green."""
     root = ctx.workdir / "proj"
     shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
     git(root, "init", "-q", "-b", "feature/cycle-01-slugify")
@@ -8545,28 +8545,28 @@ def _ag_training_demote(ctx):
 
 
 def _ag_send_back(ctx):
-    """`NX4`: a nyitott, a `02`-nek szóló tétel minden terv-módban megállít, a parancs a
-    kimenetben; a lezárt tétel nem; a `03b`-nek szóló nyitott tétel mellett a
-    `--plan-code-only` átmegy (a `03b` belépője), a `--plan-only` megáll."""
+    """`NX4`: an open item addressed to `02` stops in every plan mode, the command in the
+    output; a closed item does not; with an open item addressed to `03b`
+    `--plan-code-only` passes (the entry of `03b`), `--plan-only` stops."""
     problems = []
     root, c = _nx_state(ctx)
     r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
-    expect(r, 0, problems=problems, label="kiinduló állapot")
+    expect(r, 0, problems=problems, label="starting state")
     (root / c / "spec-input-from-next.md").write_text(NX_SPEC.format(m=" ", note=""), encoding="utf-8")
     for mode in ("--plan-code-only", "--plan-only"):
         r = script(ctx, "analyze-gate-check.py", c, mode, cwd=root)
         expect(r, 1, "NX4", "N01", "/as-write-spec cycle-01-slugify", problems=problems,
-               label=f"nyitott, célfázis 02 ({mode})")
+               label=f"open, target phase 02 ({mode})")
     (root / c / "spec-input-from-next.md").write_text(
         NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
-    expect(r, 0, problems=problems, label="lezárt tétel")
+    expect(r, 0, problems=problems, label="closed item")
     (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-code-only", cwd=root)
-    expect(r, 0, problems=problems, label="03b-nek szóló tétel, --plan-code-only")
+    expect(r, 0, problems=problems, label="item for 03b, --plan-code-only")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
     expect(r, 1, "NX4", "/as-write-test-plan input: @specs/cycle-01-slugify", problems=problems,
-           label="03b-nek szóló tétel, --plan-only")
+           label="item for 03b, --plan-only")
     return done(ctx, problems)
 
 
@@ -8688,8 +8688,8 @@ def _03b_entry_gate_texts(ctx):
             problems.append(f"{rel}: the training branch sends back")
     return done(ctx, problems)
 
-# A kapu egy-egy ellenőrzése közvetlenül, a forrás nyelvi táblájával: a terv a kapu saját
-# szakasz-neveiből épül (`sec`/`fld`), így nyelvtől független.
+# One check of the gate at a time directly, with the source's language table: the plan is built from the gate's own
+# section names (`sec`/`fld`), so it is language-independent.
 AG_PROBE = r"""
 import importlib.util, json, sys
 sys.path.insert(0, sys.argv[1])
@@ -8774,8 +8774,8 @@ print(json.dumps(out))
 """
 
 
-# ── a deploy és a TLS enyhítése (improve-list37): KO1 „nincs futó környezet”, HT2 üres cella, HT3 javaslat,
-#    PH3 / EV12 csak `Ciklusvégi dev-teszt: igen` mellett ────────────────────────────────────────────────
+# ── easing the deploy and TLS (improve-list37): KO1 „nincs futó környezet”, HT2 empty cell, HT3 suggestion,
+#    PH3 / EV12 only with `Ciklusvégi dev-teszt: igen` ─────────────────────────────────────────────────────────
 
 L37_NO_ENV = "## {environment_coords}\n\nnincs futó környezet ebben a ciklusban\n\n"
 L37_TLS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
@@ -8804,28 +8804,28 @@ def _l37_deploy_tls(ctx):
     r, out = _ag_probe(ctx, cases)
     problems = []
     if out is None:
-        problems.append(f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}")
+        problems.append(f"the probe did not run: {(r.stdout + r.stderr)[-400:]}")
         return done(ctx, problems)
     rules = [[x[0] for x in o] for o in out]
     if rules[0]:
-        problems.append(f"a `nincs futó környezet` sor a 03a kapuján nem elég: {rules[0]}")
+        problems.append(f"the `nincs futó környezet` line is not enough at the gate of 03a: {rules[0]}")
     if rules[1]:
-        problems.append(f"a sor + lokális gépi tábla bukik: {rules[1]}")
+        problems.append(f"the line + a local machine table fails: {rules[1]}")
     if "C6" not in rules[2]:
-        problems.append(f"a sor + címmel futó gépi sor nem Must fix (C6): {rules[2]}")
+        problems.append(f"the line + a machine row running with an address is not Must fix (C6): {rules[2]}")
     if "EV1" not in rules[3]:
-        problems.append(f"a cél-környezet és a sor nélkül nincs EV1: {rules[3]}")
+        problems.append(f"without the target environment and the line there is no EV1: {rules[3]}")
     if "HT2" in rules[4] or "HT3" in rules[4]:
-        problems.append(f"a TLS-tábla üres cellája / hiányzó TS-párja Must fix (HT2 / HT3): {out[4]}")
+        problems.append(f"the TLS table's empty cell / missing TS pair is Must fix (HT2 / HT3): {out[4]}")
     if rules[5]:
-        problems.append(f"`Ciklusvégi dev-teszt: nem` mellett PH3 / EV12 jelez: {rules[5]}")
+        problems.append(f"with `Ciklusvégi dev-teszt: nem` PH3 / EV12 signals: {rules[5]}")
     if "PH3" not in rules[6] or "EV12" not in rules[6]:
-        problems.append(f"`Ciklusvégi dev-teszt: igen` mellett nincs PH3 + EV12: {rules[6]}")
+        problems.append(f"with `Ciklusvégi dev-teszt: igen` there is no PH3 + EV12: {rules[6]}")
     return done(ctx, problems)
 
 
-# ── a jelölések (improve-list37 negyedik rész): TLS „nem tesztelhető”, „cikluson kívül” DoD, EV10 üzenet,
-#    a 03b helyben javított spec-je friss bélyeggel ──────────────────────────────────────────────────────────
+# ── the marks (improve-list37 part four): TLS „nem tesztelhető”, „cikluson kívül” DoD, EV10 message,
+#    the spec fixed in place by 03b with a fresh stamp ───────────────────────────────────────────────────────
 
 L37_TLS_ROWS = ("## {environment_coords}\n\n**Cél-környezet:** lokális\n\n### {plan_tls_connections}\n\n"
                 "| Azonosító | Kliens | Cél (host:port) | Helyben | Telepítéskori forrás |\n|---|---|---|---|---|\n"
@@ -8853,27 +8853,27 @@ def _l37_marks(ctx):
     r, out = _ag_probe(ctx, cases)
     problems = []
     if out is None:
-        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+        return done(ctx, [f"the probe did not run: {(r.stdout + r.stderr)[-400:]}"])
     rules = [[x[0] for x in o] for o in out]
     if any(x in ("HT2", "HT3", "s:HT3") for x in rules[0]):
-        problems.append(f"a jelölt TLS-sor pár-javaslatot / hibát kap: {out[0]}")
+        problems.append(f"the marked TLS row gets a pair suggestion / error: {out[0]}")
     if "HT2" not in rules[1]:
-        problems.append(f"az ok nélküli jelölés nem Must fix (HT2): {out[1]}")
+        problems.append(f"the mark without a reason is not Must fix (HT2): {out[1]}")
     if "s:HT3" not in rules[2]:
-        problems.append(f"a `--plan-code-only` mód a jelöletlen `—` cellára nem javasol: {out[2]}")
+        problems.append(f"the `--plan-code-only` mode does not suggest for the unmarked `—` cell: {out[2]}")
     if rules[3]:
-        problems.append(f"a jelölt sor a `--plan-code-only` módban jelez: {out[3]}")
+        problems.append(f"the marked row signals in the `--plan-code-only` mode: {out[3]}")
     dod2 = lambda o: [x for x in o if x[0] in ("TS5", "C1", "C3") and "DoD-02" in x[2]]
     if dod2(out[4]):
-        problems.append(f"a „cikluson kívül” pont forgatókönyvet / lefedést kér: {dod2(out[4])}")
+        problems.append(f"the „cikluson kívül” point asks for a scenario / coverage: {dod2(out[4])}")
     if not any(x[0] == "TS5" for x in dod2(out[5])):
-        problems.append(f"a jelöletlen DoD-02 TS5 nélkül átment: {out[5]}")
-    # EV10: az üzenet megnevezi a kézi, helyi CLI-s kivételt
+        problems.append(f"the unmarked DoD-02 passed without TS5: {out[5]}")
+    # EV10: the message names the manual, local CLI exception
     keys = json.loads((SCRIPTS.parent / "lang" / "status-keys.json").read_text(encoding="utf-8"))
     ev10 = [v for grp in keys.values() for g in grp.values() if isinstance(g, dict) for k, v in g.items() if k == "ag_ev10"]
     if len(ev10) != 2 or not all("[local]" in v and "CHECK" in v for v in ev10):
-        problems.append("az `ag_ev10` üzenete nem nevezi meg a kézi, helyi CLI-s `[local]` kivételt")
-    # dod-check: a jelölt pont „cikluson kívül” sor, bizonyíték nélkül sem bukik
+        problems.append("the message of `ag_ev10` does not name the manual, local CLI `[local]` exception")
+    # dod-check: the marked point is a „cikluson kívül” line, does not fail even without evidence
     c = "specs/cycle-01-x"
     spec = ("# Spec\n\n## Definition of done\n\n- [ ] **DoD-01** — a\n      · _bizonyíték:_ `manual: kézi ellenőrzés`\n"
             "- [ ] **DoD-02** — b [cikluson kívül: CI]\n")
@@ -8882,11 +8882,11 @@ def _l37_marks(ctx):
     r = script(ctx, "dod-check.py", c, "--round-dir", rd, cwd=root)
     line = next((ln for ln in ((r.stdout or "") + (r.stderr or "")).splitlines() if "DoD-02" in ln), "")
     if "cikluson kívül" not in line:
-        problems.append(f"a dod-check nem írja ki a „cikluson kívül” sort: {line!r}")
+        problems.append(f"dod-check does not print the „cikluson kívül” line: {line!r}")
     return done(ctx, problems)
 
 
-# ── a gépi kapu gyakorló profilja: csak a megtartott szabályok; rendes telepítésben semmi nem változik ──────
+# ── the machine gate's training profile: only the kept rules; in a normal install nothing changes ─────────
 
 TRAINING_PROBE = r"""
 import importlib.util, json, sys
@@ -8915,22 +8915,22 @@ def _l37_training_profile(ctx):
     try:
         out = json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
-        return done(ctx, [f"a próba nem futott: {(r.stdout + r.stderr)[-400:]}"])
+        return done(ctx, [f"the probe did not run: {(r.stdout + r.stderr)[-400:]}"])
     normal, training = out
     if normal != [["TS2", "C1", "P1", "PH1", "S1", "S1"], ["HT3"]]:
-        problems.append(f"rendes telepítésben a profil kiszűrt valamit: {normal}")
+        problems.append(f"in a normal install the profile filtered something out: {normal}")
     if training != [["P1", "PH1", "S1"], []]:
-        problems.append(f"gyakorló módban nem csak a megtartott szabályok maradtak (P1, PH1, a jelöletlen S1): {training}")
+        problems.append(f"in training mode not only the kept rules remained (P1, PH1, the unmarked S1): {training}")
     if "gyakorló mód" not in r.stdout and "training mode" not in r.stdout:
-        problems.append("a kimaradt tételek sora nem íródott ki")
+        problems.append("the line of the skipped items was not printed")
     return done(ctx, problems)
 
 
-# A gyakorló mintaciklus (`tests/t0-data/training-hu`: a `03b` utáni ciklus, a kimaradó szakaszok — fordított és
-# spec-lefedettség, regressziós érintettség — „Gyakorló módban nincs használva.” jelöléssel): gyakorló telepítésben
-# (a scriptek mellett `training_mode: true`) a kapu és a 2.9 olvasói elakadás nélkül mennek; rendes telepítésben a
-# terv kapuja bukik. A `validate-gate-check` (a `tasks.md` kell hozzá) és a `manual-test-gate-check` (a kézi
-# tesztterv nem a gyakorló folyamat része) nem ennek az állapotnak az olvasója.
+# The training sample cycle (`tests/t0-data/training-hu`: the cycle after `03b`, the skipped sections — reverse and
+# spec coverage, regression impact — marked „Gyakorló módban nincs használva.”): in a training install
+# (`training_mode: true` next to the scripts) the gate and the readers of 2.9 go through without getting stuck; in a normal install the
+# plan's gate fails. `validate-gate-check` (it needs `tasks.md`) and `manual-test-gate-check` (the manual
+# test plan is not part of the training process) are not readers of this state.
 
 TRAINING_READERS = r"""
 import json, sys
@@ -8967,35 +8967,35 @@ def _l37_training_cycle(ctx):
         return ctx.run([sys.executable, str(tscripts / name), *args], cwd=root, env=env, stdin_devnull=True, timeout=300)
     for mode in ("--plan-code-only", "--plan-only"):
         r = run("analyze-gate-check.py", c, mode)
-        expect(r, 0, problems=problems, label=f"gyakorló kapu {mode}")
+        expect(r, 0, problems=problems, label=f"training gate {mode}")
     r = run("analyze-gate-check.py", c, "--plan-only")
     if "a kapu nem mér újra" not in (r.stdout or ""):
-        problems.append("a gyakorló kapu a változatlan dokumentumokat újramérte (nincs lenyomat-sor)")
+        problems.append("the training gate remeasured the unchanged documents (no stamp line)")
     (root / c / "analyze" / "gate-stamp.json").unlink(missing_ok=True)
     r = run("analyze-gate-check.py", c, "--plan-only")
     if "gyakorló mód:" not in (r.stdout or ""):
-        problems.append("a gyakorló kapu nem írta ki a kimaradt tételek sorát")
+        problems.append("the training gate did not print the line of the skipped items")
     r = script(ctx, "analyze-gate-check.py", c, "--plan-only", cwd=root)
-    expect(r, 1, "C1", problems=problems, label="ugyanez rendes telepítésben bukik")
+    expect(r, 1, "C1", problems=problems, label="the same fails in a normal install")
     r = run("run-tests.py", f"{c}/plan.md", "--round-dir", f"{c}/test-report/implement/round-01",
             "--type", "gyors", "--phase", "implement")
-    expect(r, 0, "VERDICT: PASS", problems=problems, label="run-tests (a gépi tábla megmaradt)")
+    expect(r, 0, "VERDICT: PASS", problems=problems, label="run-tests (the machine table stayed)")
     for name, args in (("test-substance-check.py", (c, "--repo-root", ".")), ("drift-check.py", (c,)),
                        ("cycle-status.py", (c,)),
                        ("ds22-gate-check.py", ("docs", "--spec-file", f"{c}/spec.md", "--plan-file", f"{c}/plan.md"))):
         r = run(name, *args)
         expect(r, 0, problems=problems, label=name)
         if "Traceback" in (r.stdout or "") + (r.stderr or ""):
-            problems.append(f"{name}: kivétel a jelölt szakaszokon")
+            problems.append(f"{name}: an exception on the marked sections")
     r = ctx.run([sys.executable, "-c", TRAINING_READERS, str(tscripts), str(root / c)], cwd=root, timeout=60)
     try:
         got = json.loads(r.stdout)
     except ValueError:
-        return done(ctx, problems + [f"a közös olvasó elakadt: {(r.stdout + r.stderr)[-300:]}"])
+        return done(ctx, problems + [f"the shared reader got stuck: {(r.stdout + r.stderr)[-300:]}"])
     if got["ts"] < 1 or got["blocks"] < 1 or got["dod"] < 1:
-        problems.append(f"a megtartott szakaszok olvasása üres: {got}")
+        problems.append(f"reading the kept sections is empty: {got}")
     if len(got["unused"]) != 3:
-        problems.append(f"a jelölt szakaszok felismerése: {got['unused']}")
+        problems.append(f"recognizing the marked sections: {got['unused']}")
     return done(ctx, problems)
 
 
@@ -9008,7 +9008,7 @@ def _ag_probe(ctx, cases):
         return r, None
 
 
-# ── DA1 a feltétel-táblából, DA4 — a dev deploy a validálásban ───────────────
+# ── DA1 from the condition table, DA4 — the dev deploy in the validation ─────
 
 DA_SECS = ["environment_coords", "plan_deployment", "machine_run_table"]
 DA_FLDS = ["f_deploy_affected", "f_deploy_trial", "f_dev_deploy_validate", "f_dev_config"]
@@ -9048,9 +9048,9 @@ def _da_case(conv, plan, code_only=False, msg=False, files=None, da23=False):
 
 
 def _ag_deploy_conditions_files(ctx):
-    """A `DA1` a feltétel-tábla `files` soraiból: a `deploy/**` mintára eső tervezett fájl mellett a
-    `Telepítést érint: nem` `Must fix`, a lelet a mintát és a táblát nevezi (ugyanaz a jel, mint a
-    korábbi `Telepítési fájlok` mezőből); `files` sor nélkül (csak `config`) nincs lelet."""
+    """`DA1` from the `files` rows of the condition table: with a planned file on the `deploy/**` pattern
+    `Telepítést érint: nem` is `Must fix`, the finding names the pattern and the table (the same signal as from the
+    earlier `Telepítési fájlok` field); without a `files` row (only `config`) there is no finding."""
     no = "nem — csak kód"
     conv_files = _da_conv(devval="`no — kézzel`", route="—")
     conv_nofiles = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
@@ -9064,16 +9064,16 @@ def _ag_deploy_conditions_files(ctx):
         return done(ctx, problems)
     da1 = [[x for x in g if x[0] == "DA1"] for g in got]
     if len(da1[0]) != 1 or "deploy/values.yaml" not in da1[0][0][2] or "Telepítést érintő változások" not in da1[0][0][2]:
-        problems.append(f"files-jel: {da1[0]}")
+        problems.append(f"files signal: {da1[0]}")
     if da1[1]:
-        problems.append(f"files sor nélkül nem lehet lelet: {da1[1]}")
+        problems.append(f"without a files row there may be no finding: {da1[1]}")
     return done(ctx, problems)
 
 
 def _ag_deploy_conditions_config_deploy_source(ctx):
-    """`config: deploy-source` (a sablon alapsora, a korábbi viselkedés): a KF1 `Dev deploy` cellája
-    telepítéskor beadott forrást nevez → `DA1` a `nem`-re, a lelet a feltételt nevezi; a sor nélkül
-    (csak `files`) ugyanez a terv nem jelez."""
+    """`config: deploy-source` (the template's base row, the earlier behavior): the `Dev deploy` cell of KF1
+    names a source given at install time → `DA1` for `nem`, the finding names the condition; without the row
+    (only `files`) the same plan does not signal."""
     no = "nem — csak kód"
     kf_src = DA_KF.replace("| — | 5s | időkorlát", "| `values.yaml` env | 5s | időkorlát")
     plan = _da_plan(affected=no).replace(DA_KF, kf_src)
@@ -9085,16 +9085,16 @@ def _ag_deploy_conditions_config_deploy_source(ctx):
         return done(ctx, [f"rc={r.returncode} — {(r.stderr or '').strip()[-300:]}"])
     da1 = [[x for x in g if x[0] == "DA1"] for g in got]
     if len(da1[0]) != 1 or "config: deploy-source" not in da1[0][0][2]:
-        problems.append(f"deploy-source jel: {da1[0]}")
+        problems.append(f"deploy-source signal: {da1[0]}")
     if da1[1]:
-        problems.append(f"deploy-source sor nélkül nem lehet lelet: {da1[1]}")
+        problems.append(f"without a deploy-source row there may be no finding: {da1[1]}")
     return done(ctx, problems)
 
 
 def _ag_deploy_conditions_config_env(ctx):
-    """`config: env`: a KF1 `Honnan jön` cellája környezeti változót nevez → `DA1` a `nem`-re;
-    `env` sor nélkül (csak `deploy-source`, a cella nem telepítéskori forrás) nincs jel;
-    `config: any` bármely KF1-sorra jelez."""
+    """`config: env`: the `Honnan jön` cell of KF1 names an environment variable → `DA1` for `nem`;
+    without an `env` row (only `deploy-source`, the cell is not an install-time source) no signal;
+    `config: any` signals for any KF1 row."""
     no = "nem — csak kód"
     env = _da_conv(rows="| `config` | `env` | x |\n", devval="`no — kézzel`", route="—")
     src = _da_conv(rows="| `config` | `deploy-source` | x |\n", devval="`no — kézzel`", route="—")
@@ -9108,7 +9108,7 @@ def _ag_deploy_conditions_config_env(ctx):
     if len(da1[0]) != 1 or "config: env" not in da1[0][0][2]:
         problems.append(f"env: {da1[0]}")
     if da1[1]:
-        problems.append(f"deploy-source, env cella: {da1[1]}")
+        problems.append(f"deploy-source, env cell: {da1[1]}")
     if len(da1[2]) != 1 or "config: any" not in da1[2][0][2]:
         problems.append(f"any: {da1[2]}")
     return done(ctx, problems)
@@ -9119,8 +9119,8 @@ def _da4(got):
 
 
 def _ag_da4_missing_field(ctx):
-    """`DA4`: `yes` + `all` + `ready` deploy + `Telepítést érint: igen` mellett a terv mezője
-    hiányzik → `DA4` a `03`-ra; a `nem` is; indok nélküli `igen` is; a teljes terv zöld."""
+    """`DA4`: with `yes` + `all` + `ready` deploy + `Telepítést érint: igen` the plan's field is
+    missing → `DA4` for `03`; `nem` too; `igen` without a reason too; the full plan is green."""
     conv = _da_conv(rows="| `config` | `env` | x |\n")
     ok_conf = "`deploy/values-dev.yaml` — `payment.timeout`"
     cases = [_da_case(conv, _da_plan(devconf=ok_conf)),
@@ -9130,14 +9130,14 @@ def _ag_da4_missing_field(ctx):
     r, got = _ag_probe(ctx, cases)
     want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], []]
     if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
-        return done(ctx, [f"DA4 mező: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+        return done(ctx, [f"DA4 field: rc={r.returncode} {got and [_da4(g) for g in got]} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
 def _ag_da4_no_dev_test_row(ctx):
-    """`DA4` a teszt-félben: `dev-test` fázisú sor nélkül `03b`; a kód-fél (`code_only`) módjában
-    nem mér; a projekt-tábla öröklött `dev-test` sora is elég."""
+    """`DA4` in the test half: without a row of the `dev-test` phase `03b`; in the code half's (`code_only`) mode
+    it does not measure; the inherited `dev-test` row of the project table is enough too."""
     conv = _da_conv(rows="| `config` | `env` | x |\n")
     plan = _da_plan(dev="igen — `config: env`", devconf="`deploy/values-dev.yaml` — `payment.timeout`", devtest=False)
     inherited = conv.replace("**Teszt-kategóriák:** unit\n\n", "**Teszt-kategóriák:** unit\n\n" + DT_HEAD
@@ -9145,15 +9145,15 @@ def _ag_da4_no_dev_test_row(ctx):
     r, got = _ag_probe(ctx, [_da_case(conv, plan), _da_case(conv, plan, code_only=True), _da_case(inherited, plan)])
     want = [[["DA4", "03b"]], [], []]
     if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
-        return done(ctx, [f"DA4 dev-test: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+        return done(ctx, [f"DA4 dev-test: rc={r.returncode} {got and [_da4(g) for g in got]} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
 def _ag_da4_dev_config_coverage(ctx):
-    """`DA4` a `Dev-konfiguráció` mezőn: hiányzik → `03`; a kiváltó KF1-sor paramétere nincs a
-    listán → `03`; a hely a repó fájlja, és a kulcs nincs benne → `03`; a fájlban `PAYMENT_TIMEOUT`
-    env-alakban → zöld; ConfigMap-név (nem fájl) → csak a lista számít."""
+    """`DA4` on the `Dev-konfiguráció` field: missing → `03`; the parameter of the triggering KF1 row is not on the
+    list → `03`; the place is a repo file, and the key is not in it → `03`; in the file `PAYMENT_TIMEOUT`
+    in env form → green; a ConfigMap name (not a file) → only the list counts."""
     conv = _da_conv(rows="| `config` | `env` | x |\n")
     dev = "igen — `config: env`"
     cases = [_da_case(conv, _da_plan(dev=dev)),
@@ -9166,14 +9166,14 @@ def _ag_da4_dev_config_coverage(ctx):
     r, got = _ag_probe(ctx, cases)
     want = [[["DA4", "03"]], [["DA4", "03"]], [["DA4", "03"]], [], []]
     if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
-        return done(ctx, [f"DA4 Dev-konfiguráció: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+        return done(ctx, [f"DA4 Dev-konfiguráció: rc={r.returncode} {got and [_da4(g) for g in got]} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
 def _ag_da4_route_no_pr(ctx):
-    """`DA4` és az útvonal: `PR submission: yes` + `no-pr` → nem él; `yes` + `all` → él;
-    `PR submission: no` + `no-pr` → él; a projekt `no — <indok>` → nem él."""
+    """`DA4` and the route: `PR submission: yes` + `no-pr` → does not apply; `yes` + `all` → applies;
+    `PR submission: no` + `no-pr` → applies; the project's `no — <reason>` → does not apply."""
     plan = _da_plan(devconf="`deploy/values-dev.yaml` — `payment.timeout`")
     rows = "| `config` | `env` | x |\n"
     cases = [_da_case(_da_conv(rows=rows, route="`no-pr`", pr="yes"), plan),
@@ -9183,24 +9183,24 @@ def _ag_da4_route_no_pr(ctx):
     r, got = _ag_probe(ctx, cases)
     want = [[], [["DA4", "03"]], [["DA4", "03"]], []]
     if r.returncode != 0 or got is None or [_da4(g) for g in got] != want:
-        return done(ctx, [f"DA4 útvonal: rc={r.returncode} {got and [_da4(g) for g in got]} (várt {want}) — "
+        return done(ctx, [f"DA4 route: rc={r.returncode} {got and [_da4(g) for g in got]} (expected {want}) — "
                           f"{(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
 def _ag_da4_deploy_not_ready(ctx):
-    """`DA4` nem `ready` deploy mellett nem él (a validálás kimondja a kihagyást)."""
+    """`DA4` does not apply with a non-`ready` deploy (the validation states the skip)."""
     conv = _da_conv(rows="| `config` | `env` | x |\n", ready=False)
     r, got = _ag_probe(ctx, [_da_case(conv, _da_plan())])
     if r.returncode != 0 or got is None or _da4(got[0]):
-        return done(ctx, [f"DA4 nem ready: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}"])
+        return done(ctx, [f"DA4 not ready: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}"])
     return done(ctx, [])
 
 
-# ── R1 / MG8 — a projekten kívüli fájl útvonala ─────────────────────────────
+# ── R1 / MG8 — the path of a file outside the project ───────────────────────
 
 def _rp1_outside_cases(base, root):
-    """A négy pont dokumentuma: (ciklus, szöveg, várt-e lelet, a kimenetben várt szó)."""
+    """The document of the four points: (cycle, text, whether a finding is expected, the word expected in the output)."""
     sib = base / "sib"
     rel_doc = "[a](../../docs/a.md)"
     return [
@@ -9229,9 +9229,9 @@ def _rp1_outside_tree(ctx):
 
 
 def _ag_r1_outside_repo(ctx):
-    """`R1`: a repón kívüli abszolút útvonal nem hiba; a repó gyökeréből kifelé mutató `../`
-    (backtickben, kódblokkban) hiba, a gyökérből feloldott abszolút alakkal; a repó gyökerének
-    abszolút alakja hiba marad; a repón belülre oldódó fájl-relatív dokumentum-link nem `R1`."""
+    """`R1`: an absolute path outside the repo is not an error; a `../` pointing out of the repo root
+    (in backticks, in a code block) is an error, with the absolute form resolved from the root; the absolute form of the
+    repo root stays an error; a file-relative document link resolving inside the repo is not `R1`."""
     base, root = _rp1_outside_tree(ctx)
     problems = []
     for cycle, text, bad, needle in _rp1_outside_cases(base, root):
@@ -9241,14 +9241,14 @@ def _ag_r1_outside_repo(ctx):
         out = (r.stdout or "") + (r.stderr or "")
         has = "[R1]" in out
         if has != bad or (bad and r.returncode != 1) or (not bad and r.returncode != 0):
-            problems.append(f"{cycle}: rc={r.returncode}, R1={has} (várt {bad}) — {out.strip()[-300:]}")
+            problems.append(f"{cycle}: rc={r.returncode}, R1={has} (expected {bad}) — {out.strip()[-300:]}")
         elif needle and needle not in out:
-            problems.append(f"{cycle}: a kimenetben nincs a feloldott abszolút alak ({needle}) — {out.strip()[-300:]}")
+            problems.append(f"{cycle}: the resolved absolute form ({needle}) is not in the output — {out.strip()[-300:]}")
     return done(ctx, problems)
 
 
 def _mtg_mg8_outside_repo(ctx):
-    """`MG8`: ugyanaz a négy pont a `manual-test-plan.md`-ben, mint az `R1`-nél."""
+    """`MG8`: the same four points in `manual-test-plan.md` as with `R1`."""
     base, root = _rp1_outside_tree(ctx)
     problems = []
     head = "# Manuális tesztterv\n\n**Státusz:** Tervezett\n\n"
@@ -9260,15 +9260,15 @@ def _mtg_mg8_outside_repo(ctx):
         out = (r.stdout or "") + (r.stderr or "")
         has = "[MG8]" in out
         if has != bad:
-            problems.append(f"{cycle}: MG8={has} (várt {bad}) — {out.strip()[-300:]}")
+            problems.append(f"{cycle}: MG8={has} (expected {bad}) — {out.strip()[-300:]}")
         elif needle and needle not in out:
-            problems.append(f"{cycle}: a kimenetben nincs a feloldott abszolút alak ({needle}) — {out.strip()[-300:]}")
+            problems.append(f"{cycle}: the resolved absolute form ({needle}) is not in the output — {out.strip()[-300:]}")
     return done(ctx, problems)
 
 
 def _mtg_mg11_ts_refs(ctx):
-    """`MG11`: a csoport-fejléc `TS-NN` hivatkozása létezik a `plan.md`-ben — az ismeretlen `TS-07`
-    lelet, a létező `TS-01` nem; `plan.md` nélkül (quick-flow) nincs `MG11` lelet."""
+    """`MG11`: the `TS-NN` reference of the group header exists in `plan.md` — the unknown `TS-07`
+    is a finding, the existing `TS-01` is not; without `plan.md` (quick-flow) there is no `MG11` finding."""
     root = ctx.workdir / "mg11"
     problems = []
     plan = "# Terv\n\n#### TS-01 [local] — Első  (DoD-01)\n\nx\n"
@@ -9284,14 +9284,14 @@ def _mtg_mg11_ts_refs(ctx):
         out = (r.stdout or "") + (r.stderr or "")
         hits = [l for l in out.splitlines() if "[MG11]" in l]
         if with_plan and (len(hits) != 1 or "TS-07" not in hits[0] or "TG-02" not in hits[0]):
-            problems.append(f"{cycle}: az MG11 lelet: {hits} — {out.strip()[-300:]}")
+            problems.append(f"{cycle}: the MG11 finding: {hits} — {out.strip()[-300:]}")
         if not with_plan and hits:
-            problems.append(f"{cycle}: plan.md nélkül MG11 lelet: {hits}")
+            problems.append(f"{cycle}: MG11 finding without plan.md: {hits}")
     return done(ctx, problems)
 
 def _mtg_mg12_ti_refs(ctx):
-    """`MG12`: a csoport-fejléc leltár-hivatkozása (`TI-…`) létező, nem kivezetett tétel — a létező
-    `TI-U-0001` nem lelet, a kivezetett `TI-U-0002` és a nem létező `TI-U-0009` igen."""
+    """`MG12`: the inventory reference (`TI-…`) of the group header is an existing, not retired item — the existing
+    `TI-U-0001` is not a finding, the retired `TI-U-0002` and the non-existent `TI-U-0009` are."""
     root = ctx.workdir / "mg12"
     problems = []
     for rel, body in TR_FILES.items():
@@ -9307,7 +9307,7 @@ def _mtg_mg12_ti_refs(ctx):
     hits = [l for l in out.splitlines() if "[MG12]" in l]
     if len(hits) != 2 or not any("TI-U-0002" in h for h in hits) or not any("TI-U-0009" in h for h in hits) \
             or any("TI-U-0001" in h for h in hits):
-        problems.append(f"az MG12 leletek: {hits} — {out.strip()[-400:]}")
+        problems.append(f"the MG12 findings: {hits} — {out.strip()[-400:]}")
     return done(ctx, problems)
 
 
@@ -9322,10 +9322,10 @@ HT_TAIL = "\n## {test_specification}\n\n### {unit_tests}\n\nx\n"
 
 
 def _ag_https_test_list(ctx):
-    """`HT1` a két kivétel-listával: a teszt-szakasz címe a teszt-listán nem találat; nélküle
-    `célfázis 03b`; a kód-félbeli cím a kód-lista nélkül `03`; a teszt-lista nélküli régi
-    terv a mai eredményt adja; ha csak a teszt-lista áll, a kód-félbeli cím `03` marad (a
-    két cím részszöveg-ütközése nem téveszti össze a listákat)."""
+    """`HT1` with the two exception lists: an address of the test section on the test list is not a match; without it
+    `célfázis 03b`; an address in the code half without the code list is `03`; an old plan without the test list
+    gives today's result; if only the test list stands, the address in the code half stays `03` (the
+    substring collision of the two addresses does not confuse the lists)."""
     def case(plan):
         return {"check": "http", "conv": HT_CONV, "secs": HT_SECS, "plan": plan}
     cases = [case(HT_CODE + HT_CODE_LIST + HT_TEST + HT_TEST_LIST + HT_TAIL),   # (a)
@@ -9336,7 +9336,7 @@ def _ag_https_test_list(ctx):
     want = [[], [["HT1", "03b"]], [["HT1", "03"]], [["HT1", "03"], ["HT1", "03b"]]]
     problems = []
     if r.returncode != 0 or got is None or [sorted(g) for g in got] != [sorted(w) for w in want]:
-        problems.append(f"HT1: rc={r.returncode} {got} (várt: {want}) — {(r.stderr or '').strip()[-300:]}")
+        problems.append(f"HT1: rc={r.returncode} {got} (expected: {want}) — {(r.stderr or '').strip()[-300:]}")
     return done(ctx, problems)
 
 
@@ -9508,8 +9508,8 @@ EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
 
 
 def _ag_ev5_local_tag(ctx):
-    """`EV5` (a `TS-NN` lépései): a `[local]` címkés, a címben a szó nélküli forgatókönyv
-    lokális hívása nem találat; címke és szó nélkül `EV5`."""
+    """`EV5` (the steps of `TS-NN`): the local call of a scenario with the `[local]` tag and without the word in the title
+    is not a match; without the tag and the word `EV5`."""
     cases = [{"check": "ev5", "secs": ["environment_coords", "testing_strategy", "plan_test_scenarios"],
               "flds": ["f_target_env"], "plan": EV_PLAN.replace("{tag}", tag)}
              for tag in ("[local] ", "")]
@@ -9530,10 +9530,10 @@ TI_COVERAGE = ("\n### {spec_coverage}\n\n| Spec | Terv | Kategória |\n|---|---|
 
 
 def _ag_ti1_reference(ctx):
-    """`TI1`: egy szövegbeli `TC-12` hivatkozás mellett a `TC-01`–`TC-03` tábla nem hézagos;
-    egy valódi táblabeli hézag (`TC-01`, `TC-03`) `TI1` — és mert a `Spec-lefedettség` `TC-02`-re
-    mutat, egy második `TI1`; a csak `TC-01`-es teszt-tábla mellett a `TC-02` hivatkozás (a tábla
-    máshová írva) `TI1`."""
+    """`TI1`: next to a `TC-12` reference in the text the `TC-01`–`TC-03` table has no gap;
+    a real gap in the table (`TC-01`, `TC-03`) is `TI1` — and because `Spec-lefedettség` points to `TC-02`,
+    a second `TI1`; next to a test table with only `TC-01` the `TC-02` reference (the table
+    written elsewhere) is `TI1`."""
     full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
     gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
     secs = ["test_specification", "unit_tests", "spec_coverage"]
@@ -9562,12 +9562,12 @@ TR_PLAN = ("## {plan_test_scenarios}\n\n#### TS-01 [local] — a\n\nx\n\n"
 
 
 def _ag_tr_reuse(ctx):
-    """`TR1`–`TR4` — a meglévő teszt újrahasznosítása: leltár nélkül a `TI-U-0001` hivatkozás `TR1`; a
-    leltárral a helyes terv (a fájl-blokk és a regressziós sor a `TI-U-0001`-et nevezi, a `unit` kategória
-    `validate` fázisban fut, a `Spec-lefedettség` sora csak `TI-U-0001`-et nevez — `TS7` nélkül) tiszta; a
-    rossz tervben a kivezetett `TI-U-0002` és a nem létező `TI-U-0009` `TR1`, a meg nem nevezett fájl-blokk
-    `TR2`, a regressziós sor `TR3`, a csak `implement` fázisú `unit` sor mellett a `TI-U-0001` `TR4`; a kézi
-    (minta nélküli) kategória `TI-M-0001` tétele `TR4` nélkül (kézzel hajtják végre)."""
+    """`TR1`–`TR4` — reusing an existing test: without an inventory the `TI-U-0001` reference is `TR1`; with the
+    inventory the correct plan (the file block and the regression row name `TI-U-0001`, the `unit` category
+    runs in the `validate` phase, the `Spec-lefedettség` row names only `TI-U-0001` — without `TS7`) is clean; in the
+    wrong plan the retired `TI-U-0002` and the non-existent `TI-U-0009` are `TR1`, the unnamed file block
+    `TR2`, the regression row `TR3`, with a `unit` row of only the `implement` phase `TI-U-0001` is `TR4`; the item
+    `TI-M-0001` of the manual (pattern-less) category is without `TR4` (it is executed by hand)."""
     secs = ["plan_test_scenarios", "machine_run_table", "regression_impact", "test_specification", "unit_tests",
             "spec_coverage"]
     files = dict({"test/unit/test_health.py": "def test_up():\n    pass\n",
@@ -9595,9 +9595,9 @@ P4_TASKS = ("## 1. Csoport — plan [P-A], [P-B]\n\n- [ ] T001 [GREEN] a — `sr
 
 
 def _ag_p4_deleted_task(ctx):
-    """`P4`: a `Plan-lefedettség` tábla sora egy nem létező (törölt) taskra mutat — a terv-
-    szekció a tábla említése mögött task nélkül maradna; a meglévő taskkal és az indokolt,
-    task nélküli sorral nincs találat."""
+    """`P4`: a row of the `Plan-lefedettség` table points to a non-existent (deleted) task — the plan
+    section behind the table's mention would remain without a task; with an existing task and with a justified
+    row without a task there is no match."""
     row = "- [ ] T002 [GREEN] b — `src/b.py` — plan [P-B]\n"
     def case(tasks_row, cell, referenced):
         return {"check": "p4", "secs": ["plan_coverage"], "known": ["P-A", "P-B"], "referenced": referenced,
@@ -9613,8 +9613,8 @@ def _ag_p4_deleted_task(ctx):
 
 
 def _ag_analyzed_state_sha(ctx):
-    """`RC8` (`Elemzett állapot`): a fő branch SHA-ja zöld; a ciklus ágának csúcsa — nem a fő
-    branch története — `RC8`; a fő branch egy később meghaladott csúcsa zöld; `—` kimarad."""
+    """`RC8` (`Elemzett állapot`): the main branch's SHA is green; the tip of the cycle branch — not the main
+    branch's history — is `RC8`; a tip of the main branch later surpassed is green; `—` is skipped."""
     root = ctx.workdir / "repo"
     root.mkdir()
     git(root, "init", "-q", "-b", "main")
@@ -9656,12 +9656,12 @@ def _ag_analyzed_state_sha(ctx):
     except ValueError:
         got = None
     want = [[], [["RC8", "05"]], [], []]
-    return done(ctx, [] if got == want else [f"RC8: rc={r.returncode} {got} (várt: {want}) — "
+    return done(ctx, [] if got == want else [f"RC8: rc={r.returncode} {got} (expected: {want}) — "
                                               f"{(r.stderr or '').strip()[-300:]}"])
 
 def _ag_s3_code_only(ctx):
-    """`S3` a kód-fél lezárásakor (`--plan-code-only`): a `Fordított lefedettség` `[P-…]`
-    nélküli, a címsorokból sem feloldható sora `S3` (célfázis `03`); az azonosított sor nem."""
+    """`S3` at closing the code half (`--plan-code-only`): a row of `Fordított lefedettség` without `[P-…]`
+    that cannot be resolved from the headings either is `S3` (target phase `03`); an identified row is not."""
     plan = ("## {reverse_coverage}\n\n| Szekció | Forrás |\n|---|---|\n| `[P-A]` a | DoD-01 |\n{extra}")
     cases = [{"check": "s3_code", "secs": ["reverse_coverage"], "plan": plan.replace("{extra}", extra)}
              for extra in ("", "| `Regressziós ellenőrzés` b | DoD-02 |\n")]
@@ -9672,8 +9672,8 @@ def _ag_s3_code_only(ctx):
     return done(ctx, problems)
 
 def _cs_send_back(ctx):
-    """A `cycle-status.py` a nyitott visszaküldött tételt kiírja (a konzolon és a `--write`
-    fájlban), a célfázis parancsával; a lezártat nem."""
+    """`cycle-status.py` prints the open sent-back item (on the console and in the `--write`
+    file), with the target phase's command; the closed one it does not."""
     problems = []
     root, c = _nx_state(ctx)
     (root / c / "plan-input-from-next.md").write_text(NX_PLAN, encoding="utf-8")
@@ -9681,17 +9681,17 @@ def _cs_send_back(ctx):
         NX_SPEC.format(m="x", note=" → beépítve: spec.md"), encoding="utf-8")
     r = script(ctx, "cycle-status.py", c, cwd=root)
     expect(r, 0, "Visszaküldve", "/as-write-test-plan input: @specs/cycle-01-slugify",
-           problems=problems, label="konzol")
+           problems=problems, label="console")
     r = script(ctx, "cycle-status.py", c, "--write", cwd=root)
     text = (root / c / "cycle-status.md").read_text(encoding="utf-8")
     lines = [ln for ln in text.splitlines() if ln.startswith("**Visszaküldve:**")]
     if r.returncode != 0 or len(lines) != 1 or "célfázis: 03b" not in lines[0]:
-        problems.append(f"--write: rc={r.returncode}, a sorok: {lines}")
+        problems.append(f"--write: rc={r.returncode}, the lines: {lines}")
     return done(ctx, problems)
 
 
 
-# ── review-diff — a kódreview bemenete a keret fájljai nélkül ────────────────
+# ── review-diff — the code review's input without the framework's files ──────
 
 RDF_OUT = "specs/cycle-01-x/test-report/validate/round-01/review-input/review.diff"
 
@@ -9706,12 +9706,12 @@ def _rdf_heads(text):
 
 
 def _rdf_framework_files(ctx):
-    """A ciklus ága egy forrásfájlt, a `conventions.md`-t, két felsorolt keretfájlt (`.ci/x.sh`,
-    `.claude/skills/…`), egy `.alespec-env/` fájlt, a nyilvántartást és a `.alespec-hooks/sandbox.sh`-t
-    változtatja, és egy, a fő ág nyilvántartásában még szereplő keretfájlt töröl (újratelepítés);
-    utána egy commitolatlan forrásváltozás, egy új, nem követett forrásfájl és egy új `.gitignore`. A
-    diffben csak a forrásfájlok és a `sandbox.sh` áll (a `.gitignore` nem kód); a `review-input/` nem látszik a `git status`-ban; a `--since`
-    csak a pillanatkép utáni változást adja; rossz `--out` és ismeretlen `--target` → `exit 2`."""
+    """The cycle branch changes a source file, `conventions.md`, two listed framework files (`.ci/x.sh`,
+    `.claude/skills/…`), an `.alespec-env/` file, the registry and `.alespec-hooks/sandbox.sh`,
+    and deletes a framework file still in the main branch's registry (reinstall);
+    then an uncommitted source change, a new untracked source file and a new `.gitignore`. In the
+    diff only the source files and `sandbox.sh` stand (`.gitignore` is not code); `review-input/` does not show in `git status`; `--since`
+    gives only the change after the snapshot; a wrong `--out` and an unknown `--target` → `exit 2`."""
     files = {"src/a.py": "A = 1\n", ".ci/x.sh": "echo 1\n", ".ci/old.sh": "echo old\n",
              ".claude/skills/x/SKILL.md": "# x\n", ".alespec-env/deploy.env": "X=1\n",
              ".alespec-hooks/sandbox.sh": "exit 0\n", ".alespec-hooks/README.md": "# hook\n"}
@@ -9731,20 +9731,20 @@ def _rdf_framework_files(ctx):
     git(root, "commit", "-q", "-m", "cycle-01: 06-implement")
     (root / "src" / "a.py").write_text("A = 2\nB = 'commitolatlan'\n", encoding="utf-8")
     (root / "src" / "new.py").write_text("N = 1\n", encoding="utf-8")
-    (root / ".gitignore").write_text("tmp-out/\n", encoding="utf-8")   # egy tesztfutás termékének kizárása: nem kód
+    (root / ".gitignore").write_text("tmp-out/\n", encoding="utf-8")   # excluding a test run's product: not code
     problems = []
     r = script(ctx, "review-diff.py", "--target", "main", "--out", RDF_OUT, cwd=root)
-    expect(r, 0, "review diff: 3 ", "kimaradt 7 keretfájl", problems=problems, label="a teljes diff")
+    expect(r, 0, "review diff: 3 ", "kimaradt 7 keretfájl", problems=problems, label="the full diff")
     out = root / RDF_OUT
     text = out.read_text(encoding="utf-8") if out.is_file() else ""
     heads = _rdf_heads(text)
     if heads != [".alespec-hooks/sandbox.sh", "src/a.py", "src/new.py"]:
-        problems.append(f"a diff fájljai: {heads}")
+        problems.append(f"the diff's files: {heads}")
     if "commitolatlan" not in text:
-        problems.append("a commitolatlan forrásváltozás nincs a diffben")
+        problems.append("the uncommitted source change is not in the diff")
     status = git(root, "status", "--porcelain", "--untracked-files=all").stdout
     if "review-input" in status:
-        problems.append(f"a review-input/ látszik a git status-ban: {status.strip()}")
+        problems.append(f"review-input/ shows in git status: {status.strip()}")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "cycle-01: 07-validate")
     snap = git(root, "stash", "create").stdout.strip() or git(root, "rev-parse", "HEAD").stdout.strip()
@@ -9755,17 +9755,17 @@ def _rdf_framework_files(ctx):
     q = root / quick
     heads = _rdf_heads(q.read_text(encoding="utf-8")) if q.is_file() else []
     if heads != ["src/a.py"]:
-        problems.append(f"--since: a diff fájljai: {heads}")
+        problems.append(f"--since: the diff's files: {heads}")
     expect(script(ctx, "review-diff.py", "--target", "main", "--out", "x/review.diff", cwd=root), 2,
-           "review-input/", problems=problems, label="rossz --out")
+           "review-input/", problems=problems, label="wrong --out")
     expect(script(ctx, "review-diff.py", "--target", "nincs-ilyen", "--out", RDF_OUT, cwd=root), 2,
-           "nincs-ilyen", problems=problems, label="ismeretlen --target")
+           "nincs-ilyen", problems=problems, label="unknown --target")
     return done(ctx, problems)
 
 
 def _ff_platform_dirs(ctx):
-    """A `framework_files.py` platform-mappái az `install-helper.py` `SCRIPTS_DIR_BY_PLATFORM`
-    szülőmappái — az `install-helper.py` nem települ, ezért a modul saját konstanst tart."""
+    """The platform folders of `framework_files.py` are the parent folders of `SCRIPTS_DIR_BY_PLATFORM` in
+    `install-helper.py` — `install-helper.py` is not installed, so the module keeps its own constant."""
     import ast
     tree = ast.parse((SCRIPTS / "install-helper.py").read_text(encoding="utf-8"))
     table = None
@@ -9780,24 +9780,24 @@ def _ff_platform_dirs(ctx):
         sys.path.pop(0)
     problems = []
     if table is None:
-        problems.append("az install-helper.py-ban nincs SCRIPTS_DIR_BY_PLATFORM")
+        problems.append("no SCRIPTS_DIR_BY_PLATFORM in install-helper.py")
     else:
         want = {Path(v).parent.as_posix() for v in table.values()}
         if want != set(ff.PLATFORM_DIRS):
-            problems.append(f"a platform-mappák eltérnek: install-helper {sorted(want)}, "
+            problems.append(f"the platform folders differ: install-helper {sorted(want)}, "
                             f"framework_files {sorted(ff.PLATFORM_DIRS)}")
     return done(ctx, problems)
 
 
-# ── az előrevett ciklus: `_priority`, `cycle-renumber.py`, a keresések átszámozás után ──────────
+# ── the cycle moved ahead: `_priority`, `cycle-renumber.py`, the searches after renumbering ──────────
 
 RN_ROADMAP = ("# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 13 — Fut\n\n- y\n\n"
               "## Cycle 14 — Terv\n\nElőfeltétel: Cycle 13\n")
 
 
 def _rn_cycle(root, branch, folder, subjects, base="main", code=False):
-    """Egy ciklus-ág: a mappában `spec.md`, a tárgyak szerinti commitok (a mappát érintik); `code` →
-    egy `specs/`-en kívüli commit is (a `06`–`09` sáv)."""
+    """A cycle branch: `spec.md` in the folder, commits per the subjects (they touch the folder); `code` →
+    a commit outside `specs/` too (the `06`–`09` band)."""
     git(root, "switch", "-q", "-c", branch, base)
     d = root / "specs" / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -9812,7 +9812,7 @@ def _rn_cycle(root, branch, folder, subjects, base="main", code=False):
 
 
 def _rn_repo(ctx, remote=False, conv=None):
-    """A futó 13-as (a sávban: kódot commitolt) a saját ágán; a roadmapon a 14 tervezett."""
+    """The running 13 (in the band: it committed code) on its own branch; on the roadmap the 14 is planned."""
     root = project(ctx, conv or conventions(), remote=remote, files={"specs/roadmap.md": RN_ROADMAP})
     _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 02-spec", "cycle-13: 05-analyze"], code=True)
     return root
@@ -9840,8 +9840,8 @@ def _branches(root):
 
 
 def _cids_priority_tag(ctx):
-    """A `_priority` címke: bontás, mappanév, nem `PATCH` (a `version-bump.py` lépése `MINOR`), a
-    a ciklus-azonosító (`plugin_loader.cycle_token`) `cycle-13-priority`."""
+    """The `_priority` tag: splitting, folder name, not `PATCH` (the step of `version-bump.py` is `MINOR`), the
+    cycle identifier (`plugin_loader.cycle_token`) is `cycle-13-priority`."""
     probe = ("import sys; sys.path.insert(0, sys.argv[1]); "
              "import cycle_ids as c, plugin_loader as pl\n"
              "x = c.split('cycle-13_priority_quick-flow_x')\n"
@@ -9859,9 +9859,9 @@ def _cids_priority_tag(ctx):
 
 
 def _crn_insert_before_running(ctx):
-    """A futó 13 → 14 (mappa, ág, roadmap, napló, `suspended.md`, a commit tárgya), a csak távoli
-    tervezési ág (14) → 15 helyi követő ággal és a pusholt ágak listájában, a roadmap-only 14 → 15…;
-    az új `13_priority` ág a fő ágról, a futó ág roadmapjával és naplójával; a script nem pushol."""
+    """The running 13 → 14 (folder, branch, roadmap, log, `suspended.md`, the commit's subject), the remote-only
+    planning branch (14) → 15 with a local tracking branch and in the list of pushed branches, the roadmap-only 14 → 15…;
+    the new `13_priority` branch from the main branch, with the running branch's roadmap and log; the script does not push."""
     root = _rn_repo(ctx, remote=True)
     rm = RN_ROADMAP.replace("## Cycle 14 — Terv", "## Cycle 14 — Tervezés\n\n## Cycle 15 — Terv")
     (root / "specs/roadmap.md").write_text(rm, encoding="utf-8")
@@ -9879,53 +9879,53 @@ def _crn_insert_before_running(ctx):
     br = _branches(root)
     if not {"feature/cycle-14-fut", "feature/cycle-15-tervezes", "feature/cycle-13_priority_surgos"} <= br \
             or {"feature/cycle-13-fut", "feature/cycle-14-tervezes"} & br:
-        problems.append(f"ágak: {sorted(br)}")
+        problems.append(f"branches: {sorted(br)}")
     run = "feature/cycle-14-fut"
     if _show(root, run, "specs/cycle-14-fut/spec.md") is None or _show(root, run, "specs/cycle-13-fut/spec.md"):
-        problems.append("a futó ciklus mappája nem `cycle-14-fut`")
+        problems.append("the running cycle's folder is not `cycle-14-fut`")
     rmt = _show(root, run, "specs/roadmap.md") or ""
     if _heads(rmt) != ["Cycle 12", "Cycle 14", "Cycle 15", "Cycle 16"] or "Előfeltétel: Cycle 14" not in rmt:
-        problems.append(f"a futó ág roadmapja: {_heads(rmt)} — {rmt[-200:]!r}")
+        problems.append(f"the running branch's roadmap: {_heads(rmt)} — {rmt[-200:]!r}")
     log = _show(root, run, "specs/renumber-log.md") or ""
     if "`cycle-13-fut` → `cycle-14-fut`" not in log or "`feature/cycle-14-tervezes` → `feature/cycle-15-tervezes`" not in log:
-        problems.append(f"a napló: {log[-300:]!r}")
+        problems.append(f"the log: {log[-300:]!r}")
     susp = _show(root, run, "specs/cycle-14-fut/suspended.md") or ""
     if "Előrevett ciklus" not in susp or "cycle-13_priority_surgos" not in susp:
         problems.append(f"suspended.md: {susp!r}")
     subj = git(root, "log", "-1", "--format=%s", run).stdout.strip()
     if subj != "cycle-14: renumber (cycle-13 → cycle-14)":
-        problems.append(f"a commit tárgya: {subj!r}")
+        problems.append(f"the commit's subject: {subj!r}")
     if _show(root, "feature/cycle-15-tervezes", "specs/renumber-log.md") != log:
-        problems.append("a tervezési ág naplója eltér")
+        problems.append("the planning branch's log differs")
     head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
     if head != "feature/cycle-13_priority_surgos" or git(root, "rev-parse", "HEAD").stdout != git(root, "rev-parse", "main").stdout:
-        problems.append(f"az új ág: {head}")
+        problems.append(f"the new branch: {head}")
     if (root / "specs/roadmap.md").read_text(encoding="utf-8") != rmt or \
             (root / "specs/renumber-log.md").read_text(encoding="utf-8") != log:
-        problems.append("az új ág roadmapja / naplója nem a futó ágé")
+        problems.append("the new branch's roadmap / log is not the running branch's")
     if not (root / "specs/cycle-13_priority_surgos").is_dir():
-        problems.append("az új mappa hiányzik")
+        problems.append("the new folder is missing")
     if "Cycle 14" not in str((d.get("opened") or {}).get("roadmap_insert_before")):
         problems.append(f"roadmap_insert_before: {d.get('opened')}")
     if {"old": "feature/cycle-14-tervezes", "new": "feature/cycle-15-tervezes"} not in d.get("pushed", []):
         problems.append(f"pushed: {d.get('pushed')}")
     if git(root, "ls-remote", "origin").stdout != remote_before:
-        problems.append("a script pusholt")
+        problems.append("the script pushed")
     return done(ctx, problems)
 
 
 def _crn_insert_twice(ctx):
-    """A `13_priority` futása közben újabb beszúrás → az új `13_priority`, a régi `14_priority`, az
-    eredeti `15`; plugint nem hív (a takarítás az `after_validate`-é); az első beszúrás
-    után a fő ágról nyitott tervezési ág a teljes naplót viseli, eltolt roadmappal; az új ág roadmapja és
-    naplója a futó ág változata; a beolvasztások során a naplón és a roadmapon nincs ütközés."""
+    """A new insertion while `13_priority` runs → the new `13_priority`, the old `14_priority`, the
+    original `15`; it does not call a plugin (the cleanup belongs to `after_validate`); after the first insertion
+    the planning branch opened from the main branch carries the full log, with a shifted roadmap; the new branch's roadmap and
+    log are the running branch's version; during the merges there is no conflict on the log and the roadmap."""
     root = project(ctx, conventions(),
                    files={"specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0].rstrip() + "\n"})
     _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
     problems = []
     r, d = _rn(ctx, root, "--insert", "elso")
     if r.returncode != 0:
-        return done(ctx, [f"első: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+        return done(ctx, [f"first: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
     p1 = root / "specs/cycle-13_priority_elso"
     rm = (root / "specs/roadmap.md").read_text(encoding="utf-8")
     (root / "specs/roadmap.md").write_text(rm.replace("## Cycle 14 — Fut", "## Cycle 13 — Első (priority)\n\n## Cycle 14 — Fut"),
@@ -9944,30 +9944,30 @@ def _crn_insert_twice(ctx):
     git(root, "switch", "-q", "feature/cycle-13_priority_elso")
     r, d = _rn(ctx, root, "--insert", "masodik")
     if r.returncode != 0:
-        return done(ctx, [f"második: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+        return done(ctx, [f"second: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
     br = _branches(root)
     want = {"feature/cycle-13_priority_masodik", "feature/cycle-14_priority_elso", "feature/cycle-15-fut", "feature/cycle-16-uj"}
     if not want <= br:
-        problems.append(f"ágak: {sorted(br)}")
+        problems.append(f"branches: {sorted(br)}")
     if "forget" in r.stdout or "Sonar" in r.stdout:
-        problems.append(f"az átszámozás plugint hívott — {r.stdout[-300:]}")
+        problems.append(f"the renumbering called a plugin — {r.stdout[-300:]}")
     run_rm = _show(root, "feature/cycle-14_priority_elso", "specs/roadmap.md")
     run_log = _show(root, "feature/cycle-14_priority_elso", "specs/renumber-log.md") or ""
     if len(cycle_rows(run_log)) != 2:
-        problems.append(f"a futó ág naplója: {run_log!r}")
+        problems.append(f"the running branch's log: {run_log!r}")
     for b in ("feature/cycle-15-fut", "feature/cycle-16-uj"):
         if _show(root, b, "specs/renumber-log.md") != run_log:
-            problems.append(f"{b}: a napló nem a teljes sorozat")
+            problems.append(f"{b}: the log is not the full series")
     plan_rm = _show(root, "feature/cycle-16-uj", "specs/roadmap.md")
     if _heads(plan_rm) != ["Cycle 12", "Cycle 15", "Cycle 16"]:
-        problems.append(f"a tervezési ág roadmapja: {_heads(plan_rm)}")
+        problems.append(f"the planning branch's roadmap: {_heads(plan_rm)}")
     inp = _show(root, "feature/cycle-14_priority_elso", "specs/cycle-14_priority_elso/cycle-design-input.md") or ""
     if "cycle-15-fut" not in inp:
-        problems.append(f"a felfüggesztett ciklus mezője nem tolódott: {inp!r}")
+        problems.append(f"the suspended cycle's field did not shift: {inp!r}")
     if (root / "specs/roadmap.md").read_text(encoding="utf-8") != run_rm or \
             (root / "specs/renumber-log.md").read_text(encoding="utf-8") != run_log:
-        problems.append("az új ág roadmapja / naplója nem a futó ágé")
-    # a második előrevett beolvad; utána a tervezési ág behozza a fő ágat
+        problems.append("the new branch's roadmap / log is not the running branch's")
+    # the second cycle moved ahead merges; then the planning branch brings in the main branch
     rm = (root / "specs/roadmap.md").read_text(encoding="utf-8")
     (root / "specs/roadmap.md").write_text(rm.replace("## Cycle 14 — Első", "## Cycle 13 — Második (priority) ✅\n\n## Cycle 14 — Első"),
                                            encoding="utf-8")
@@ -9976,19 +9976,19 @@ def _crn_insert_twice(ctx):
     git(root, "switch", "-q", "main")
     m = git(root, "merge", "-q", "--no-ff", "-m", "merge 13p", "feature/cycle-13_priority_masodik")
     if m.returncode != 0:
-        problems.append(f"a második előrevett beolvasztása: {m.stdout}{m.stderr}")
+        problems.append(f"merging the second cycle moved ahead: {m.stdout}{m.stderr}")
     git(root, "switch", "-q", "feature/cycle-16-uj")
     m = git(root, "merge", "-q", "--no-edit", "main")
     if m.returncode != 0:
         unmerged = git(root, "diff", "--name-only", "--diff-filter=U").stdout.split()
         if unmerged != ["specs/roadmap.md"]:
-            problems.append(f"a tervezési ág szinkronja: ütköző fájlok {unmerged}")
+            problems.append(f"the planning branch's sync: conflicting files {unmerged}")
         rr = script(ctx, "roadmap-merge.py", cwd=root)
         if rr.returncode != 0:
             problems.append(f"roadmap-merge: rc={rr.returncode} {(rr.stdout + rr.stderr)[-300:]}")
     heads = _heads((root / "specs/roadmap.md").read_text(encoding="utf-8"))
     if heads != ["Cycle 12", "Cycle 13", "Cycle 14", "Cycle 15", "Cycle 16"]:
-        problems.append(f"a szinkron utáni roadmap: {heads}")
+        problems.append(f"the roadmap after the sync: {heads}")
     return done(ctx, problems)
 
 
@@ -9997,8 +9997,8 @@ def cycle_rows(text):
 
 
 def _crn_stops(ctx):
-    """Megállás változás nélkül: nyitott hibajavító ciklus előtte, alsorszámos futó, ciklusvégen tartó
-    futó (`08-doc-sync`), piszkos munkafa; a munkafás ciklus a munkafában dolgozódik fel."""
+    """A stop without change: an open bug-fix cycle before it, a running one with a sub-number, a running one at the
+    cycle's end (`08-doc-sync`), a dirty working tree; the cycle in a worktree is processed in the worktree."""
     problems = []
 
     def frozen(root):
@@ -10033,7 +10033,7 @@ def _crn_stops(ctx):
         _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
         (root / "conventions.md").write_text((root / "conventions.md").read_text(encoding="utf-8") + "\nx\n", encoding="utf-8")
     case("piszkos", dirty, "nem tiszta")
-    # a munkafás ciklus: a script a munkafában számoz át
+    # the cycle in a worktree: the script renumbers in the worktree
     sub = ctx.workdir / "munkafa"
     sub.mkdir()
     root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
@@ -10042,14 +10042,14 @@ def _crn_stops(ctx):
     git(root, "worktree", "add", "-q", str(wt), "feature/cycle-13-fut")
     r, d = _rn(ctx, root, "--insert", "x")
     if r.returncode != 0 or not (wt / "specs/cycle-14-fut").is_dir() or str(wt) not in " ".join(d.get("worktrees", [])):
-        problems.append(f"munkafa: rc={r.returncode} {d.get('worktrees')} {(d.get('stopped') or r.stderr)[-200:]}")
+        problems.append(f"worktree: rc={r.returncode} {d.get('worktrees')} {(d.get('stopped') or r.stderr)[-200:]}")
     if git(wt, "symbolic-ref", "--short", "HEAD").stdout.strip() != "feature/cycle-14-fut":
-        problems.append("munkafa: az ág nem nevezték át")
+        problems.append("worktree: the branch was not renamed")
     return done(ctx, problems)
 
 
 class _Sub:
-    """Egy `ctx` másik munkamappával (több eldobható projekt egy esetben)."""
+    """A `ctx` with another working folder (several throwaway projects in one case)."""
 
     def __init__(self, ctx, workdir):
         self._ctx, self.workdir = ctx, workdir
@@ -10059,8 +10059,8 @@ class _Sub:
 
 
 def _crn_running_cycle(ctx):
-    """A futó ciklus: a `06`-ban álló (kódot commitolt) 13 és egy tervezési ablakban nyitott 14 mellett
-    a 13 — mindkettő tolódik; ha a sáv üres, és a `HEAD` a fő ágon áll, két aktív ciklus → megállás."""
+    """The running cycle: next to the 13 standing in `06` (it committed code) and a 14 opened in a planning window
+    the 13 — both shift; if the band is empty and `HEAD` is on the main branch, two active cycles → stop."""
     problems = []
     root = _rn_repo(ctx)
     _rn_cycle(root, "feature/cycle-14-terv", "cycle-14-terv", ["cycle-14: 02-spec"])
@@ -10068,7 +10068,7 @@ def _crn_running_cycle(ctx):
     shifts = [(s["from_folder"], s["to_folder"]) for s in d.get("shifts", [])]
     if r.returncode != 0 or (d.get("running") or {}).get("folder") != "specs/cycle-13-fut" \
             or shifts != [("cycle-14-terv", "cycle-15-terv"), ("cycle-13-fut", "cycle-14-fut")]:
-        problems.append(f"a sávban: rc={r.returncode} {d.get('running')} {shifts} {d.get('stopped')}")
+        problems.append(f"in the band: rc={r.returncode} {d.get('running')} {shifts} {d.get('stopped')}")
     sub = ctx.workdir / "ures"
     sub.mkdir()
     root2 = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
@@ -10076,13 +10076,13 @@ def _crn_running_cycle(ctx):
     _rn_cycle(root2, "feature/cycle-14-b", "cycle-14-b", ["cycle-14: 02-spec"])
     r, d = _rn(ctx, root2, "--insert", "x", "--dry-run")
     if r.returncode != 1 or "feature/cycle-13-a" not in (d.get("stopped") or ""):
-        problems.append(f"üres sáv, két aktív: rc={r.returncode} {d.get('stopped')}")
+        problems.append(f"empty band, two active: rc={r.returncode} {d.get('stopped')}")
     return done(ctx, problems)
 
 
 def _rmerge_renumbered(ctx):
-    """A szinkron három változata átszámozás után: a közös ős a régi számozással, a ciklus ága és a fő ág
-    a naplóval (a fő ágon az előrevett ciklus lezárt szakaszával) → ütközés nélkül, szám szerint."""
+    """The three versions of the sync after renumbering: the common ancestor with the old numbering, the cycle branch and the main branch
+    with the log (on the main branch with the closed section of the cycle moved ahead) → without conflict, by number."""
     log = ("# N\n\n| # | Dátum | Beszúrt ciklus | Küszöb | Átnevezett mappák | Átnevezett ágak |\n|---|---|---|---|---|---|\n"
            "| 1 | 2026-10-29 | `cycle-13_priority_p` | `13` | `cycle-13-a` → `cycle-14-a` | — |\n")
     base = "# Roadmap\n\n## Cycle 12 — A ✅\n\n- x\n\n## Cycle 13 — Fut\n\n- [ ] y\n"
@@ -10100,7 +10100,7 @@ def _rmerge_renumbered(ctx):
 
 
 def _rn_manual(root, old, new, extra_branch=None):
-    """Kézi átszámozás egy ágon: `git mv`, a napló sora, a `renumber` commit."""
+    """Manual renumbering on a branch: `git mv`, the log's row, the `renumber` commit."""
     git(root, "mv", f"specs/{old}", f"specs/{new}")
     (root / "specs/renumber-log.md").write_text(
         "# N\n\n| # | Dátum | Beszúrt ciklus | Küszöb | Átnevezett mappák | Átnevezett ágak |\n|---|---|---|---|---|---|\n"
@@ -10109,9 +10109,9 @@ def _rn_manual(root, old, new, extra_branch=None):
 
 
 def _wsc_renumbered_base(ctx):
-    """A tervezési mód alapja átszámozás után a régi számú (`cycle-13: 03a-code-plan`) commit — nem a
-    `renumber` commit, és nem egy azonos számú, a ciklus mappáját nem érintő commit; a `renumber`
-    commit (a mappa átnevezése, a napló) nem írás a mappán kívül."""
+    """The base of the planning mode after renumbering is the commit with the old number (`cycle-13: 03a-code-plan`) — not the
+    `renumber` commit, and not a commit with the same number that does not touch the cycle's folder; the `renumber`
+    commit (renaming the folder, the log) is not a write outside the folder."""
     root = project(ctx, conventions(), files={"specs/roadmap.md": RN_ROADMAP}, branch="feature/cycle-13-a")
     d = root / "specs/cycle-13-a"
     d.mkdir(parents=True)
@@ -10133,8 +10133,8 @@ def _wsc_renumbered_base(ctx):
 
 
 def _pr_renumbered_doc_sync(ctx):
-    """A `08` commitja átszámozás után: a régi számú (`cycle-13: 08-doc-sync`) megtalálva, az elé szúrt
-    ciklus azonos számú `08` commitja nem."""
+    """The commit of `08` after renumbering: the one with the old number (`cycle-13: 08-doc-sync`) is found, the `08` commit
+    with the same number of the cycle inserted before it is not."""
     root = project(ctx, conventions(), branch="feature/cycle-13-a")
     d = root / "specs/cycle-13-a"
     d.mkdir(parents=True)
@@ -10151,11 +10151,11 @@ def _pr_renumbered_doc_sync(ctx):
              "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)\n"
              "print(m._last_doc_sync(Path('specs/cycle-14-a')))\n")
     r = ctx.run([sys.executable, "-c", probe, str(SCRIPTS)], cwd=root, stdin_devnull=True, timeout=60)
-    return done(ctx, [] if r.stdout.strip() == want else [f"{r.stdout.strip()!r} (várt {want}) {r.stderr[-200:]}"])
+    return done(ctx, [] if r.stdout.strip() == want else [f"{r.stdout.strip()!r} (expected {want}) {r.stderr[-200:]}"])
 
 
 def _cg_renumbered(ctx):
-    """A `contract-guard.py` az alapot átszámozás után a régi mappából olvassa: egy átírt DoD-sor látszik."""
+    """`contract-guard.py` reads the base after renumbering from the old folder: a rewritten DoD row shows."""
     root = project(ctx, conventions(), branch="feature/cycle-13-a")
     d = root / "specs/cycle-13-a"
     d.mkdir(parents=True)
@@ -10171,8 +10171,8 @@ def _cg_renumbered(ctx):
 
 
 def _mac_suspension_priority(ctx):
-    """A felfüggesztés az `Előrevett ciklus` mezőből: a fő ágon a `13` (priority) lezárt → `exit 0`;
-    nyitott → `exit 1`."""
+    """The suspension from the `Előrevett ciklus` field: on the main branch the `13` (priority) is closed → `exit 0`;
+    open → `exit 1`."""
     problems = []
     for closed, code in ((True, 0), (False, 1)):
         sub = ctx.workdir / f"p{code}"
@@ -10182,13 +10182,13 @@ def _mac_suspension_priority(ctx):
             "specs/roadmap.md": rm,
             "specs/cycle-14-fut/suspended.md": "# Felfüggesztve\n\n**Előrevett ciklus:** `cycle-13_priority_p`\n"})
         r = script(ctx, "main-ahead-check.py", "--suspension", "specs/cycle-14-fut", cwd=root)
-        expect(r, code, "cycle-13_priority_p", problems=problems, label=f"lezárt={closed}")
+        expect(r, code, "cycle-13_priority_p", problems=problems, label=f"closed={closed}")
     return done(ctx, problems)
 
 
 def _pcl_priority_resume(ctx):
-    """Az előrevett ciklus vége (`09`): a felfüggesztett 14-es folytatása a `cycle-design-input.md`
-    `Felfüggesztett ciklus` mezőjéből — a szinkron parancsa, az előrevett ciklus figyelmeztetése."""
+    """The end of the cycle moved ahead (`09`): resuming the suspended 14 from the `Felfüggesztett ciklus` field of
+    `cycle-design-input.md` — the sync command, the warning of the cycle moved ahead."""
     keys = _rs_keys()
     root = project(ctx, conventions(), files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 13 — P (priority) ✅\n\n## Cycle 14 — X\n"})
     git(root, "switch", "-q", "-c", "feature/cycle-14-x")
@@ -10213,9 +10213,9 @@ def _pcl_priority_resume(ctx):
 
 
 def _co_priority_create(ctx):
-    """`--create x --priority --before 13 --flow quick-flow` aktív tervezési ág mellett → `exit 0`,
-    `cycle-13_priority_quick-flow_x` (a quick-flow-őr nem fogja meg); a `--before` a `--bugfix` és a
-    `--priority` nélkül, a `--priority` a `--before` nélkül `exit 2`."""
+    """`--create x --priority --before 13 --flow quick-flow` next to an active planning branch → `exit 0`,
+    `cycle-13_priority_quick-flow_x` (the quick-flow guard does not catch it); `--before` without `--bugfix` and
+    `--priority`, `--priority` without `--before` is `exit 2`."""
     root = project(ctx, conventions(), files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 12 — A ✅\n\n## Cycle 14 — Fut\n"})
     _rn_cycle(root, "feature/cycle-14-fut", "cycle-14-fut", ["cycle-14: 02-spec"])
     problems = []
@@ -10232,7 +10232,7 @@ def _co_priority_create(ctx):
 
 
 def _co_list_open_renamed_remote(ctx):
-    """A naplóban átnevezett, a távolin még álló régi ág (`feature/cycle-13-a`) nem nyitott ciklus."""
+    """An old branch renamed in the log and still standing on the remote (`feature/cycle-13-a`) is not an open cycle."""
     root = project(ctx, conventions(), remote=True)
     _rn_cycle(root, "feature/cycle-13-a", "cycle-13-a", ["cycle-13: 02-spec"])
     git(root, "push", "-q", "origin", "feature/cycle-13-a")
@@ -10250,13 +10250,13 @@ def _co_list_open_renamed_remote(ctx):
 
 
 
-# ── a `glab`-csonk (`tests/tools/glab`) önálló próbája ────────────────────────
+# ── a standalone trial of the `glab` stub (`tests/tools/glab`) ───────────────
 
 def _glab_stub(ctx):
-    """A csonk minden alparancsa egy eldobható tárolón: a `--yes` nélküli `mr create` / `mr merge`
-    megáll, az `mr list` szűr, a `GLAB_STUB_MERGE_STATUS` felülír, a jegyzet a standard bemenetről
-    is jön, a commit-státusz csak GitLab-értéket fogad (`failure` → 400), a beolvasztás a távoli
-    cél-ágra kerül, az ismeretlen alparancs `exit 1`, és minden hívás a naplóba megy."""
+    """Every subcommand of the stub on a throwaway repository: `mr create` / `mr merge` without `--yes`
+    stop, `mr list` filters, `GLAB_STUB_MERGE_STATUS` overrides, the note also comes from the standard
+    input, the commit status accepts only a GitLab value (`failure` → 400), the merge lands on the remote
+    target branch, an unknown subcommand is `exit 1`, and every call goes into the log."""
     problems = []
     root = ctx.workdir / "gl"
     root.mkdir(parents=True, exist_ok=True)
@@ -10281,24 +10281,24 @@ def _glab_stub(ctx):
 
     def want(r, code, label, needle=None):
         if r.returncode != code:
-            problems.append(f"{label}: rc={r.returncode} (várt {code}) — {(r.stdout + r.stderr)[-200:]}")
+            problems.append(f"{label}: rc={r.returncode} (expected {code}) — {(r.stdout + r.stderr)[-200:]}")
         elif needle and needle not in r.stdout + r.stderr:
-            problems.append(f"{label}: a kimenetben nincs {needle!r} — {(r.stdout + r.stderr)[-200:]}")
+            problems.append(f"{label}: not in the output: {needle!r} — {(r.stdout + r.stderr)[-200:]}")
 
     want(gl("auth", "status"), 0, "auth status")
-    want(gl("auth", "status", GLAB_STUB_AUTH="fail"), 1, "auth status, nincs belépés", "No token found")
+    want(gl("auth", "status", GLAB_STUB_AUTH="fail"), 1, "auth status, not logged in", "No token found")
     mr = ("mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
           "--title", "cycle-01: x", "--description", "leírás")
-    want(gl(*mr), 1, "mr create --yes nélkül", "would prompt")
+    want(gl(*mr), 1, "mr create without --yes", "would prompt")
     want(gl(*mr, "--yes"), 0, "mr create", "/-/merge_requests/1")
     r = gl("mr", "list", "--source-branch", "feature/cycle-01-x", "--target-branch", "main", "--all", "-F", "json")
     want(r, 0, "mr list")
     items = json.loads(r.stdout or "[]") if r.returncode == 0 else []
     if [m.get("iid") for m in items] != [1] or items[0].get("source_project_id") != items[0].get("project_id"):
-        problems.append(f"mr list: várt egy MR (iid 1, saját projektből) — {items}")
+        problems.append(f"mr list: expected one MR (iid 1, from its own project) — {items}")
     r = gl("mr", "list", "--source-branch", "mas-ag", "-F", "json")
     if r.returncode != 0 or json.loads(r.stdout or "null") != []:
-        problems.append(f"mr list szűrés: várt üres lista — {r.stdout[-200:]}")
+        problems.append(f"mr list filter: expected an empty list — {r.stdout[-200:]}")
     r = gl("mr", "view", "feature/cycle-01-x", "-F", "json")
     view = json.loads(r.stdout) if r.returncode == 0 else {}
     if (view.get("state"), view.get("detailed_merge_status"), view.get("target_branch")) != ("opened", "mergeable", "main"):
@@ -10306,8 +10306,8 @@ def _glab_stub(ctx):
     r = gl("mr", "view", "1", "--output", "json", GLAB_STUB_MERGE_STATUS="not_approved")
     if r.returncode != 0 or json.loads(r.stdout).get("detailed_merge_status") != "not_approved":
         problems.append(f"mr view GLAB_STUB_MERGE_STATUS: {r.stdout[-200:]}")
-    # a REST MR-objektum (a `09b` ebből dönt): a `merge_status` itt áll; a 15.6 előtti GitLabon
-    # (`GLAB_STUB_GITLAB=14`, mérve a 14.3-on) nincs `detailed_merge_status`, a `mr view` üresen adja
+    # the REST MR object (`09b` decides from this): `merge_status` stands here; on GitLab before 15.6
+    # (`GLAB_STUB_GITLAB=14`, measured on 14.3) there is no `detailed_merge_status`, `mr view` gives it empty
     r = gl("api", "projects/:id/merge_requests/1")
     rest = json.loads(r.stdout) if r.returncode == 0 else {}
     if (rest.get("merge_status"), rest.get("detailed_merge_status"), rest.get("has_conflicts")) != \
@@ -10333,32 +10333,32 @@ def _glab_stub(ctx):
     sts = json.loads(r.stdout) if r.returncode == 0 else []
     if [(s.get("name"), s.get("status")) for s in sts] != [("alespec/review-and-test-runner", "success")]:
         problems.append(f"api statuses GET: {sts}")
-    want(gl("mr", "merge", "1", "--squash"), 1, "mr merge --yes nélkül", "would prompt")
+    want(gl("mr", "merge", "1", "--squash"), 1, "mr merge without --yes", "would prompt")
     want(gl("mr", "merge", "1", "--yes", "--squash", "--auto-merge=false"), 0, "mr merge", "Merged !1")
     files = subprocess.run(["git", "ls-tree", "--name-only", "main"], cwd=bare, capture_output=True,
                            text=True).stdout.split()
     if "b.txt" not in files:
-        problems.append(f"mr merge: a távoli main-en nincs b.txt — {files}")
-    want(gl("mr", "merge", "1", "--yes"), 1, "mr merge másodszor", "no open merge request")
-    want(gl("issue", "list"), 1, "ismeretlen alparancs", "unsupported")
+        problems.append(f"mr merge: no b.txt on the remote main — {files}")
+    want(gl("mr", "merge", "1", "--yes"), 1, "mr merge a second time", "no open merge request")
+    want(gl("issue", "list"), 1, "unknown subcommand", "unsupported")
     st = json.loads(Path(str(bare) + ".glab-stub.json").read_text())
     if st["mrs"][0]["state"] != "merged" or \
             [n["body"] for n in st["notes"] if not n.get("system")] != ["a komment szövege\n", "rövid"]:
-        problems.append(f"az állapot: {st['mrs']} {st['notes']}")
+        problems.append(f"the state: {st['mrs']} {st['notes']}")
     log = Path(str(bare) + ".glab-stub.log").read_text()
     if "mr merge 1 --yes --squash --auto-merge=false" not in log or "auth status" not in log:
-        problems.append(f"a napló: {log[-300:]}")
+        problems.append(f"the log: {log[-300:]}")
     return done(ctx, problems)
 
 
-# ── a CI-belépők GitLab-ága (a `glab`-csonkkal) ───────────────────────────────
+# ── the GitLab branch of the CI entry points (with the `glab` stub) ───────────────────────────────
 
 GLAB_STUB = ROOT / "tests" / "tools"
 
 
 def _ci_env(path, **extra):
-    """A futtató titkai és a szolgáltató-jelzői nélküli környezet (a GitLab-futtató változóit is
-    kivéve), a megadott `PATH`-szal."""
+    """An environment without the runner's secrets and the provider markers (the GitLab runner's variables
+    excepted too), with the given `PATH`."""
     drop = ("SONAR_", "AS_", "GH_STUB", "GLAB_STUB", "CI_", "GITLAB_", "GITHUB_", "TF_BUILD", "GH_TOKEN")
     env = {k: v for k, v in os.environ.items() if not k.startswith(drop)}
     env.update(GIT_ENV, PATH=path, **extra)
@@ -10371,9 +10371,9 @@ def _glab(root, path, *argv):
 
 
 def _gl_setup(ctx, problems, name, install_args=()):
-    """A GitLab-esetek közös projektje: a központosított telepítés, a `glab`- és a `gh`-csonk a
-    `PATH` elején, egy nyitott MR a `feature/cycle-01-x` → `main` irányban. (gyökér, PATH, a
-    csonk állapot- és naplófájlja)."""
+    """The shared project of the GitLab cases: the centralized install, the `glab` and the `gh` stub at the
+    front of `PATH`, an open MR in the `feature/cycle-01-x` → `main` direction. (root, PATH, the
+    stub's state and log file)."""
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
         provider="GitLab", merge="merge commit")
     root, path = _ce_setup(ctx, problems, name, conv, "none", install_args=install_args)
@@ -10381,16 +10381,16 @@ def _gl_setup(ctx, problems, name, install_args=()):
     r = _glab(root, path, "mr", "create", "--source-branch", "feature/cycle-01-x", "--target-branch", "main",
               "--title", "cycle-01: x", "--description", "d", "--yes")
     if r.returncode != 0:
-        problems.append(f"a csonk előkészítése bukott: mr create — {r.stderr[-200:]}")
+        problems.append(f"preparing the stub failed: mr create — {r.stderr[-200:]}")
     bare = ctx.workdir / f"{name}.git"
     return root, path, Path(str(bare) + ".glab-stub.json"), Path(str(bare) + ".glab-stub.log")
 
 
 def _cst_gitlab_post(ctx):
-    """A `ci-status.sh` GitLab-ága: a pipa a `glab api`-n át a SHA-ra kerül a közös névvel, a
-    `failure` GitLabon `failed`, a `--query` visszaképezi (`failure`), a `--only-if-missing` nem
-    írja felül; a szolgáltató a `GITLAB_CI`-ből és a bedrótozott `CI_PROVIDER`-ből is felismerve,
-    a futás URL-je a `CI_PIPELINE_URL`."""
+    """The GitLab branch of `ci-status.sh`: the check mark lands on the SHA through `glab api` with the shared name,
+    `failure` is `failed` on GitLab, `--query` maps it back (`failure`), `--only-if-missing` does not
+    overwrite it; the provider is recognized from `GITLAB_CI` and from the hard-wired `CI_PROVIDER` too,
+    the run's URL is `CI_PIPELINE_URL`."""
     problems = []
     root, path, state, _log = _gl_setup(ctx, problems, "cst-gl")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
@@ -10400,11 +10400,11 @@ def _cst_gitlab_post(ctx):
                        env=_ci_env(path, GITLAB_TOKEN="t0", **extra), stdin_devnull=True, timeout=120)
 
     expect(run("failure", "--sha", head, AS_PROVIDER="gitlab"), 0, "(gitlab)", problems=problems,
-           label="failure kiírás")
+           label="failure write")
     r = run("--query", "--sha", head, AS_PROVIDER="gitlab")
     expect(r, 0, problems=problems, label="--query")
     if (r.stdout or "").strip() != "failure":
-        problems.append(f"--query: várt `failure` — {(r.stdout or '').strip()!r}")
+        problems.append(f"--query: expected `failure` — {(r.stdout or '').strip()!r}")
     expect(run("success", "--sha", head, "--only-if-missing", AS_PROVIDER="gitlab"), 0, "--only-if-missing",
            problems=problems, label="--only-if-missing")
     expect(run("success", "--sha", head, GITLAB_CI="true", CI_PIPELINE_URL="https://gl.example/p/1"), 0,
@@ -10414,52 +10414,52 @@ def _cst_gitlab_post(ctx):
     want = [("alespec/review-and-test-runner", "success", "https://gl.example/p/1"),
             ("alespec/review-and-test-runner", "failed", None)]
     if got != want:
-        problems.append(f"a csonk státuszai: {got} (várt {want})")
-    # a telepítéskor bedrótozott CI_PROVIDER — futtató-jelző és AS_PROVIDER nélkül
+        problems.append(f"the stub's statuses: {got} (expected {want})")
+    # the CI_PROVIDER hard-wired at install time — without a runner marker and AS_PROVIDER
     ci = root / ".ci" / "ci-status.sh"
     ci.write_text(ci.read_text(encoding="utf-8").replace('CI_PROVIDER=""', 'CI_PROVIDER="gitlab"', 1),
                   encoding="utf-8")
-    expect(run("--query", "--sha", head), 0, "success", problems=problems, label="bedrótozott CI_PROVIDER")
+    expect(run("--query", "--sha", head), 0, "success", problems=problems, label="hard-wired CI_PROVIDER")
     return done(ctx, problems)
 
 
 def _cst_gitlab_token(ctx):
-    """A `ci-status.sh` GitLab-ágának előfeltételei: `glab` nélkül és token nélkül (a `glab`
-    sincs bejelentkezve) `exit 2`, a hiány megnevezve; token nélkül, de bejelentkezett `glab`-bal
-    (a fejlesztő gépe) kint a pipa."""
+    """The prerequisites of the GitLab branch of `ci-status.sh`: without `glab` and without a token (`glab`
+    not logged in either) `exit 2`, the missing piece named; without a token but with a logged-in `glab`
+    (the developer's machine) the check mark is out."""
     problems = []
     root, path, _state, _log = _gl_setup(ctx, problems, "cst-gl-tok")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
 
-    # a `bash` abszolút úttal: a `glab` nélküli PATH a `glab` mappáját (gyakran a `/usr/bin`-t)
-    # egészében kiveszi, a `bash` ott sem tűnhet el
+    # `bash` with an absolute path: the PATH without `glab` removes the folder of `glab` (often `/usr/bin`)
+    # as a whole, `bash` must not disappear there either
     bash = shutil.which("bash") or "bash"
 
     def run(p, **extra):
         return ctx.run([bash, str(root / ".ci" / "ci-status.sh"), "success", "--sha", head], cwd=root,
                        env=_ci_env(p, AS_PROVIDER="gitlab", **extra), stdin_devnull=True, timeout=120)
 
-    # a gépen lévő valódi `glab` is kimarad — csak így mérhető a hiánya
+    # the real `glab` on the machine is left out too — only this way can its absence be measured
     no_glab = os.pathsep.join(d for d in path.split(os.pathsep) if d and not (Path(d) / "glab").exists())
-    expect(run(no_glab, GITLAB_TOKEN="t0"), 2, "a `glab` CLI nem található", problems=problems, label="glab nélkül")
+    expect(run(no_glab, GITLAB_TOKEN="t0"), 2, "a `glab` CLI nem található", problems=problems, label="without glab")
     expect(run(path, GLAB_STUB_AUTH="fail"), 2, "GITLAB_TOKEN nincs beállítva", "write_repository",
-           problems=problems, label="token nélkül")
-    expect(run(path), 0, "(gitlab)", problems=problems, label="helyi bejelentkezéssel")
+           problems=problems, label="without a token")
+    expect(run(path), 0, "(gitlab)", problems=problems, label="with a local login")
     return done(ctx, problems)
 
 
 def _ci_gitlab_no_merge(ctx):
-    """A `no-merge` GitLab-párja: a head SHA-n kint lévő zöld pipa mellett a CE9 `exit 0`-val zár
-    a „beolvasztás a PR-en az emberé” sorral — a CI-ben (`GITLAB_TOKEN`) és a `--local` körben (a
-    helyi `glab` bejelentkezéssel, token nélkül) —, a csonk naplójában nincs `mr merge`, az MR
-    nyitva marad."""
+    """The GitLab pair of `no-merge`: with a green check mark out on the head SHA CE9 closes with `exit 0`
+    with the „beolvasztás a PR-en az emberé” line — in the CI (`GITLAB_TOKEN`) and in the `--local` round (with
+    the local `glab` login, without a token) —, there is no `mr merge` in the stub's log, the MR
+    stays open."""
     problems = []
     root, path, state, log_file = _gl_setup(ctx, problems, "ci-gl")
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     r = _glab(root, path, "api", "--method", "POST", f"projects/:id/statuses/{head}", "-f", "state=success",
               "-f", "name=alespec/review-and-test-runner")
     if r.returncode != 0:
-        problems.append(f"a csonk előkészítése bukott: api — {r.stderr[-200:]}")
+        problems.append(f"preparing the stub failed: api — {r.stderr[-200:]}")
 
     def run(*args, **extra):
         env = _ci_env(path, AS_HEAD_REF="feature/cycle-01-x", AS_BASE_REF="main", AS_PROVIDER="gitlab",
@@ -10474,21 +10474,21 @@ def _ci_gitlab_no_merge(ctx):
         expect(r, 0, "CE9", "a beolvasztás a PR-en az emberé", needle, problems=problems, label=label)
         log = log_file.read_text() if log_file.exists() else ""
         if re.search(r"^mr merge\b", log, re.M):
-            problems.append(f"{label}: `glab mr merge` a csonk naplójában — {log[-300:]}")
+            problems.append(f"{label}: `glab mr merge` in the stub's log — {log[-300:]}")
         mrs = json.loads(state.read_text())["mrs"]
         if not mrs or any(m.get("state") != "opened" for m in mrs):
-            problems.append(f"{label}: az MR nem `opened` — {mrs}")
+            problems.append(f"{label}: the MR is not `opened` — {mrs}")
     return done(ctx, problems)
 
 
 def _ci_gitlab_mr_comment(ctx):
-    """Az MR-keresés és az MR-komment (a script függvényei a `main` nélkül betöltve, a
-    `pr-round.py` csonkkal): `AS_PR_ID` nélkül a `glab mr list` a nyitott MR-t választja egy
-    korábbi, beolvasztott elé; a komment a komment-fájl tartalmával kerül ki
-    (`glab mr note create`); forkból nyitott MR-en nem megy ki, a szövege a naplóba."""
+    """The MR lookup and the MR comment (the script's functions loaded without `main`, with a
+    `pr-round.py` stub): without `AS_PR_ID` `glab mr list` picks the open MR over an
+    earlier, merged one; the comment goes out with the comment file's content
+    (`glab mr note create`); on an MR opened from a fork it does not go out, its text goes into the log."""
     problems = []
     root, path, state, _log = _gl_setup(ctx, problems, "ci-gl-note")
-    # egy korábbi, beolvasztott MR ugyanerről az ágról — a nyitott az újabb (iid 2)
+    # an earlier, merged MR from the same branch — the open one is the newer (iid 2)
     st = json.loads(state.read_text())
     st["mrs"][0]["state"] = "merged"
     state.write_text(json.dumps(st))
@@ -10511,23 +10511,23 @@ def _ci_gitlab_mr_comment(ctx):
                     stdin_devnull=True, timeout=120)
         text = (r.stdout or "") + (r.stderr or "")
         if "pr=2" not in text:
-            problems.append(f"fork={fork}: az MR-keresés nem a nyitott MR-t adta — {text[-300:]}")
+            problems.append(f"fork={fork}: the MR lookup did not give the open MR — {text[-300:]}")
         notes = json.loads(state.read_text())["notes"]
         if fork == "0":
-            expect(r, 0, "MR-komment a !2 merge requesten", problems=problems, label="komment")
+            expect(r, 0, "MR-komment a !2 merge requesten", problems=problems, label="comment")
             if [{k: n.get(k) for k in ("mr", "body")} for n in notes] != [{"mr": 2, "body": "a kör összefoglalója\n"}]:
-                problems.append(f"komment: a csonk jegyzetei {notes}")
+                problems.append(f"comment: the stub's notes {notes}")
         else:
             expect(r, 0, "forkból nyitott PR", "| a kör összefoglalója", problems=problems, label="fork")
             if len(notes) != 1:
-                problems.append(f"fork: új jegyzet került ki — {notes}")
+                problems.append(f"fork: a new note went out — {notes}")
     return done(ctx, problems)
 
 
 def _ci_gitlab_ci_inputs(ctx):
-    """A GitLab-futtató bemenetei: `AS_*` nélkül a `GITLAB_CI` és a `CI_MERGE_REQUEST_*` változók
-    adják a szolgáltatót, a forrás- és a cél-ágat (a terv sora); a forrás- és a cél-projekt eltérő
-    azonosítója forkos MR."""
+    """The GitLab runner's inputs: without `AS_*` the `GITLAB_CI` and the `CI_MERGE_REQUEST_*` variables
+    give the provider, the source and the target branch (the plan's line); a different identifier of the source
+    and the target project is a forked MR."""
     problems = []
     root, path, _state, _log = _gl_setup(ctx, problems, "ci-gl-in")
     base = dict(GITLAB_CI="true", GITLAB_TOKEN="t0", ANTHROPIC_API_KEY="t0", AS_PR_ID="",
@@ -10541,16 +10541,16 @@ def _ci_gitlab_ci_inputs(ctx):
 
     plan = "forrás-ág: feature/cycle-01-x · cél-ág: main · szolgáltató: gitlab"
     r = run(CI_MERGE_REQUEST_SOURCE_PROJECT_ID="1001")
-    expect(r, 0, plan, problems=problems, label="saját projekt")
+    expect(r, 0, plan, problems=problems, label="own project")
     if "forkos PR" in (r.stdout or "") + (r.stderr or ""):
-        problems.append("saját projekt: forkosnak látszik")
+        problems.append("own project: looks forked")
     expect(run(CI_MERGE_REQUEST_SOURCE_PROJECT_ID="2002"), 0, plan, "forkos PR", problems=problems, label="fork")
     return done(ctx, problems)
 
 
 def _ci_local_gitlab(ctx, name, target):
-    """Bedrótozott `CI_PROVIDER="gitlab"` (a telepítő `--git-provider gitlab`-ja), a `gh`-csonk is
-    a `PATH`-on, `AS_PROVIDER` és cél-ág nélkül: a `--local --dry-run` terve."""
+    """Hard-wired `CI_PROVIDER="gitlab"` (the installer's `--git-provider gitlab`), the `gh` stub also
+    on `PATH`, without `AS_PROVIDER` and a target branch: the plan of `--local --dry-run`."""
     problems = []
     root, path, state, _log = _gl_setup(ctx, problems, name, install_args=("--git-provider", "gitlab"))
     if target != "main":
@@ -10565,29 +10565,29 @@ def _ci_local_gitlab(ctx, name, target):
 
 
 def _ci_local_provider(ctx):
-    """A `--local` szolgáltatója: bedrótozott `CI_PROVIDER="gitlab"` mellett a gépen lévő `gh` sem
-    állítja GitHubra — a terv sorában `gitlab`, és a `gh`-csonkot senki nem hívta."""
+    """The provider of `--local`: with a hard-wired `CI_PROVIDER="gitlab"` the `gh` on the machine does not
+    set it to GitHub either — `gitlab` in the plan's line, and nobody called the `gh` stub."""
     problems, r, gh_log = _ci_local_gitlab(ctx, "ci-lp", "main")
     expect(r, 0, "szolgáltató: gitlab", "glab auth status", problems=problems, label="--local")
     if gh_log.exists() and gh_log.read_text().strip():
-        problems.append(f"a `gh`-csonk hívva: {gh_log.read_text()[-200:]}")
+        problems.append(f"the `gh` stub was called: {gh_log.read_text()[-200:]}")
     return done(ctx, problems)
 
 
 def _ci_gitlab_local_base(ctx):
-    """A `--local` cél-ága GitLabon az MR-ből jön (`glab mr view … -F json` → `target_branch`),
-    nem az `origin/HEAD`-ből — a `gh` a `PATH`-on van, de a feloldás sorrendje a szolgáltatóé."""
+    """The target branch of `--local` on GitLab comes from the MR (`glab mr view … -F json` → `target_branch`),
+    not from `origin/HEAD` — `gh` is on `PATH`, but the resolution order belongs to the provider."""
     problems, r, _gh_log = _ci_local_gitlab(ctx, "ci-lb", "release")
     expect(r, 0, "cél-ág: release · szolgáltató: gitlab", problems=problems, label="--local")
     return done(ctx, problems)
 
 
 def _ci_github_compare(ctx):
-    """A GitHub nem törik el: ugyanaz a `--local --dry-run` futás `CI_PROVIDER=""`-rel (szolgáltató
-    nélküli telepítés) és `CI_PROVIDER="github"`-bal ugyanazt a lépés-sort adja."""
+    """GitHub does not break: the same `--local --dry-run` run with `CI_PROVIDER=""` (an install without a
+    provider) and with `CI_PROVIDER="github"` gives the same step sequence."""
     problems = []
     outs = {}
-    for label, args in (("üres", ()), ("github", ("--git-provider", "github"))):
+    for label, args in (("empty", ()), ("github", ("--git-provider", "github"))):
         conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
             provider="GitHub", merge="merge commit")
         name = "cmp-" + ("e" if not args else "g")
@@ -10601,16 +10601,16 @@ def _ci_github_compare(ctx):
         expect(r, 0, "szolgáltató: github", problems=problems, label=label)
         text = ((r.stdout or "") + (r.stderr or "")).replace(str(root), "<proj>").replace(name, "<n>")
         outs[label] = re.sub(r"\b[0-9a-f]{7,40}\b", "<sha>", text)
-    if outs.get("üres") != outs.get("github"):
-        problems.append("a két futás lépés-sora eltér: " + " | ".join(
-            line for line in outs.get("github", "").splitlines() if line not in outs.get("üres", ""))[:300])
+    if outs.get("empty") != outs.get("github"):
+        problems.append("the step sequences of the two runs differ: " + " | ".join(
+            line for line in outs.get("github", "").splitlines() if line not in outs.get("empty", ""))[:300])
     return done(ctx, problems)
 
 
 def _cis_pr_exists_provider(ctx):
-    """Az `as-create-pr` kapuja (a PR megléte) a szolgáltató szerint: GitLabon a `glab`, GitHubon a
-    `gh` dönt, akkor is, ha mindkét CLI a `PATH`-on van; a bedrótozott `CI_PROVIDER` is
-    szolgáltató; felismerhetetlen szolgáltatónál a mai sorrend (`gh` előbb)."""
+    """The gate of `as-create-pr` (the PR exists) per the provider: on GitLab `glab`, on GitHub
+    `gh` decides, even if both CLIs are on `PATH`; the hard-wired `CI_PROVIDER` is a
+    provider too; with an unrecognizable provider today's order (`gh` first)."""
     from . import layout
     from .matrix import Combo
     problems = []
@@ -10620,11 +10620,11 @@ def _cis_pr_exists_provider(ctx):
                          extra_args=["--sdd-mode", "centralized", "--ci-agent", "command",
                                      "--ci-agent-command", "true {prompt}"])
     if res.returncode != 0:
-        problems.append(f"a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+        problems.append(f"the install failed — {(res.stdout + res.stderr)[-300:]}")
         return done(ctx, problems)
     bin_dir = ctx.workdir / "cli-bin"
     bin_dir.mkdir(exist_ok=True)
-    for cli, code in (("gh", 1), ("glab", 0)):  # a `gh` szerint nincs PR, a `glab` szerint van MR
+    for cli, code in (("gh", 1), ("glab", 0)):  # per `gh` there is no PR, per `glab` there is an MR
         f = bin_dir / cli
         f.write_text(f"#!/bin/sh\nexit {code}\n", encoding="utf-8")
         f.chmod(0o755)
@@ -10637,27 +10637,27 @@ def _cis_pr_exists_provider(ctx):
     def check(label, ok, **extra):
         r = run(**extra)
         if (r.returncode == 0) != ok:
-            problems.append(f"{label}: rc={r.returncode} (várt {'0' if ok else 'nem 0'}) — "
+            problems.append(f"{label}: rc={r.returncode} (expected {'0' if ok else 'non-0'}) — "
                             f"{((r.stdout or '') + (r.stderr or ''))[-200:]}")
 
     check("AS_PROVIDER=gitlab", True, AS_PROVIDER="gitlab")
     check("GITLAB_CI", True, GITLAB_CI="true")
     check("AS_PROVIDER=github", False, AS_PROVIDER="github")
-    check("felismerhetetlen (a gh előbb)", False)
+    check("unrecognizable (gh first)", False)
     ci = root / ".ci" / "ci-run-skill.sh"
     ci.write_text(ci.read_text(encoding="utf-8").replace('CI_PROVIDER=""', 'CI_PROVIDER="gitlab"', 1),
                   encoding="utf-8")
-    check("bedrótozott CI_PROVIDER=gitlab", True)
+    check("hard-wired CI_PROVIDER=gitlab", True)
     return done(ctx, problems)
 
 
 
-# ── external-review-check — a spec és a terv külső review-ja (PR / MR) ──────────
+# ── external-review-check — the external review of the spec and the plan (PR / MR) ──────────
 #
-# A `tests/t0-data/after-03b-hu` ciklusa (minden zárókapu zöld) eldobható tárolóban, csupasz
-# távolival; a dokumentumok státusza a célfázis szerint átírva. A `gh`- és a `glab`-csonk a
-# `PATH` elején; a reviewer a `GH_STUB_USER` / `GLAB_STUB_USER` (`reviewer`), a szerző a csonk
-# alapfelhasználója (`alespec-test`).
+# The cycle of `tests/t0-data/after-03b-hu` (every closing gate green) in a throwaway repository, with a bare
+# remote; the documents' status rewritten per the target phase. The `gh` and the `glab` stub at the
+# front of `PATH`; the reviewer is `GH_STUB_USER` / `GLAB_STUB_USER` (`reviewer`), the author is the stub's
+# default user (`alespec-test`).
 
 ER_CYCLE = "specs/cycle-01-slugify"
 ER_BRANCH = "feature/cycle-01-slugify"
@@ -10679,7 +10679,7 @@ def _er_field_line(path, name, value):
 
 
 def _er_bin(ctx):
-    """Egy `PATH`, amelyben csak a `git` és a `python3` van — `gh` és `glab` nélkül."""
+    """A `PATH` with only `git` and `python3` in it — without `gh` and `glab`."""
     b = ctx.workdir / "bin-noprov"
     b.mkdir(exist_ok=True)
     for tool in ("git", "python3"):
@@ -10690,7 +10690,7 @@ def _er_bin(ctx):
 
 
 def _er_project(ctx, provider="GitHub", phase="02", name="proj", vcs=True, folder=None):
-    """(gyökér, PATH a csonkokkal) — a ciklus ága feltolva, a célfázis dokumentuma piszkozat."""
+    """(root, PATH with the stubs) — the cycle branch pushed, the target phase's document a draft."""
     root = ctx.workdir / name
     shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
     conv = root / "conventions.md"
@@ -10762,7 +10762,7 @@ def _er_round(n, ids, items, state="nyitott"):
 
 
 def _er_open_pr(ctx, root, path, provider, phase="02", pr=1, previous="—"):
-    """A `create` gépies lépései: review-ág, a piszkozat commitja, push, PR, a kivonat fejléce."""
+    """The mechanical steps of `create`: review branch, the draft's commit, push, PR, the extract's header."""
     head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
     base = re.sub(r"--review-(02|03a|03b)$", "", head)
     review = f"{base}--review-{phase}"
@@ -10795,7 +10795,7 @@ def _er_run(ctx, root, path, *argv):
 
 
 def _er_close_doc(cyc, phase):
-    """A fázis lezáró fejléc-sorai (a státusz és a bélyeg) — a tartalom változatlan."""
+    """The phase's closing header lines (the status and the stamp) — the content unchanged."""
     if phase == "02":
         _er_status_line(cyc / "spec.md", "Tervezésre kész")
         _er_field_line(cyc / "spec.md", "Kapu", "`analyze-gate-check --paths-only, --temp-only — PASS (2026-11-25)`")
@@ -10809,42 +10809,42 @@ def _er_close_doc(cyc, phase):
 
 def _er_flow(provider, mode):
     def run(ctx):
-        """A review teljes útja egy szolgáltatón: várakozás (e) → új komment (d) → a `feedback` →
-        nyitott tétel (c) a review-ágon és a ciklus ágán → a javítás után várakozás (e; GitLabon a
-        jóváhagyás rendszer-jegyzete sem visszajelzés) → jóváhagyva, beolvasztásra vár (e) →
-        beolvasztva (a); a `can-close` tagadó ágai (a fejléc, a `HEAD` a review-ágon, a beolvasztó
-        commit nincs a `HEAD` alatt, a tartalom változott, nyitott tétel) és a zöld zárás."""
+        """The full path of the review on one provider: waiting (e) → new comment (d) → `feedback` →
+        open item (c) on the review branch and on the cycle branch → after the fix waiting (e; on GitLab the
+        approval's system note is not feedback either) → approved, waiting for merge (e) →
+        merged (a); the negative branches of `can-close` (the header, `HEAD` on the review branch, the merge
+        commit is not under `HEAD`, the content changed, open item) and the green close."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
         r, review, base, ext = _er_open_pr(ctx, root, path, provider)
         if r.returncode != 0:
-            problems.append(f"a PR nyitása bukott: {r.stderr[-200:]}")
+            problems.append(f"opening the PR failed: {r.stderr[-200:]}")
             return done(ctx, problems)
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "a reviewerre vár", problems=problems,
-               label="(e) várakozás")
+               label="(e) waiting")
         _er_act(root, path, provider, "comment", body="A DoD-01 nem eldönthető.")
         if provider == "GitHub":
             r = _er_tool(root, path, provider, "api", "repos/{owner}/{repo}/pulls/1/comments", "-f", "body=Sor szinten",
                          "-f", f"path={ER_CYCLE}/spec.md", "-F", "line=3", who="reviewer")
             if r.returncode != 0:
-                problems.append(f"inline komment: {r.stderr[-200:]}")
+                problems.append(f"inline comment: {r.stderr[-200:]}")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "/as-external-review-process pr: 1",
-               problems=problems, label="(d) új visszajelzés")
+               problems=problems, label="(d) new feedback")
         r = _er_run(ctx, root, path, "feedback", "--pr", "1", "--json")
         fb = json.loads(r.stdout or "{}") if r.returncode == 0 else {}
         ids = [f["id"] for f in fb.get("feedback", [])]
         want = 2 if provider == "GitHub" else 1
         if len(ids) != want or fb.get("next_item") != "R01" or fb.get("round") != 1 or fb.get("pr_state") != "open":
-            problems.append(f"feedback: várt {want} visszajelzés, R01, kör 1 — {r.stdout[-300:]} {r.stderr[-200:]}")
+            problems.append(f"feedback: expected {want} feedback, R01, round 1 — {r.stdout[-300:]} {r.stderr[-200:]}")
         ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
                        + _er_round(1, ids, "- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)\n"), encoding="utf-8")
         git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "R01", review, problems=problems,
-               label="(c) nyitott tétel a review-ágon")
+               label="(c) open item on the review branch")
         git(root, "switch", "-q", base)
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, f"git switch {review}", problems=problems,
-               label="(c) a ciklus ágán: előbb a váltás (a kivonat a review-ágról)")
+               label="(c) on the cycle branch: switching first (the extract is on the review branch)")
         git(root, "switch", "-q", review)
         ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Változtatást kér", "**Státusz:** Várakozik")
                        .replace("- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)",
@@ -10853,27 +10853,27 @@ def _er_flow(provider, mode):
         git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
         git(root, "push", "-q", "origin", review)
         r = _er_run(ctx, root, path, "status", "--phase", "02")
-        expect(r, 1, "a reviewerre vár", problems=problems, label="(e) a javítás után")
+        expect(r, 1, "a reviewerre vár", problems=problems, label="(e) after the fix")
         _er_act(root, path, provider, "approve")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "beolvasztásra vár", problems=problems,
-               label="(e) jóváhagyva, beolvasztásra vár")
+               label="(e) approved, waiting for merge")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "`Várakozik`", problems=problems,
-               label="can-close: a fejléc még nem Elfogadva")
+               label="can-close: the header is not Elfogadva yet")
         r = _er_act(root, path, provider, "merge", mode=mode)
         if r.returncode != 0:
             problems.append(f"merge: {r.stderr[-200:]}")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "elfogadva", f"git switch {base}",
-               problems=problems, label="(a) beolvasztva és elfogadva")
+               problems=problems, label="(a) merged and accepted")
         accepted = ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva")
         ext.write_text(accepted, encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nem a ciklus ága", problems=problems,
-               label="can-close: a HEAD a review-ágon")
+               label="can-close: HEAD on the review branch")
         git(root, "checkout", "-q", "--", ".")
         git(root, "switch", "-q", base)
         (cyc / "external-review").mkdir(exist_ok=True)
         ext.write_text(accepted, encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nincs a `HEAD` alatt", problems=problems,
-               label="can-close: a beolvasztó commit nincs a HEAD alatt (pull nélkül)")
+               label="can-close: the merge commit is not under HEAD (without pull)")
         shutil.rmtree(cyc / "external-review")
         r = git(root, "pull", "-q", "--ff-only", "origin", base)
         if r.returncode != 0:
@@ -10881,64 +10881,64 @@ def _er_flow(provider, mode):
         ext.write_text(accepted, encoding="utf-8")
         _er_close_doc(cyc, "02")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label=f"can-close: zöld ({mode} beolvasztás)")
+               label=f"can-close: green ({mode} merge)")
         spec = cyc / "spec.md"
         good = spec.read_text(encoding="utf-8")
         spec.write_text(good + "\nEgy új, át nem nézett mondat.\n", encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nem csak a fejléc", "/as-external-review-create",
-               problems=problems, label="can-close: a tartalom változott a beolvasztás óta")
+               problems=problems, label="can-close: the content changed since the merge")
         spec.write_text(good, encoding="utf-8")
         ext.write_text(accepted + "- [ ] R02 — egy késői tétel\n", encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "R02", problems=problems,
-               label="can-close: nyitott tétel elfogadott PR mellett")
+               label="can-close: open item next to an accepted PR")
         ext.write_text(accepted, encoding="utf-8")
         r = _er_run(ctx, root, path, "status", "--phase", "02")
         if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"status lezárt review mellett: várt rc=0, kimenet nélkül — rc={r.returncode} {r.stdout[-200:]}")
+            problems.append(f"status with a closed review: expected rc=0, without output — rc={r.returncode} {r.stdout[-200:]}")
         return done(ctx, problems)
     return run
 
 
 def _er_self_merge(provider):
     def run(ctx):
-        """A szerző saját beolvasztása jóváhagyó nélkül: (b) `exit 0` ⚠; a `can-close` nem enged
-        felülbírálás nélkül, sem ki / miért nélküli felülbírálással; érvényes felülbírálással
-        zöld, és a `status` kimenet nélkül."""
+        """The author's own merge without an approver: (b) `exit 0` ⚠; `can-close` does not allow it
+        without an override, nor with an override without who / why; with a valid override
+        green, and `status` without output."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
         r, review, base, ext = _er_open_pr(ctx, root, path, provider)
         _er_act(root, path, provider, "merge", who=None)
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "csak a szerzője", problems=problems,
-               label="(b) a szerző saját beolvasztása")
+               label="(b) the author's own merge")
         git(root, "switch", "-q", base)
         git(root, "pull", "-q", "--ff-only", "origin", base)
         _er_close_doc(cyc, "02")
         text = ext.read_text(encoding="utf-8")
         ext.write_text(text.replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"), encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nincs elfogadva", problems=problems,
-               label="can-close: Elfogadva fejléc, de a szerző olvasztotta be")
+               label="can-close: Elfogadva header, but the author merged it")
         ext.write_text(text.replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva — felülbírálva"), encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "ki és miért", problems=problems,
-               label="can-close: felülbírálás ki / miért nélkül")
+               label="can-close: override without who / why")
         ext.write_text(text.replace("**Státusz:** Várakozik",
                                     "**Státusz:** Elfogadva — felülbírálva: Kiss Anna, a reviewer szabadságon, "
                                     "szóban jóváhagyta"), encoding="utf-8")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label="can-close: érvényes felülbírálás")
+               label="can-close: valid override")
         r = _er_run(ctx, root, path, "status", "--phase", "02")
         if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"status felülbírálás után: várt rc=0, kimenet nélkül — {r.returncode} {r.stdout[-200:]}")
+            problems.append(f"status after override: expected rc=0, without output — {r.returncode} {r.stdout[-200:]}")
         return done(ctx, problems)
     return run
 
 
 def _er_rejected(provider):
     def run(ctx):
-        """A beolvasztás nélkül lezárt PR: (b′) a `process` parancsa; `Elutasítva` + nyitott tétel →
-        (c); minden tétel lezárva → (d′) a `create` parancsa; a `can-create` enged (az előző PR-rel),
-        de nem, ha az elutasított kivonatban nyitott tétel áll; új PR ugyanarról a review-ágról,
-        elfogadva → a `can-close` két kivonat-fájl mellett (`Elutasítva` + `Elfogadva`) zöld."""
+        """The PR closed without merge: (b′) the `process` command; `Elutasítva` + open item →
+        (c); every item closed → (d′) the `create` command; `can-create` allows it (with the previous PR),
+        but not if an open item stands in the rejected extract; a new PR from the same review branch,
+        accepted → `can-close` next to two extract files (`Elutasítva` + `Elfogadva`) is green."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
@@ -10946,28 +10946,28 @@ def _er_rejected(provider):
         _er_act(root, path, provider, "comment", body="Ez így nem jó, újra kell gondolni.")
         _er_act(root, path, provider, "close")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "beolvasztás nélkül lezárva",
-               "/as-external-review-process pr: 1", problems=problems, label="(b′) lezárva beolvasztás nélkül")
+               "/as-external-review-process pr: 1", problems=problems, label="(b′) closed without merge")
         fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
         ids = [f["id"] for f in fb.get("feedback", [])]
         if fb.get("pr_state") != "closed" or len(ids) != 1:
-            problems.append(f"feedback lezárt PR-en: {fb}")
+            problems.append(f"feedback on a closed PR: {fb}")
         base_text = ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elutasítva")
         ext.write_text(base_text + _er_round(1, ids, "- [ ] R01 — átgondolni (← reviewer)\n",
                                              state="lezárva beolvasztás nélkül"), encoding="utf-8")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "R01", problems=problems,
-               label="(c) elutasítva, nyitott tétellel")
+               label="(c) rejected, with an open item")
         expect(_er_run(ctx, root, path, "can-create"), 1, "R01", problems=problems,
-               label="can-create: nyitott tétel az elutasított kivonatban")
+               label="can-create: open item in the rejected extract")
         ext.write_text(base_text + _er_round(1, ids, "- [x] R01 — átgondolni (← reviewer) → beépítve: spec.md\n",
                                              state="lezárva beolvasztás nélkül"), encoding="utf-8")
         git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
         expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "/as-external-review-create",
-               "/as-add-cycles elvetés: NN", problems=problems, label="(d′) elutasítva, minden tétel lezárva")
+               "/as-add-cycles elvetés: NN", problems=problems, label="(d′) rejected, every item closed")
         r = _er_run(ctx, root, path, "can-create", "--json")
         data = json.loads(r.stdout or "{}") if r.stdout.strip().startswith("{") else {}
         if r.returncode != 0 or data.get("phase") != "02" or (data.get("previous") or {}).get("file") != "pr-1-spec.md" \
                 or not data.get("on_review_branch"):
-            problems.append(f"can-create elutasítás után: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+            problems.append(f"can-create after rejection: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
         r, _, _, ext2 = _er_open_pr(ctx, root, path, provider, pr=2, previous="`pr-1-spec.md` (Elutasítva)")
         _er_act(root, path, provider, "approve", n=2)
         _er_act(root, path, provider, "merge", n=2, mode="merge" if provider == "GitHub" else "squash")
@@ -10977,14 +10977,14 @@ def _er_rejected(provider):
                         encoding="utf-8")
         _er_close_doc(cyc, "02")
         expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label="can-close: Elutasítva + Elfogadva kivonat")
+               label="can-close: Elutasítva + Elfogadva extract")
         return done(ctx, problems)
     return run
 
 
 def _er_can_create(ctx):
-    """A `can-create` elutasításai (quick-flow, Bitbucket, Lokális, No-VCS, nyitott kérdés, bukó
-    zárókapu, nyitott review, készre állított terv, elágazott távoli ciklus-ág) és a célfázis
+    """The refusals of `can-create` (quick-flow, Bitbucket, `Lokális`, No-VCS, open question, failing
+    closing gate, open review, plan set to done, diverged remote cycle branch) and the target phase
     (`02`, `03a`, `03b`)."""
     problems = []
 
@@ -11002,33 +11002,33 @@ def _er_can_create(ctx):
         root, path = _er_project(ctx, prov, phase, name=f"p{phase}")
         r = cc(root, path)
         if phase_of(r) != phase:
-            problems.append(f"célfázis {phase}: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+            problems.append(f"target phase {phase}: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
     root, path = _er_project(ctx, "GitHub", "03b", name="pdone")
     _er_status_line(root / ER_CYCLE / "plan.md", "Task írásra kész")
-    expect(cc(root, path), 1, "készre állítva", problems=problems, label="készre állított terv")
+    expect(cc(root, path), 1, "készre állítva", problems=problems, label="plan set to done")
     root, path = _er_project(ctx, "GitHub", "02", name="pqf", folder="cycle-01_quick-flow_slugify")
     expect(cc(root, path, cycle="specs/cycle-01_quick-flow_slugify"), 1, "quick-flow", problems=problems,
-           label="quick-flow ciklus")
+           label="quick-flow cycle")
     for prov, needle in (("Bitbucket Cloud", "Bitbucket Cloud"), ("Lokális (nincs PR)", "Lokális")):
         root, path = _er_project(ctx, prov, "02", name="pv" + prov[:3])
-        expect(cc(root, path), 1, needle, problems=problems, label=f"szolgáltató: {prov}")
+        expect(cc(root, path), 1, needle, problems=problems, label=f"provider: {prov}")
     root, path = _er_project(ctx, "GitHub", "02", name="pnovcs", vcs=False)
     expect(cc(root, path), 1, "verziókezelő", problems=problems, label="No-VCS")
     root, path = _er_project(ctx, "GitHub", "02", name="pq")
     q = root / ER_CYCLE / "spec-questions.md"
     q.write_text(q.read_text(encoding="utf-8") + "\n- [ ] K09 — Nyitott kérdés? — Miért számít: x\n", encoding="utf-8")
-    expect(cc(root, path), 1, "K09", problems=problems, label="nyitott kérdés")
+    expect(cc(root, path), 1, "K09", problems=problems, label="open question")
     q.write_text(q.read_text(encoding="utf-8").replace("- [ ] K09", "- [x] K09"), encoding="utf-8")
     spec = root / ER_CYCLE / "spec.md"
     good = spec.read_text(encoding="utf-8")
     spec.write_text(re.sub(r"^## Ideiglenes szerkezetek.*?(?=^## )", "", good, flags=re.MULTILINE | re.DOTALL),
                     encoding="utf-8")
-    expect(cc(root, path), 1, "--temp-only", problems=problems, label="bukó zárókapu")
+    expect(cc(root, path), 1, "--temp-only", problems=problems, label="failing closing gate")
     spec.write_text(good, encoding="utf-8")
     ext = root / ER_CYCLE / "external-review"
     ext.mkdir()
     (ext / "pr-4-spec.md").write_text(_er_extract(4, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
-    expect(cc(root, path), 1, "már van nyitott", "pr: 4", problems=problems, label="nyitott review")
+    expect(cc(root, path), 1, "már van nyitott", "pr: 4", problems=problems, label="open review")
     shutil.rmtree(ext)
     other = ctx.workdir / "other"
     git(ctx.workdir, "clone", "-q", "-b", ER_BRANCH, str(ctx.workdir / "pq.git"), str(other))
@@ -11039,38 +11039,38 @@ def _er_can_create(ctx):
     (root / "y.txt").write_text("y\n", encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "y")
-    expect(cc(root, path), 1, "elágazott", problems=problems, label="elágazott távoli ciklus-ág")
+    expect(cc(root, path), 1, "elágazott", problems=problems, label="diverged remote cycle branch")
     return done(ctx, problems)
 
 
 def _er_no_provider(ctx):
-    """Kivonat-fájl nélkül, `gh` / `glab` nélküli `PATH`-szal a `status` és a `can-close` `exit 0`,
-    kimenet nélkül; egy `Elfogadva` `02`-kivonat mellett a `--phase 03a` is; nyitott review mellett
-    a szolgáltató hiánya `exit 2`; idegen PR (`--pr 99`) `exit 2`."""
+    """Without an extract file, with a `PATH` without `gh` / `glab`, `status` and `can-close` are `exit 0`,
+    without output; next to an `Elfogadva` `02` extract `--phase 03a` too; next to an open review
+    the missing provider is `exit 2`; a foreign PR (`--pr 99`) is `exit 2`."""
     problems = []
     root, _ = _er_project(ctx, "GitHub", "02")
     bare_path = _er_bin(ctx)
     for argv in (("status", "--phase", "02"), ("can-close", "--phase", "02"), ("status", "--phase", "03a")):
         r = _er_run(ctx, root, bare_path, *argv)
         if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"{' '.join(argv)} kivonat nélkül: rc={r.returncode} {r.stdout[-200:]} {r.stderr[-200:]}")
+            problems.append(f"{' '.join(argv)} without an extract: rc={r.returncode} {r.stdout[-200:]} {r.stderr[-200:]}")
     ext = root / ER_CYCLE / "external-review"
     ext.mkdir()
     (ext / "pr-1-spec.md").write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", "abc", status="Elfogadva"),
                                       encoding="utf-8")
     r = _er_run(ctx, root, bare_path, "status", "--phase", "03a")
     if r.returncode != 0 or (r.stdout + r.stderr).strip():
-        problems.append(f"status --phase 03a egy Elfogadva 02-kivonat mellett: {r.returncode} {r.stdout[-200:]}")
+        problems.append(f"status --phase 03a next to an Elfogadva 02 extract: {r.returncode} {r.stdout[-200:]}")
     (ext / "pr-2-spec.md").write_text(_er_extract(2, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
     expect(_er_run(ctx, root, bare_path, "status", "--phase", "02"), 2, "`gh`", problems=problems,
-           label="nyitott review, gh nélkül")
-    expect(_er_run(ctx, root, bare_path, "status", "--pr", "99"), 2, "#99", problems=problems, label="idegen PR")
+           label="open review, without gh")
+    expect(_er_run(ctx, root, bare_path, "status", "--pr", "99"), 2, "#99", problems=problems, label="foreign PR")
     return done(ctx, problems)
 
 
 def _er_phase_03a(ctx):
-    """A `03a` review-ja (GitLab, squash): a `can-close` a `Kód-terv kapu` és a státusz sorát
-    engedi, a `Kapu` (a `03b` bélyege) sort nem."""
+    """The review of `03a` (GitLab, squash): `can-close` allows the line of `Kód-terv kapu` and of the status,
+    not the `Kapu` line (the stamp of `03b`)."""
     problems = []
     root, path = _er_project(ctx, "GitLab", "03a")
     git(root, "commit", "-q", "-am", "cycle-01: 03a piszkozat")
@@ -11078,7 +11078,7 @@ def _er_phase_03a(ctx):
     cyc = root / ER_CYCLE
     r, review, base, ext = _er_open_pr(ctx, root, path, "GitLab", phase="03a")
     expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, problems=problems,
-           label="a 03a-review a 02 belépőjét nem érinti")
+           label="the 03a review does not touch the entry of 02")
     _er_act(root, path, "GitLab", "approve")
     _er_act(root, path, "GitLab", "merge", mode="squash")
     git(root, "switch", "-q", base)
@@ -11087,17 +11087,17 @@ def _er_phase_03a(ctx):
                    encoding="utf-8")
     _er_close_doc(cyc, "03a")
     expect(_er_run(ctx, root, path, "can-close", "--phase", "03a"), 0, problems=problems,
-           label="can-close 03a: státusz + Kód-terv kapu")
+           label="can-close 03a: status + Kód-terv kapu")
     _er_field_line(cyc / "plan.md", "Kapu", "analyze-gate-check --plan-only — PASS (2026-11-25)")
     expect(_er_run(ctx, root, path, "can-close", "--phase", "03a"), 1, "nem csak a fejléc", problems=problems,
-           label="can-close 03a: a Kapu sor változott")
+           label="can-close 03a: the Kapu line changed")
     return done(ctx, problems)
 
 
 def _gh_stub_review(ctx):
-    """A `gh`-csonk review-útja: a `GH_STUB_USER` szerzője és reviewere, a `pr view --json` új
-    mezői, a `pr review` (a szerző nem hagyhatja jóvá a sajátját), a `pr close`, az inline
-    komment (`api …/pulls/<n>/comments`), és az ismeretlen `api` út `exit 1`."""
+    """The review path of the `gh` stub: the author and reviewer of `GH_STUB_USER`, the new fields of
+    `pr view --json`, `pr review` (the author cannot approve their own), `pr close`, the inline
+    comment (`api …/pulls/<n>/comments`), and an unknown `api` path is `exit 1`."""
     problems = []
     root, path = _er_project(ctx, "GitHub")
     r, review, base, _ = _er_open_pr(ctx, root, path, "GitHub")
@@ -11107,10 +11107,10 @@ def _gh_stub_review(ctx):
     v = view()
     head = git(root, "rev-parse", "HEAD").stdout.strip()
     if (v.get("author") or {}).get("login") != "alespec-test" or v.get("mergedBy") or v.get("headRefOid") != head:
-        problems.append(f"pr view nyitott PR: {v}")
+        problems.append(f"pr view open PR: {v}")
     r = _er_act(root, path, "GitHub", "approve", who=None)
     if r.returncode == 0:
-        problems.append("a szerző jóváhagyta a saját PR-jét")
+        problems.append("the author approved their own PR")
     _er_act(root, path, "GitHub", "request", body="javíts")
     _er_act(root, path, "GitHub", "comment", body="egy komment")
     r = _er_tool(root, path, "GitHub", "api", "repos/{owner}/{repo}/pulls/1/comments", "-f", "body=b", "-f",
@@ -11118,14 +11118,14 @@ def _gh_stub_review(ctx):
     r2 = _er_tool(root, path, "GitHub", "api", "repos/{owner}/{repo}/pulls/1/comments")
     inline = json.loads(r2.stdout or "[]") if r2.returncode == 0 else []
     if r.returncode != 0 or [(c["user"]["login"], c["path"], c["line"]) for c in inline] != [("reviewer", "a.md", 2)]:
-        problems.append(f"inline komment: {r.stderr[-200:]} {inline}")
+        problems.append(f"inline comment: {r.stderr[-200:]} {inline}")
     v = view()
     if [x["state"] for x in v.get("reviews", [])] != ["CHANGES_REQUESTED"] or \
             [c["author"]["login"] for c in v.get("comments", [])] != ["reviewer"]:
         problems.append(f"pr view review / comment: {v}")
     r = _er_tool(root, path, "GitHub", "api", "repos/{owner}/{repo}/pulls/1/files")
     if r.returncode != 1 or "404" not in r.stderr:
-        problems.append(f"ismeretlen api út: rc={r.returncode} {r.stderr[-200:]}")
+        problems.append(f"unknown api path: rc={r.returncode} {r.stderr[-200:]}")
     _er_act(root, path, "GitHub", "close")
     v = view()
     if v.get("state") != "CLOSED" or v.get("headRefOid") != head:
@@ -11134,17 +11134,17 @@ def _gh_stub_review(ctx):
 
 
 def _glab_stub_review(ctx):
-    """A `glab`-csonk review-útja: a szerző, a `mr approve` (a szerző nem hagyhatja jóvá; a
-    jóváhagyás rendszer-jegyzetet ír), az `…/approvals`, a `…/notes` (`system` mezővel), a
-    `mr close`, és a beolvasztás után a `merge_user` / `merged_by` / `merge_commit_sha`."""
+    """The review path of the `glab` stub: the author, `mr approve` (the author cannot approve; the
+    approval writes a system note), `…/approvals`, `…/notes` (with a `system` field),
+    `mr close`, and after the merge `merge_user` / `merged_by` / `merge_commit_sha`."""
     problems = []
     root, path = _er_project(ctx, "GitLab")
     _er_open_pr(ctx, root, path, "GitLab")
     api = lambda p: json.loads(_er_tool(root, path, "GitLab", "api", p).stdout or "null")  # noqa: E731
     if (api("projects/:id/merge_requests/1").get("author") or {}).get("username") != "alespec-test":
-        problems.append("mr: a szerző nem alespec-test")
+        problems.append("mr: the author is not alespec-test")
     if _er_act(root, path, "GitLab", "approve", who=None).returncode == 0:
-        problems.append("a szerző jóváhagyta a saját MR-jét")
+        problems.append("the author approved their own MR")
     _er_act(root, path, "GitLab", "comment", body="egy jegyzet")
     _er_act(root, path, "GitLab", "approve")
     appr = api("projects/:id/merge_requests/1/approvals")
@@ -11158,30 +11158,30 @@ def _glab_stub_review(ctx):
     mr = api("projects/:id/merge_requests/1")
     if (mr.get("state"), (mr.get("merge_user") or {}).get("username"), bool(mr.get("merge_commit_sha"))) != \
             ("merged", "reviewer", True):
-        problems.append(f"merge után: {mr}")
+        problems.append(f"after merge: {mr}")
     return done(ctx, problems)
 
 
 
 def _pcm_external_review(provider):
     def run(ctx):
-        """A `phase-commit.py` és a külső review: a review-commitok tárgya (`cycle-01: 02-review`,
-        `cycle-01: 02-review (PR #1)`), amelyeket a `cycle_ids.py --commit … 02-spec` nem talál;
-        `--phase external-review` a ciklus ágán `exit 1`; a `02` záró commitja nyitott review
-        mellett `exit 1`, commit nélkül, a `can-close` üzenetével — érvényes `Kapu` bélyeggel és
-        bélyeg nélkül is (nem a `Kapu`-őr áll meg); elfogadott review után a ciklus ágán zöld."""
+        """`phase-commit.py` and the external review: the subjects of the review commits (`cycle-01: 02-review`,
+        `cycle-01: 02-review (PR #1)`), which `cycle_ids.py --commit … 02-spec` does not find;
+        `--phase external-review` on the cycle branch is `exit 1`; the closing commit of `02` next to an open review
+        is `exit 1`, without a commit, with the message of `can-close` — with a valid `Kapu` stamp and
+        without a stamp too (it is not the `Kapu` guard that stops); after an accepted review green on the cycle branch."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
         pcm = lambda *a: script(ctx, "phase-commit.py", *a, "--cycle", ER_CYCLE, cwd=root,  # noqa: E731
                                 env={"PATH": path})
         expect(pcm("--phase", "external-review", "--review-of", "02"), 1, "--review-02", problems=problems,
-               label="external-review a ciklus ágán")
+               label="external-review on the cycle branch")
         git(root, "switch", "-q", "-c", f"{ER_BRANCH}--review-02")
         spec = cyc / "spec.md"
         spec.write_text(spec.read_text(encoding="utf-8") + "\nPiszkozat-mondat a review-hoz.\n", encoding="utf-8")
         expect(pcm("--phase", "external-review", "--review-of", "02"), 0, "cycle-01: 02-review", problems=problems,
-               label="a piszkozat commitja")
+               label="the draft's commit")
         git(root, "push", "-q", "-u", "origin", f"{ER_BRANCH}--review-02")
         if provider == "GitHub":
             _er_tool(root, path, provider, "pr", "create", "--base", ER_BRANCH, "--head", f"{ER_BRANCH}--review-02",
@@ -11194,24 +11194,24 @@ def _pcm_external_review(provider):
         ext.write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", git(root, "rev-parse", "HEAD").stdout.strip()),
                        encoding="utf-8")
         expect(pcm("--phase", "external-review", "--review-of", "02", "--pr", "1"), 0, "cycle-01: 02-review (PR #1)",
-               problems=problems, label="a kivonat-fejléc commitja")
+               problems=problems, label="the extract header's commit")
         subjects = git(root, "log", "--format=%s", "-2").stdout.split("\n")[:2]
         if subjects != ["cycle-01: 02-review (PR #1)", "cycle-01: 02-review"]:
-            problems.append(f"a review-commitok tárgya: {subjects}")
+            problems.append(f"the subjects of the review commits: {subjects}")
         r = script(ctx, "cycle_ids.py", "--commit", ER_CYCLE, "02-spec", cwd=root)
         if (r.stdout or "").strip():
-            problems.append(f"cycle_ids --commit 02-spec egy review-commitot talált: {r.stdout.strip()}")
+            problems.append(f"cycle_ids --commit 02-spec found a review commit: {r.stdout.strip()}")
         git(root, "push", "-q", "origin", f"{ER_BRANCH}--review-02")
         _er_close_doc(cyc, "02")
         expect(pcm("--phase", "02"), 1, "nem `Elfogadva`", problems=problems,
-               label="02 záró commit nyitott review mellett (érvényes Kapu bélyeggel)")
+               label="02 closing commit next to an open review (with a valid Kapu stamp)")
         _er_field_line(spec, "Kapu", "—")
         r = pcm("--phase", "02")
-        expect(r, 1, "nem `Elfogadva`", problems=problems, label="02 záró commit nyitott review mellett, bélyeg nélkül")
+        expect(r, 1, "nem `Elfogadva`", problems=problems, label="02 closing commit next to an open review, without a stamp")
         if "Kapu" in (r.stderr or "") and "nem `Elfogadva`" not in (r.stdout or ""):
-            problems.append("bélyeg nélkül a Kapu-őr állt meg, nem a review kapuja")
+            problems.append("without a stamp the Kapu guard stopped, not the review's gate")
         if git(root, "log", "-1", "--format=%s").stdout.strip() != "cycle-01: 02-review (PR #1)":
-            problems.append("a megállás után mégis commit készült")
+            problems.append("a commit was made after the stop anyway")
         git(root, "checkout", "-q", "--", ".")
         _er_act(root, path, provider, "approve")
         _er_act(root, path, provider, "merge", mode="squash")
@@ -11220,50 +11220,50 @@ def _pcm_external_review(provider):
         ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"),
                        encoding="utf-8")
         _er_close_doc(cyc, "02")
-        expect(pcm("--phase", "02"), 0, "cycle-01: 02-spec", problems=problems, label="02 záró commit elfogadott review után")
+        expect(pcm("--phase", "02"), 0, "cycle-01: 02-spec", problems=problems, label="02 closing commit after an accepted review")
         r = git(root, "show", "--name-only", "--format=", "HEAD")
         if f"{ER_CYCLE}/external-review/pr-1-spec.md" not in r.stdout:
-            problems.append(f"a záró commit nem vitte a kivonatot: {r.stdout}")
+            problems.append(f"the closing commit did not carry the extract: {r.stdout}")
         return done(ctx, problems)
     return run
 
 
 
 def _mac_external_review(ctx):
-    """A belépő terelése (`main-ahead-check.py --skill as-write-spec`) a külső review minden
-    esetében: (e) várakozás → a PR URL-je (`exit 1`); (d) új visszajelzés → a `process` parancsa
-    (`exit 1`); (c) nyitott tétel → bedolgozás (`exit 0` ⚠), a ciklus ágán előbb a váltás; (a)
-    elfogadva, a `HEAD` a review-ágon → a váltás; elfogadva, nyitott tétellel → a tételek zárása;
-    elfogadva és lezárva → a mai kimenet. Egy `Elfogadva` `02`-kivonat mellett a
-    `--skill as-write-code-plan` `gh` nélküli `PATH`-szal a mai kimenetet adja."""
+    """The entry's steering (`main-ahead-check.py --skill as-write-spec`) in every case of the external
+    review: (e) waiting → the PR's URL (`exit 1`); (d) new feedback → the `process` command
+    (`exit 1`); (c) open item → working it in (`exit 0` ⚠), on the cycle branch switching first; (a)
+    accepted, `HEAD` on the review branch → the switch; accepted, with an open item → closing the items;
+    accepted and closed → today's output. Next to an `Elfogadva` `02` extract
+    `--skill as-write-code-plan` with a `PATH` without `gh` gives today's output."""
     problems = []
     root, path = _er_project(ctx, "GitHub")
     cyc = root / ER_CYCLE
     mac = lambda skill, p=path: script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", ER_CYCLE,  # noqa: E731
                                        cwd=root, env={"PATH": p})
     r = mac("as-write-spec")
-    expect(r, 0, problems=problems, label="kivonat nélkül")
+    expect(r, 0, problems=problems, label="without an extract")
     if "külső review" in (r.stdout + r.stderr):
-        problems.append(f"kivonat nélkül is terelt: {r.stdout[-200:]}")
+        problems.append(f"steered even without an extract: {r.stdout[-200:]}")
     r0, review, base, ext = _er_open_pr(ctx, root, path, "GitHub")
     expect(mac("as-write-spec"), 1, "a reviewerre vár", "https://example.invalid/pr/1", problems=problems,
-           label="(e) várakozás")
+           label="(e) waiting")
     _er_act(root, path, "GitHub", "comment", body="Kérdés a DoD-hoz.")
-    expect(mac("as-write-spec"), 1, "/as-external-review-process pr: 1", problems=problems, label="(d) új visszajelzés")
+    expect(mac("as-write-spec"), 1, "/as-external-review-process pr: 1", problems=problems, label="(d) new feedback")
     fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
     ids = [f["id"] for f in fb.get("feedback", [])]
     ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
                    + _er_round(1, ids, "- [ ] R01 — pontosítás (← reviewer)\n"), encoding="utf-8")
     git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
     git(root, "push", "-q", "origin", review)
-    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="(c) nyitott tétel a review-ágon")
+    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="(c) open item on the review branch")
     git(root, "switch", "-q", base)
-    expect(mac("as-write-spec"), 0, f"git switch {review}", problems=problems, label="(c) a ciklus ágán")
+    expect(mac("as-write-spec"), 0, f"git switch {review}", problems=problems, label="(c) on the cycle branch")
     git(root, "switch", "-q", review)
     _er_act(root, path, "GitHub", "approve")
     _er_act(root, path, "GitHub", "merge", mode="squash")
     expect(mac("as-write-spec"), 0, f"git switch {base}", "R01", "elvetve", problems=problems,
-           label="(a) elfogadva, a HEAD a review-ágon, nyitott tétellel")
+           label="(a) accepted, HEAD on the review branch, with an open item")
     git(root, "switch", "-q", base)
     git(root, "pull", "-q", "--ff-only", "origin", base)
     ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Változtatást kér", "**Státusz:** Elfogadva")
@@ -11271,44 +11271,44 @@ def _mac_external_review(ctx):
                             "- [x] R01 — pontosítás (← reviewer) → elvetve: a PR javítás nélkül elfogadva"),
                    encoding="utf-8")
     r = mac("as-write-spec")
-    expect(r, 0, problems=problems, label="elfogadva és lezárva")
+    expect(r, 0, problems=problems, label="accepted and closed")
     if "külső review" in (r.stdout + r.stderr):
-        problems.append(f"a lezárt review után is terelt: {r.stdout[-200:]}")
+        problems.append(f"steered even after the closed review: {r.stdout[-200:]}")
     r = mac("as-write-code-plan", _er_bin(ctx))
-    expect(r, 0, problems=problems, label="Elfogadva 02-kivonat, 03a belépő, gh nélkül")
+    expect(r, 0, problems=problems, label="Elfogadva 02 extract, 03a entry, without gh")
     if "külső review" in (r.stdout + r.stderr) or "`gh`" in (r.stdout + r.stderr):
-        problems.append(f"a 03a belépője a 02 review-ját nézte: {r.stdout[-200:]}")
+        problems.append(f"the entry of 03a looked at the review of 02: {r.stdout[-200:]}")
     return done(ctx, problems)
 
 
 def _mac_external_review_rejected(ctx):
-    """A belépő a lezárt PR-nél: (b′) beolvasztás nélkül lezárva → a `process` parancsa;
-    `Elutasítva`, minden tétel lezárva (d′) → a `create` parancsa és a ciklus elvetése; a szerző
-    saját beolvasztása (b) → a felülbírálás felajánlása (`exit 0` ⚠)."""
+    """The entry at a closed PR: (b′) closed without merge → the `process` command;
+    `Elutasítva`, every item closed (d′) → the `create` command and discarding the cycle; the author's
+    own merge (b) → offering the override (`exit 0` ⚠)."""
     problems = []
     root, path = _er_project(ctx, "GitLab")
     mac = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
                          cwd=root, env={"PATH": path})
     r0, review, base, ext = _er_open_pr(ctx, root, path, "GitLab")
     _er_act(root, path, "GitLab", "close")
-    expect(mac(), 1, "/as-external-review-process pr: 1", problems=problems, label="(b′) lezárva")
+    expect(mac(), 1, "/as-external-review-process pr: 1", problems=problems, label="(b′) closed")
     ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elutasítva")
                    + _er_round(1, [], "- [x] R01 — átdolgozás → beépítve: spec.md\n", state="lezárva beolvasztás nélkül"),
                    encoding="utf-8")
     expect(mac(), 1, "/as-external-review-create", "/as-add-cycles elvetés: NN", problems=problems,
-           label="(d′) elutasítva")
+           label="(d′) rejected")
     root2, path2 = _er_project(ctx, "GitLab", name="proj2")
     mac2 = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
                           cwd=root2, env={"PATH": path2})
     _er_open_pr(ctx, root2, path2, "GitLab")
     _er_act(root2, path2, "GitLab", "merge", who=None)
-    expect(mac2(), 0, "⚠", "csak a szerzője", problems=problems, label="(b) a szerző saját beolvasztása")
+    expect(mac2(), 0, "⚠", "csak a szerzője", problems=problems, label="(b) the author's own merge")
     return done(ctx, problems)
 
 
 def _co_review_branch(ctx):
-    """`cycle-open.py --list-open --json` egy nyitott review-ág (helyi és távoli-követő) mellett
-    egyetlen nyitott ciklust ad — a review-ág nincs benne."""
+    """`cycle-open.py --list-open --json` next to an open review branch (local and remote-tracking)
+    gives a single open cycle — the review branch is not in it."""
     problems = []
     root = ctx.workdir / "proj"
     shutil.copytree(ROOT / "tests" / "t0-data" / "after-03b-hu", root)
@@ -11329,15 +11329,15 @@ def _co_review_branch(ctx):
     rows = data.get("open", data) if isinstance(data, dict) else data
     branches = sorted(x.get("branch") for x in rows or [])
     if r.returncode != 0 or branches != [ER_BRANCH]:
-        problems.append(f"--list-open: várt [{ER_BRANCH}] — rc={r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+        problems.append(f"--list-open: expected [{ER_BRANCH}] — rc={r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
     return done(ctx, problems)
 
 
 
 def _mac_review_skill_fields(ctx):
-    """A két review-skill szükséges mezője a `Review and merge` szakasz (`SKILL_REQUIRED_FIELDS`):
-    `PR submission: undecided` mellett a belépő `exit 1`-gyel, a `/as-project-setup
-    review-and-merge` paranccsal áll meg; eldöntött mezővel továbbmegy."""
+    """The required field of the two review skills is the `Review and merge` section (`SKILL_REQUIRED_FIELDS`):
+    with `PR submission: undecided` the entry stops with `exit 1` and the `/as-project-setup
+    review-and-merge` command; with a decided field it goes on."""
     problems = []
     root = project(ctx, conventions(pr="undecided"), cycle="cycle-01-x", branch="feature/cycle-01-x")
     for skill in ("as-external-review-create", "as-external-review-process"):
@@ -11346,7 +11346,7 @@ def _mac_review_skill_fields(ctx):
     (root / "conventions.md").write_text(conventions(pr="yes"), encoding="utf-8")
     for skill in ("as-external-review-create", "as-external-review-process"):
         r = script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", "specs/cycle-01-x", cwd=root)
-        expect(r, 0, problems=problems, label=f"{skill}, eldöntve")
+        expect(r, 0, problems=problems, label=f"{skill}, decided")
     return done(ctx, problems)
 
 
@@ -11355,8 +11355,8 @@ REVIEW_SKIP = "nem a ciklus PR-je"
 
 
 def _ci_review_setup(ctx, problems, name, provider, target_field=None):
-    """A központosított projekt egy review-ággal (`feature/cycle-01-x--review-02`, feltolva), a
-    csonkokkal és egy hamis `claude`-dal, amely a hívását egy jelölő-fájlba írja."""
+    """The centralized project with a review branch (`feature/cycle-01-x--review-02`, pushed), with the
+    stubs and a fake `claude` that writes its call into a marker file."""
     conv = _ce_conv("none — a felhasználó utasítása, 2026-10-14", "none") + MS.format(
         provider="GitHub" if provider == "github" else "GitLab", merge="squash")
     if target_field:
@@ -11389,9 +11389,9 @@ def _ci_review_run(ctx, root, path, provider, head, base, *args, secrets=True):
 
 
 def _ci_review_pr_skip(ctx):
-    """A spec / terv külső review-jának PR-je (`feature/cycle-01-x--review-02` → `feature/cycle-01-x`)
-    GitHubon és GitLabon: a futtató token és ágens nélkül is `exit 0`-val, egy sorral kilép — a
-    csonk naplójában nincs írás (komment, státusz), ágens-hívás nincs."""
+    """The PR of the external review of the spec / plan (`feature/cycle-01-x--review-02` → `feature/cycle-01-x`)
+    on GitHub and on GitLab: the runner exits with `exit 0` and one line even without a token and an agent — there is
+    no write in the stub's log (comment, status), no agent call."""
     problems = []
     for provider in ("github", "gitlab"):
         root, path, marker = _ci_review_setup(ctx, problems, f"rv-{provider}", provider)
@@ -11399,18 +11399,18 @@ def _ci_review_pr_skip(ctx):
                            secrets=False)
         expect(r, 0, REVIEW_SKIP, problems=problems, label=f"{provider}: review-PR")
         if marker.exists():
-            problems.append(f"{provider}: az ágens elindult a review-PR-en")
+            problems.append(f"{provider}: the agent started on the review PR")
         tool = "gh" if provider == "github" else "glab"
         log = Path(str(ctx.workdir / f"rv-{provider}.git") + f".{tool}-stub.log")
         text = log.read_text(encoding="utf-8") if log.is_file() else ""
         if any(w in text for w in ("comment", "note", "statuses", "merge")):
-            problems.append(f"{provider}: írás a csonkon a review-PR-en — {text[-300:]}")
+            problems.append(f"{provider}: a write on the stub on the review PR — {text[-300:]}")
     return done(ctx, problems)
 
 
 def _ci_setup_pr_skip(ctx):
-    """A projekt-beállítás PR-je (`feature/project-setup` → `main`, ciklus nélkül): a futtató token és
-    ágens nélkül is `exit 0`-val, egy sorral kilép; ágens-hívás nincs."""
+    """The PR of the project setup (`feature/project-setup` → `main`, without a cycle): the runner exits with
+    `exit 0` and one line even without a token and an agent; there is no agent call."""
     problems = []
     root, path, marker = _ci_review_setup(ctx, problems, "sp-github", "github")
     git(root, "switch", "-q", "-c", "feature/project-setup")
@@ -11419,39 +11419,39 @@ def _ci_setup_pr_skip(ctx):
     r = _ci_review_run(ctx, root, path, "github", "feature/project-setup", "main", secrets=False)
     expect(r, 0, "projekt-beállítás PR-je", problems=problems, label="setup-PR")
     if marker.exists():
-        problems.append("az ágens elindult a beállítás PR-jén")
+        problems.append("the agent started on the setup PR")
     return done(ctx, problems)
 
 
 def _ci_review_pr_wrong_base(ctx):
-    """A review-ág a fő ágra nyitva (`feature/cycle-01-x--review-02` → `main`): nincs korai kilépés,
-    a futtató a teljes utat járja (a `--dry-run` terve)."""
+    """The review branch opened onto the main branch (`feature/cycle-01-x--review-02` → `main`): no early exit,
+    the runner walks the full path (the plan of `--dry-run`)."""
     problems = []
     root, path, marker = _ci_review_setup(ctx, problems, "rv-wb", "github")
     r = _ci_review_run(ctx, root, path, "github", "feature/cycle-01-x--review-02", "main", "--dry-run")
     if REVIEW_SKIP in (r.stdout or "") + (r.stderr or ""):
-        problems.append("a fő ágra nyitott review-PR korán kilépett")
-    expect(r, 0, "DRY-RUN", problems=problems, label="review-ág → main")
+        problems.append("the review PR opened onto the main branch exited early")
+    expect(r, 0, "DRY-RUN", problems=problems, label="review branch → main")
     return done(ctx, problems)
 
 
 def _ci_cycle_pr_bad_target(ctx):
-    """Egy valódi ciklus-PR (`feature/cycle-01-x` → `main`) egy hibás `PR target branch` mező mellett
-    sem lép ki korán: a felismerés a forrás- és a cél-ág párjából jön, a mezőt nem olvassa."""
+    """A real cycle PR (`feature/cycle-01-x` → `main`) does not exit early even with a wrong `PR target branch`
+    field: the recognition comes from the pair of the source and the target branch, it does not read the field."""
     problems = []
     root, path, marker = _ci_review_setup(ctx, problems, "rv-bt", "github", target_field="feature/cycle-01-x")
     git(root, "switch", "-q", "feature/cycle-01-x")
     r = _ci_review_run(ctx, root, path, "github", "feature/cycle-01-x", "main", "--dry-run")
     if REVIEW_SKIP in (r.stdout or "") + (r.stderr or ""):
-        problems.append("a ciklus-PR korán kilépett a hibás mező mellett")
-    expect(r, 0, "DRY-RUN", problems=problems, label="ciklus-PR, hibás PR target branch")
+        problems.append("the cycle PR exited early next to the wrong field")
+    expect(r, 0, "DRY-RUN", problems=problems, label="cycle PR, wrong PR target branch")
     return done(ctx, problems)
 
 
 def _pr1_missing_any_lang(ctx):
-    """A `PR1` „nem létezik” jelzője (`hianyzik`) nyelvfüggetlen: magyar és angol `lang-keys.json`
-    mellett is igaz egy hiányzó szkriptre, és hamis egy meglévő, de nem futtathatóra — a `03b`
-    kapuja ezzel menti fel a terv által létrehozott szkriptet (angol telepítésben is)."""
+    """The „does not exist” marker of `PR1` (`hianyzik`) is language-independent: with a Hungarian and an English
+    `lang-keys.json` it is true for a missing script, and false for an existing but non-executable one — the gate
+    of `03b` uses this to exempt the script created by the plan (in an English install too)."""
     problems = []
     status = json.loads((ROOT / "prompts/lang/status-keys.json").read_text(encoding="utf-8"))
     for lang in ("hu", "en"):
@@ -11470,7 +11470,7 @@ def _pr1_missing_any_lang(ctx):
             continue
         kinds = [k for k, _m in json.loads(r.stdout)]
         if kinds != ["missing", "not_executable"]:
-            problems.append(f"{lang}: a fajták {kinds} (várt: missing, not_executable)")
+            problems.append(f"{lang}: the kinds {kinds} (expected: missing, not_executable)")
     return done(ctx, problems)
 
 
@@ -11836,8 +11836,8 @@ CASES = [
 ]
 
 
-# A `T0/completeness` ezek esetét kéri számon (a script neve = az eset első tagja).
-# A validált és a commitolt kód láncának garanciái (forgatókönyvek és véletlen sorozatok): `t0chain.py`.
+# `T0/completeness` checks these cases (the script's name = the first part of the case).
+# The guarantees of the chain of validated and committed code (scenarios and random sequences): `t0chain.py`.
 from . import t0chain  # noqa: E402
 
 CASES += [
@@ -11865,7 +11865,7 @@ CASES += [
 ]
 
 CASES += t0chain.CASES
-# A plugin-modell: a pont-futtató és a betöltő.
+# The plugin model: the point runner and the loader.
 from . import t0targeted  # noqa: E402
 
 CASES += t0targeted.CASES
@@ -11906,11 +11906,11 @@ from . import t0workdir  # noqa: E402
 
 CASES += t0workdir.CASES
 
-# ── training_banner — a gyakorló mód figyelmeztetése ─────────────────────────────
+# ── training_banner — the training mode's warning ─────────────────────────────
 
 def _tb_tools(ctx, training=True):
-    """A scriptek másolata egy platform-mappában, a nyilvántartással (`training_mode`), a
-    validálás záró kapuja zöld csonkkal — mint a telepített fa."""
+    """A copy of the scripts in a platform folder, with the registry (`training_mode`), the
+    validation's closing gate with a green stub — like the installed tree."""
     base = ctx.workdir / ("keret-gyakorlo" if training else "keret-normal")
     tools = base / "scripts"
     if not tools.is_dir():
@@ -11926,7 +11926,7 @@ def _tb_tools(ctx, training=True):
 
 
 def _ta_tools(ctx, training):
-    """A scriptek másolata egy platform-mappában, a nyilvántartással — a valódi záró kapuval."""
+    """A copy of the scripts in a platform folder, with the registry — with the real closing gate."""
     base = ctx.workdir / ("ta-gyakorlo" if training else "ta-normal")
     tools = base / "scripts"
     if not tools.is_dir():
@@ -11940,10 +11940,10 @@ def _ta_tools(ctx, training):
 
 
 def _ta_accept(ctx):
-    """Gyakorló elfogadás (`training-accept.py`): bukott kör után a záró kapu (`validate-gate-check.py
-    --stage close --require-review`) `exit 1`; éles telepítésben a rekord nem írható (`exit 2`);
-    gyakorló telepítésben a rekord után a kapu `exit 0`, a ✗ sorok `⚠ … gyakorló elfogadás`-ként;
-    ugyanaz a rekord éles scriptekkel nem számít; egy újabb lezárt kör után a rekord érvényét veszti."""
+    """Training acceptance (`training-accept.py`): after a failed round the closing gate (`validate-gate-check.py
+    --stage close --require-review`) is `exit 1`; in a production install the record cannot be written (`exit 2`);
+    in a training install after the record the gate is `exit 0`, the ✗ lines as `⚠ … gyakorló elfogadás`;
+    the same record does not count with production scripts; after a newer closed round the record expires."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -11957,7 +11957,7 @@ def _ta_accept(ctx):
 
     def round_(n, result):
         r = run(gy, "round-log.py", "open", report, "--type", "full", "--timestamp", f"2026-12-01 10:0{n}")
-        expect(r, 0, problems=problems, label=f"a {n}. kör nyitása")
+        expect(r, 0, problems=problems, label=f"opening round {n}")
         rd = root / cyc / "test-report" / "validate" / f"round-0{n}"
         rd.mkdir(parents=True, exist_ok=True)
         (rd / "close.json").write_text(json.dumps({"steps": [], "findings": [
@@ -11965,24 +11965,24 @@ def _ta_accept(ctx):
             "decision": "FAIL"}), encoding="utf-8")
         r = run(gy, "round-log.py", "close", report, "--result", result, "--timestamp", f"2026-12-01 10:1{n}",
                 "--findings-file", str(rd / "close.json"))
-        expect(r, 0, problems=problems, label=f"a {n}. kör zárása")
+        expect(r, 0, problems=problems, label=f"closing round {n}")
 
     gate = lambda tools: run(tools, "validate-gate-check.py", cyc, "--folder", "validate", "--stage", "close",  # noqa: E731
                              "--conventions", "conventions.md", "--require-review")
     round_(1, "FAIL")
-    expect(gate(gy), 1, "MF-01", problems=problems, label="a kapu a rekord előtt")
+    expect(gate(gy), 1, "MF-01", problems=problems, label="the gate before the record")
     acc = ("--item", "MF-01", "--reason", "körkorlát", "--timestamp", "2026-12-01 10:20")
     expect(run(normal, "training-accept.py", cyc, *acc), 2, "--training-mode", problems=problems,
-           label="éles telepítésben")
+           label="in a production install")
     expect(run(gy, "training-accept.py", cyc, *acc), 0, "training-accept.json", problems=problems,
-           label="gyakorló telepítésben")
+           label="in a training install")
     r = gate(gy)
-    expect(r, 0, "MF-01", problems=problems, label="a kapu a rekorddal")
+    expect(r, 0, "MF-01", problems=problems, label="the gate with the record")
     if "\n  ✗ " in r.stdout or "\n  ⚠ " not in r.stdout:
-        problems.append(f"a rekorddal is ✗ sor maradt, vagy nincs ⚠: {r.stdout[-400:]}")
-    expect(gate(normal), 1, problems=problems, label="éles scriptekkel a rekord nem számít")
+        problems.append(f"a ✗ line is left with the record, or there is no ⚠: {r.stdout[-400:]}")
+    expect(gate(normal), 1, problems=problems, label="with production scripts the record does not count")
     round_(2, "FAIL")
-    expect(gate(gy), 1, "MF-01", problems=problems, label="egy újabb kör után a rekord elavult")
+    expect(gate(gy), 1, "MF-01", problems=problems, label="after a newer round the record is stale")
     return done(ctx, problems)
 
 # ── T7 — the missing parallel mark (a suggestion) ────────────────────────────
@@ -12280,12 +12280,12 @@ def _an_training_accept(ctx):
 
 
 def _trr_flow(ctx):
-    """A gyakorló kör-futtató (`training-round.py`): éles telepítésben minden alparancsa `exit 2`;
-    gyakorló telepítésben a `close` a kör gépi adataiból és a review-ból zár — bukott teszt és `MF-01`
-    → `exit 1`, a munkalista a két javítóval, a `SG-01` „nem javítjuk”; a 2. kör (csak egy bizonyítatlan
-    DoD; a review az előző kör tételei közt `MF-01 — lezárva` sort hoz, ez nem nyitott Must fix) → `exit 3`, az
-    előző kör `MF-01`-e lezárult; az `accept` után a záró kapu átenged, és a `cycle-status.py` a validálást DONE-nak mutatja
-    (éles scriptekkel ugyanez IN PROGRESS)."""
+    """The training round runner (`training-round.py`): in a production install every subcommand is `exit 2`;
+    in a training install `close` closes from the round's machine data and the review — a failed test and `MF-01`
+    → `exit 1`, the work list with the two fixers, `SG-01` „nem javítjuk”; round 2 (only one unproven
+    DoD; the review brings an `MF-01 — lezárva` line among the previous round's items, which is not an open Must fix) → `exit 3`, the
+    previous round's `MF-01` closed; after `accept` the closing gate lets it through, and `cycle-status.py` shows the validation as DONE
+    (with production scripts the same is IN PROGRESS)."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -12296,7 +12296,7 @@ def _trr_flow(ctx):
     run = lambda tools, *a: ctx.run([sys.executable, str(tools / "training-round.py"), *a], cwd=root,  # noqa: E731
                                     env=env, stdin_devnull=True, timeout=120)
     for sub in ("run", "close", "fix-begin", "accept"):
-        expect(run(normal, sub, cyc), 2, "--training-mode", problems=problems, label=f"éles: {sub}")
+        expect(run(normal, sub, cyc), 2, "--training-mode", problems=problems, label=f"production: {sub}")
     report = f"{cyc}/test-report/validate/validation-report.md"
     base = root / cyc / "test-report" / "validate"
 
@@ -12304,7 +12304,7 @@ def _trr_flow(ctx):
         r = ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type",
                      "full" if n == 1 else "quick", "--timestamp", f"2026-12-01 10:0{n}"], cwd=root, env=env,
                     stdin_devnull=True, timeout=60)
-        expect(r, 0, problems=problems, label=f"a {n}. kör nyitása")
+        expect(r, 0, problems=problems, label=f"opening round {n}")
         rd = base / f"round-0{n}"
         rd.mkdir(parents=True, exist_ok=True)
         (rd / "training-round.json").write_text(json.dumps({"type": "full" if n == 1 else "quick", "round": n,
@@ -12314,7 +12314,7 @@ def _trr_flow(ctx):
         return rd
 
     test_item = {"id": "test_a", "what": "bukott teszt (unit)", "fixer": "as-implement-fixer", "check": "pytest"}
-    # a plugin-tétel szövege teljesen a munkalistába kerül (a Sonar lefedettségi tételének lényege a végén áll)
+    # the plugin item's text goes into the work list in full (the essence of Sonar's coverage item is at the end)
     long_text = "x" * 700 + " sonar.tests=src/test/java VÉGE"
     plugdir = base / "round-01" / "plugins" / "validate_scan"
     plugdir.mkdir(parents=True, exist_ok=True)
@@ -12329,7 +12329,7 @@ def _trr_flow(ctx):
         _spec.loader.exec_module(_mod)
         _bad, _items = _mod.plugin_items(base / "round-01")
         if not _items or not _items[0]["what"].endswith("VÉGE"):
-            problems.append(f"a plugin-tétel szövege csonkolva: {(_items or [{}])[0].get('what', '')[-60:]!r}")
+            problems.append(f"the plugin item's text was truncated: {(_items or [{}])[0].get('what', '')[-60:]!r}")
     except SystemExit:
         pass
     finally:
@@ -12337,22 +12337,22 @@ def _trr_flow(ctx):
     dod_item = {"id": "DoD-02", "what": "nincs bizonyíték", "fixer": "as-implement-fixer", "unproven": True}
     rd = open_round(1, [test_item], "## Must fix\n\n- **MF-01** — `src/a.py:3` — hiba\n\n## Suggested\n\n"
                                     "- **SG-01** — `src/a.py:9` — javaslat\n")
-    # egy korábbi futásból ottmaradt, gépi adat nélküli `round-02/` mappa nem kör
+    # a `round-02/` folder left over from an earlier run, without machine data, is not a round
     (base / "round-02" / "review-input").mkdir(parents=True)
     (base / "round-02" / "review-input" / "review.diff").write_text("x\n", encoding="utf-8")
     r = run(gy, "close", cyc)
     expect(r, 1, "validate-task.md", "as-review-fixer: MF-01", "as-implement-fixer: test_a", problems=problems,
-           label="1. kör: javítás jön (az ottmaradt round-02 mellett is)")
+           label="round 1: a fix comes (next to the leftover round-02 too)")
     shutil.rmtree(base / "round-02")
     wl = (rd / "validate-task.md").read_text(encoding="utf-8") if (rd / "validate-task.md").is_file() else ""
     if "MF-01" not in wl or "test_a" not in wl or "SG-01" in wl:
-        problems.append(f"a munkalista: {wl!r}")
+        problems.append(f"the work list: {wl!r}")
     close1 = json.loads((rd / "close.json").read_text(encoding="utf-8"))
     sg = next((f for f in close1["findings"] if f["id"] == "SG-01"), {})
     if not str(sg.get("state", "")).startswith("nem javítjuk"):
-        problems.append(f"az SG-01 állapota: {sg}")
-    # a javítás: `fix-end --fixed` a javító sorával (`|` tagolás nélkül is); a fájlokat a kapu adja, az új
-    # fájl a záró commit `--add`-jába kerül
+        problems.append(f"the state of SG-01: {sg}")
+    # the fix: `fix-end --fixed` with the fixer's line (without `|` separation too); the gate gives the files, the new
+    # file goes into the closing commit's `--add`
     expect(run(gy, "fix-begin", cyc), 0, problems=problems, label="fix-begin")
     (root / "src").mkdir(exist_ok=True)
     (root / "src" / "fixed_new.py").write_text("x = 1\n", encoding="utf-8")
@@ -12360,39 +12360,39 @@ def _trr_flow(ctx):
     expect(r, 0, "write-scope=", problems=problems, label="fix-end --fixed")
     items = json.loads((rd / "fix-items.json").read_text(encoding="utf-8")) if (rd / "fix-items.json").is_file() else {}
     if [i.get("id") for i in items.get("items", [])] != ["test_a"]:
-        problems.append(f"a rövidített azonosító nem igazodott: {items}")
+        problems.append(f"the shortened identifier did not align: {items}")
     if "src/fixed_new.py" not in json.loads((rd / "training-round.json").read_text(encoding="utf-8")).get("new_files", []):
-        problems.append("az új fájl nincs a záró commit listáján")
-    # a 2. kör review-ja az előző kör lezárt tételét a saját listájában sorolja — az nem nyitott Must fix
+        problems.append("the new file is not on the closing commit's list")
+    # the review of round 2 lists the previous round's closed item in its own list — that is not an open Must fix
     rd2 = open_round(2, [dod_item], "## Az előző kör tételei\n\n- **MF-01** — lezárva: `src/a.py:3` javítva\n\n"
                                     "## Must fix\n\nNincs.\n\n## Suggested\n\n- **SG-02** — `src/a.py:4` — x\n")
     r = run(gy, "close", cyc)
-    expect(r, 3, "accept", "DoD-02", problems=problems, label="2. kör: gyakorló elfogadás jön")
+    expect(r, 3, "accept", "DoD-02", problems=problems, label="round 2: training acceptance comes")
     close2 = json.loads((rd2 / "close.json").read_text(encoding="utf-8"))
     mf = next((f for f in close2["findings"] if f["id"] == "MF-01"), {})
     if not str(mf.get("state", "")).startswith("lezárult"):
-        problems.append(f"az előző kör MF-01-e nem zárult le: {close2['findings']}")
-    expect(run(gy, "accept", cyc), 0, "DoD-02", "--add src/fixed_new.py", problems=problems, label="az elfogadás")
+        problems.append(f"the previous round's MF-01 did not close: {close2['findings']}")
+    expect(run(gy, "accept", cyc), 0, "DoD-02", "--add src/fixed_new.py", problems=problems, label="the acceptance")
     acc = json.loads((base / "training-accept.json").read_text(encoding="utf-8")) \
         if (base / "training-accept.json").is_file() else {}
     if acc.get("round") != 2 or "DoD-02" not in acc.get("items", []):
-        problems.append(f"a training-accept.json: {acc}")
-    # a `cycle-status.py` az elfogadott validálást DONE-nak mutatja (a ciklus a szabály szerint
-    # továbbment); ugyanaz a rekord éles scriptekkel nem számít — ott a nyitott tétel IN PROGRESS
+        problems.append(f"training-accept.json: {acc}")
+    # `cycle-status.py` shows the accepted validation as DONE (the cycle went on per the
+    # rule); the same record does not count with production scripts — there the open item is IN PROGRESS
     for tools, want in ((gy, ("DONE", "KÉSZ")), (normal, ("IN PROGRESS", "FOLYAMATBAN"))):
         r = ctx.run([sys.executable, str(tools / "cycle-status.py"), cyc], cwd=root, env=env,
                     stdin_devnull=True, timeout=60)
         line = next((ln for ln in re.sub(r"\x1b\[[0-9;]*m", "", r.stdout).splitlines()
                      if "Validation + review" in ln or "Validálás + review" in ln), "")
         if not line.rstrip().endswith(want):
-            problems.append(f"cycle-status ({'gyakorló' if tools == gy else 'éles'}): {line.strip()!r}, "
-                            f"várt: {' / '.join(want)}")
+            problems.append(f"cycle-status ({'training' if tools == gy else 'production'}): {line.strip()!r}, "
+                            f"expected: {' / '.join(want)}")
     return done(ctx, problems)
 
 
 def _trr_green(ctx):
-    """A gyakorló kör-futtató zöld köre: tétel és Must fix nélkül a `close` `exit 0`, és a riport fejlécének
-    végállapota `PASS` (nem marad „folyamatban”)."""
+    """The green round of the training round runner: without items and Must fix `close` is `exit 0`, and the end
+    state of the report's header is `PASS` (it does not stay „folyamatban”)."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -12403,7 +12403,7 @@ def _trr_green(ctx):
     report = f"{cyc}/test-report/validate/validation-report.md"
     r = ctx.run([sys.executable, str(gy / "round-log.py"), "open", report, "--type", "full", "--timestamp",
                  "2026-12-01 10:01"], cwd=root, env=env, stdin_devnull=True, timeout=60)
-    expect(r, 0, problems=problems, label="a kör nyitása")
+    expect(r, 0, problems=problems, label="opening the round")
     rd = root / cyc / "test-report" / "validate" / "round-01"
     rd.mkdir(parents=True, exist_ok=True)
     (rd / "training-round.json").write_text(json.dumps({"type": "full", "round": 1, "items": [], "dod": []}),
@@ -12412,18 +12412,18 @@ def _trr_green(ctx):
                                        encoding="utf-8")
     r = ctx.run([sys.executable, str(gy / "training-round.py"), "close", cyc], cwd=root, env=env,
                 stdin_devnull=True, timeout=120)
-    expect(r, 0, problems=problems, label="zöld kör")
+    expect(r, 0, problems=problems, label="green round")
     head = (root / report).read_text(encoding="utf-8").split("\n## ", 1)[0]
     status = next((l for l in head.splitlines() if "PASS" in l and "**" in l), None)
     if not status:
-        problems.append(f"a riport fejlécében nincs PASS végállapot: {head[-500:]!r}")
+        problems.append(f"no PASS end state in the report's header: {head[-500:]!r}")
     return done(ctx, problems)
 
 
 def _trr_escalation(ctx):
-    """A javító ESZKALÁCIÓ-val tér vissza (egyetlen `JAVÍTVA:` sor sincs): a `close` kiírja a javító kötött
-    utasítását (a munkalista és a kör mappája); a `fix-end` `--fixed` nélkül `exit 3`, és az elfogadást
-    mondja (nincs 2. kör)."""
+    """The fixer returns with `ESZKALÁCIÓ` (not a single `JAVÍTVA:` line): `close` prints the fixer's bound
+    instruction (the work list and the round's folder); `fix-end` without `--fixed` is `exit 3`, and it says
+    acceptance (no round 2)."""
     problems = []
     cyc = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x")
@@ -12443,10 +12443,10 @@ def _trr_escalation(ctx):
                                             encoding="utf-8")
     (rd / "code-review.md").write_text("## Must fix\n\nNincs.\n", encoding="utf-8")
     r = run("close", cyc)
-    expect(r, 1, "validate-task.md", "Javító mód. Munkalista:", problems=problems, label="1. kör: javítás jön, kötött utasítással")
+    expect(r, 1, "validate-task.md", "Javító mód. Munkalista:", problems=problems, label="round 1: a fix comes, with a bound instruction")
     expect(run("fix-begin", cyc), 0, problems=problems, label="fix-begin")
     r = run("fix-end", cyc, "--fixer", "as-implement-fixer")
-    expect(r, 3, "accept", problems=problems, label="fix-end javított tétel nélkül")
+    expect(r, 3, "accept", problems=problems, label="fix-end without a fixed item")
     return done(ctx, problems)
 
 
@@ -12468,8 +12468,8 @@ def _tb_repo(ctx, cyc="cycle-01-x"):
 
 
 def _tb_write(ctx):
-    """Gyakorló telepítésben a `phase-commit.py` a commitba kerülő ciklus-fájlok elé beírja a
-    blokkot, pontosan egyszer; a stage-be nem kerülő `specs/roadmap.md` érintetlen."""
+    """In a training install `phase-commit.py` writes the block in front of the cycle files going into the commit,
+    exactly once; `specs/roadmap.md`, which is not staged, is untouched."""
     problems = []
     root, c = _tb_repo(ctx)
     tools = _tb_tools(ctx)
@@ -12477,16 +12477,16 @@ def _tb_write(ctx):
     r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--no-close", tools=tools)
     spec = _tb_head(root, f"{c}/spec.md")
     if r.returncode != 0 or not spec.startswith(TB_FIRST) or spec.count("[!CAUTION]") != 1:
-        problems.append(f"beírás: rc={r.returncode} — {spec[:120]!r} {(r.stdout + r.stderr).strip()[-200:]}")
+        problems.append(f"write: rc={r.returncode} — {spec[:120]!r} {(r.stdout + r.stderr).strip()[-200:]}")
     if not spec.split("\n\n", 1)[-1].startswith("# Spec"):
-        problems.append(f"a blokk után nem az eredeti első sor áll: {spec[:200]!r}")
+        problems.append(f"the original first line does not stand after the block: {spec[:200]!r}")
     if TB_FIRST in _tb_head(root, "specs/roadmap.md"):
-        problems.append("a 02 commitja nem viszi a roadmapot, mégis blokkot kapott")
+        problems.append("the commit of 02 does not carry the roadmap, yet it got a block")
     return done(ctx, problems)
 
 
 def _tb_idempotent(ctx):
-    """Második commit után is pontosan egy blokk; egy kitörölt blokk a következő commitnál visszakerül."""
+    """Exactly one block after a second commit too; a deleted block comes back at the next commit."""
     problems = []
     root, c = _tb_repo(ctx)
     tools = _tb_tools(ctx)
@@ -12502,13 +12502,13 @@ def _tb_idempotent(ctx):
         r = _pcm(ctx, root, "--phase", "02", "--cycle", c, "--no-close", tools=tools)
         spec = _tb_head(root, f"{c}/spec.md")
         if r.returncode != 0 or spec.count("[!CAUTION]") != 1 or not spec.startswith(TB_FIRST):
-            problems.append(f"{i + 1}. commit: rc={r.returncode} blokkok={spec.count('[!CAUTION]')} — "
+            problems.append(f"commit {i + 1}: rc={r.returncode} blocks={spec.count('[!CAUTION]')} — "
                             f"{(r.stdout + r.stderr).strip()[-200:]}")
     return done(ctx, problems)
 
 
 def _tb_off(ctx):
-    """Nem gyakorló telepítésben a `phase-commit.py` és a `training_banner.py` semmit nem ír."""
+    """In a non-training install `phase-commit.py` and `training_banner.py` write nothing."""
     problems = []
     root, c = _tb_repo(ctx)
     tools = _tb_tools(ctx, training=False)
@@ -12519,14 +12519,14 @@ def _tb_off(ctx):
     r = ctx.run([sys.executable, str(tools / "training_banner.py"), "specs", "conventions.md"], cwd=root,
                 env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
     if r.returncode != 0 or git(root, "status", "--porcelain").stdout.strip():
-        problems.append(f"training_banner.py: rc={r.returncode}, a munkafa változott: "
+        problems.append(f"training_banner.py: rc={r.returncode}, the working tree changed: "
                         f"{git(root, 'status', '--porcelain').stdout.strip()[:200]}")
     return done(ctx, problems)
 
 
 def _tb_scope(ctx):
-    """A hatókör: a ciklus `.md`-jei, a `specs/roadmap.md`, a `conventions.md` igen; a
-    `docs-generated/`, a `specs/test-conventions.md`, a README, a nem Markdown és az ignorált fájl nem."""
+    """The scope: the cycle's `.md` files, `specs/roadmap.md`, `conventions.md` yes;
+    `docs-generated/`, `specs/test-conventions.md`, the README, non-Markdown and the ignored file no."""
     problems = []
     root, c = _tb_repo(ctx)
     tools = _tb_tools(ctx)
@@ -12544,13 +12544,13 @@ def _tb_scope(ctx):
     for rel, has in want.items():
         got = (root / rel).read_text(encoding="utf-8").startswith(TB_FIRST)
         if got != has:
-            problems.append(f"{rel}: blokk={got}, várt={has}")
+            problems.append(f"{rel}: block={got}, expected={has}")
     return done(ctx, problems)
 
 
 def _tb_gates(prefix):
-    """A meglévő `<prefix>/*` kapu-esetek a blokkal: minden script-hívás előtt a hatókörbeli
-    Markdown-fájlok elé kerül a gyakorló figyelmeztetés — az ítéletük (az esetek elvárásai) nem változhat."""
+    """The existing gate cases of `<prefix>/*` with the block: before every script call the training warning
+    goes in front of the in-scope Markdown files — their verdict (the cases' expectations) must not change."""
     def run(ctx):
         picked = [(n, f) for n, f in CASES if n.startswith(prefix + "/")]
         failed = []
@@ -12562,7 +12562,7 @@ def _tb_gates(prefix):
                 try:
                     res = fn(sub)
                 except Exception as exc:  # noqa: BLE001
-                    res = Result("fail", f"kivétel: {exc!r}")
+                    res = Result("fail", f"exception: {exc!r}")
                 if res.status != "pass":
                     failed.append(f"{name}: {res.reason}")
         finally:
@@ -12570,11 +12570,11 @@ def _tb_gates(prefix):
         for f in failed:
             ctx.log(f)
         if not picked:
-            return Result("fail", f"nincs `{prefix}/*` eset")
+            return Result("fail", f"no `{prefix}/*` case")
         if not _TB.count:
-            return Result("fail", f"a `{prefix}/*` esetek commitjaiba egyetlen blokk sem került — a próba üres")
-        ctx.log(f"{len(picked)} eset, {_TB.count} fájl kapott blokkot a commitokban")
-        return Result("fail", f"{len(failed)}/{len(picked)} eset a blokkal más ítéletet ad — első: {failed[0]}"[:300]) \
+            return Result("fail", f"not a single block went into the commits of the `{prefix}/*` cases — the probe is empty")
+        ctx.log(f"{len(picked)} cases, {_TB.count} files got a block in the commits")
+        return Result("fail", f"{len(failed)}/{len(picked)} cases give a different verdict with the block — first: {failed[0]}"[:300]) \
             if failed else Result("pass")
     return run
 
@@ -12616,9 +12616,9 @@ CASES += [
 ] + [(f"training-banner/gates-{name}", _tb_gates(name)) for name in TB_GATE_SCRIPTS]
 
 
-# A `training-banner/gates-*` gyűjtő esetek egy-egy kapu-script ÖSSZES esetét futtatják sorban,
-# egyetlen eset keretében: egyedül ~30 s, a teljes párhuzamos futás terhelése alatt viszont
-# kifuthatnak a T0 alapkeretéből (300 s) — a list37 záró futása így bukott, az ítélet hibája nélkül.
+# The `training-banner/gates-*` collector cases run ALL cases of one gate script in sequence,
+# within a single case: alone ~30 s, but under the load of the full parallel run they
+# can run out of T0's default limit (300 s) — the closing run of list37 failed this way, without a fault in the verdict.
 TB_GATES_TIMEOUT = 900
 
 

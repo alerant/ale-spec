@@ -1,12 +1,12 @@
-"""A prompt-készlet leltára és függőségei — a hatókör-szabály ebből számol.
+"""The inventory of the prompt set and its dependencies — the scope rule counts from this.
 
-Egy skill függ:
-- a beemelt közös blokkoktól (`<!-- INCLUDE:shared/… -->`, `lang/…`), tranzitívan;
-- a hívott subagentektől (frontmatter `subagents:`, `agents/<név>.md`, `` `<ágens>` ``);
-- a hivatkozott scriptektől (`<név>.py` / `<név>.sh` a `prompts/scripts/`, `prompts/ci/`,
-  `prompts/hooks/` alól), és azok importjaitól (`from lang_keys import …`), tranzitívan.
+A skill depends on:
+- the included shared blocks (`<!-- INCLUDE:shared/… -->`, `lang/…`), transitively;
+- the subagents it calls (frontmatter `subagents:`, `agents/<name>.md`, `` `<agent>` ``);
+- the scripts it references (`<name>.py` / `<name>.sh` under `prompts/scripts/`, `prompts/ci/`,
+  `prompts/hooks/`), and their imports (`from lang_keys import …`), transitively.
 
-Mindkét nyelvi fát olvassa, a függőség a kettő uniója.
+It reads both language trees; the dependency is the union of the two.
 """
 
 import re
@@ -16,8 +16,8 @@ from functools import lru_cache
 from .config import ROOT
 
 PROMPTS = ROOT / "prompts"
-# a build-time és az igény szerinti marker is függőség: egy igény szerint betöltött blokk
-# változása ugyanúgy a skillé, mint a beépítetté
+# both the build-time and the on-demand marker are dependencies: a change of a block loaded on
+# demand belongs to the skill just like a built-in one
 _INCLUDE = re.compile(r"<!--\s*INCLUDE(?:-ON-DEMAND)?:\s*((?:shared|lang)/[A-Za-z0-9_.-]+\.md)(?:#[A-Za-z0-9_-]+)?\s*(?:\|[^>]*)?-->")
 _NAME = re.compile(r"^name:\s*\"?([A-Za-z0-9_-]+)\"?\s*$", re.MULTILINE)
 _AGENT_REF = re.compile(r"agents/([a-z0-9-]+)\.md")
@@ -28,11 +28,11 @@ _IMPORT = re.compile(r"^\s*(?:from\s+([a-z_]+)\s+import|import\s+([a-z_]+))", re
 @dataclass
 class Item:
     kind: str                  # skill | agent
-    stem: str                  # a forrásfájl neve kiterjesztés nélkül (`02-write-spec`)
-    name: str                  # a frontmatter `name` mezője (`as-write-spec`)
+    stem: str                  # the source file's name without extension (`02-write-spec`)
+    name: str                  # the frontmatter's `name` field (`as-write-spec`)
     shared: set = field(default_factory=set)     # `shared/x.md`, `lang/x.md`
-    agents: set = field(default_factory=set)     # ágens-stemek
-    scripts: set = field(default_factory=set)    # script-fájlnevek
+    agents: set = field(default_factory=set)     # agent stems
+    scripts: set = field(default_factory=set)    # script file names
 
 
 def _read(path):
@@ -55,7 +55,7 @@ def script_names():
 
 
 def _shared_closure(text, lang):
-    """A szövegből tranzitívan beemelt `shared/…` és `lang/…` blokkok."""
+    """The `shared/…` and `lang/…` blocks included from the text, transitively."""
     seen, todo = set(), list(_INCLUDE.findall(text))
     while todo:
         rel = todo.pop()
@@ -68,7 +68,7 @@ def _shared_closure(text, lang):
 
 
 def _expand_text(text, shared, lang):
-    """A skill szövege a beemelt közös blokkokkal együtt (a hivatkozások ott is számítanak)."""
+    """The skill's text together with the included shared blocks (references there count too)."""
     parts = [text]
     for rel in shared:
         if rel.startswith("shared/"):
@@ -80,7 +80,7 @@ def _expand_text(text, shared, lang):
 
 @lru_cache(maxsize=None)
 def script_closure(name):
-    """A script és a tranzitívan importált segédmodulok fájlnevei."""
+    """The file names of the script and of the helper modules it imports, transitively."""
     seen, todo = set(), [name]
     while todo:
         cur = todo.pop()
@@ -132,7 +132,7 @@ def agents():
 
 
 def skill_by_ref(ref):
-    """Skill stem a stem vagy a `name` alapján (`02-write-spec` / `as-write-spec`)."""
+    """Skill stem by the stem or the `name` (`02-write-spec` / `as-write-spec`)."""
     for stem, item in skills().items():
         if ref in (stem, item.name):
             return stem
