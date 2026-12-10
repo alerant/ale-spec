@@ -12,7 +12,7 @@ Subcommands:
                 (`tests/cycle-trial/states/<step>/`, the state *after* `<step>`) copied into the trial project and
                 committed. A state is recorded by `snapshot` after a live trial; the step's entry gate is the judge.
 - `snapshot`  — records the trial project's state after a step (the project's own files, not the framework's).
-- `run`       — one `/as-…` command with the chosen agent's CLI, non-interactively: the command, the preamble of the
+- `run`       — one `/as-…` command (a step, or a helper of `HELPERS`) with the chosen agent's CLI, non-interactively: the command, the preamble of the
                 end-to-end run and the step's answer sheet (`tests/cycle-trial/answers/<step>.<lang>.md`). The start,
                 the duration, the exit code, the new commits and the tail of the output go into the trial's protocol
                 (`<dir>/../cycle-trial-log.jsonl`, outside the trial repository).
@@ -48,6 +48,9 @@ REPO = "alerant/ale-spec-test"
 KEY = "ale-spec-test"
 
 # The steps of a cycle trial, in order (the file names of `prompts/skills-<lang>/`).
+# The helper commands a trial can run too (`run` only — they are not steps of the cycle, so `seed` and
+# `snapshot` do not know them): a priority cycle before the running one, the external review of a draft.
+HELPERS = ("add-cycle-before-current", "external-review-create", "external-review-process")
 STEPS = ("00-project-setup", "01-add-cycles", "02-write-spec", "03a-write-code-plan", "03b-write-test-plan",
          "04-write-tasks", "05-analyze", "06-implement", "07-validate", "08-doc-sync", "09a-create-pr", "09c-finish-pr")
 # What an answer sheet must name (`E28`): the setup's table rows (read from `setup-engine.py`), the cycle-1
@@ -440,7 +443,7 @@ def main():
     p.add_argument("step", choices=STEPS, help="the step that has just finished")
     p = sub.add_parser("run", help="one /as- command with the chosen agent, into the protocol")
     p.add_argument("dir", help="the trial project")
-    p.add_argument("step", choices=STEPS)
+    p.add_argument("step", choices=STEPS + HELPERS)
     p.add_argument("--agent", required=True, choices=AGENTS)
     p.add_argument("--lang", default="en", choices=("en", "hu"), help="the prompt language of the installation")
     p.add_argument("--model", help="the agent's model (claude: sonnet by default)")
