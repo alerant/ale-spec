@@ -211,6 +211,15 @@ concepts in the `docs/hu` and `docs/en` trees, on the landing pages (`README.md`
 `improvements/framework-development.md` and in the meta-prompt; a page that is not affected is
 stated too, marked "measured".
 
+**Every decision gets its rows in the same step.** A new or rewritten decision — at the intake, and just as much
+when the specification is extended later in the session (a new question, a new decision) — gets its rows in the
+Documentation section in the same step, from a `grep` measure; a decision without an effect gets a
+"measured: not affected" row naming it. "The implementation will measure it" is not a row. The User does not have
+to ask for it. The gate measures it: `improvement-gate.py doc-check <list>` blocks on a decision of section 3 without
+a row (a range `LNN-D29`–`LNN-D32` counts), `can-implement` calls it, and `can-merge` blocks on an affected row
+whose page did not change in the round's diff. The rule holds for the lists in specification, validated or in
+implementation; a closed round is the past.
+
 ## 7. Closing message
 
 Every skill ends with a short message: what was made (files, commit), and **the exact next

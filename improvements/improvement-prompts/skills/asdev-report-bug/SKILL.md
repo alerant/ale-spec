@@ -57,7 +57,7 @@ bug-fix template, in the User's language: header (`In specification` / `Specifik
 file:line), decisions, package(s), tests (including the test that reproduces the bug), below
 them **6.1 Testing** (the `framework-test` block — `type: targeted`, with the reasoning, as for
 a main round), log, execution instructions, **Documentation** (with grep measurement, as for a
-main round). What cannot be decided by measurement is a question — with context.
+main round — a row for every `BF-D…` decision, `improvement-gate.py doc-check <list>` green). What cannot be decided by measurement is a question — with context.
 
 During specification you write only these two files and the status table.
 

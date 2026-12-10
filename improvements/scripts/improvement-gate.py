@@ -417,12 +417,112 @@ def release_issues(root, tag, main="main"):
     return "\n".join(out)
 
 
+
+# --- the documentation of the decisions (`doc-check`, `can-implement`, `can-merge`) ------------
+
+DECISIONS_TITLE_RE = re.compile(r"\b(?:Döntések|Decisions)\b")
+DOCS_TITLE_RE = re.compile(r"\b(?:Dokumentáció|Documentation)\b")
+NOT_AFFECTED_RE = re.compile(r"nem érintett|not affected", re.IGNORECASE)
+DECISION_HEAD_RE = re.compile(r"^- \*\*`([A-Z][A-Za-z]*\d*(?:\.\d+)?-D\d+)`")
+DECISION_ID_RE = re.compile(r"\b([A-Z][A-Za-z]*\d*(?:\.\d+)?-)?D(\d+)\b")
+# the rule holds for the lists still being written or executed; a closed round is the past
+DOC_CHECK_STATUSES = ("In specification", READY, RUNNING)
+
+
+def _table_rows(lines):
+    """The cells of the Markdown table rows (header and separator left out)."""
+    rows = []
+    for line in lines:
+        if not line.startswith("|") or re.match(r"^\|[\s:|-]+\|?\s*$", line):
+            continue
+        rows.append([c.strip() for c in line.strip().strip("|").split(" | ")])
+    return rows[1:] if rows else []
+
+
+def decision_ids(path):
+    """The decision IDs of section 3, in order."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return [m.group(1) for line in section_lines(lines, lambda t: bool(DECISIONS_TITLE_RE.search(t)))
+            if (m := DECISION_HEAD_RE.match(line))]
+
+
+def expand_decisions(cell):
+    """The decision IDs a cell of the *Decision* column names: `L38-D7`–`L38-D11` is a range, a bare `D16` takes
+    the prefix of the ID before it."""
+    out, prefix, last = [], "", None
+    pos = 0
+    for m in DECISION_ID_RE.finditer(cell):
+        prefix = m.group(1) or prefix
+        num = int(m.group(2))
+        between = cell[pos:m.start()]
+        if last is not None and re.search(r"[–-]\s*`?\s*$", between) and num > last:
+            out += [f"{prefix}D{k}" for k in range(last + 1, num + 1)]
+        else:
+            out.append(f"{prefix}D{num}")
+        last, pos = num, m.end()
+    return out
+
+
+def doc_rows(path):
+    """The rows of section 9: [(page cell, change cell, decision IDs)]."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    rows = _table_rows(section_lines(lines, lambda t: bool(DOCS_TITLE_RE.search(t))))
+    return [(r[0], " ".join(r[1:-1]), expand_decisions(r[-1])) for r in rows if len(r) >= 3]
+
+
+def doc_check(root, path):
+    """`doc-check`: every decision of section 3 has a row in section 9 (a range counts)."""
+    if canon(status_of(path)) not in DOC_CHECK_STATUSES:
+        return f"OK: {path.name} — `{status_of(path)}`: a closed round, the documentation rule is not measured"
+    have = {d for _page, _change, ids in doc_rows(path) for d in ids}
+    missing = [d for d in decision_ids(path) if d not in have]
+    if missing:
+        raise Closed(f"{path.name}: decisions without a row in the documentation section: {', '.join(missing)} — "
+                     "write the row from a grep measure (or a `measured: not affected` row naming the decision)")
+    return f"OK: {path.name} — every decision ({len(decision_ids(path))}) has a documentation row"
+
+
+def _page_tokens(cell):
+    """The pages a cell of the *Page* column names: the backticked tokens, `{hu,en}` expanded to both trees, a
+    `:<line>` suffix left out; a bare line reference (`:207`) is not a page."""
+    out = []
+    for tok in re.findall(r"`([^`]+)`", cell):
+        tok = re.sub(r":[\d–-]+$", "", tok.strip())
+        if not tok or tok.startswith(":") or " " in tok:
+            continue
+        out += [tok.replace("{hu,en}", lang) for lang in ("hu", "en")] if "{hu,en}" in tok else [tok]
+    return out
+
+
+def _matches(tok, path):
+    return path == tok or path.startswith(tok.rstrip("/") + "/") or path.endswith("/" + tok) \
+        or f"/{tok}/" in f"/{path}"
+
+
+def undocumented_pages(root, path, base):
+    """The pages of the affected rows of section 9 that did not change in the round's diff (`base...HEAD`):
+    [(page, decisions)]. A token that names no tracked file is not a page (a section name, a script name)."""
+    tracked = git(root, "ls-files").stdout.splitlines()
+    changed = git(root, "diff", "--name-only", f"{base}...HEAD").stdout.splitlines()
+    out = []
+    for page, change, ids in doc_rows(path):
+        if NOT_AFFECTED_RE.search(change) or NOT_AFFECTED_RE.search(page):
+            continue
+        for tok in _page_tokens(page):
+            if not any(_matches(tok, p) for p in tracked):
+                continue
+            if not any(_matches(tok, p) for p in changed):
+                out.append((tok, ids))
+    return out
+
+
 def can_implement(root, path):
     st = status_of(path)
     if canon(st) not in (READY, RUNNING):
         raise Closed(f"{path.name}: a státusz `{st}` — a végrehajtás csak `Végrehajtásra kész` "
                      f"(vagy megszakadás után `Végrehajtás alatt`) listán indul; "
                      f"előbb: {validate_hint(path)}")
+    doc_check(root, path)
     commit, paths = validating_commit(root, path)
     short = git(root, "rev-parse", "--short=7", commit).stdout.strip()
     for rel, old_rel in paths.items():
@@ -467,6 +567,11 @@ def can_merge(root, path):
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise Closed("az állapot-tábla nem naprakész: " + (r.stdout + r.stderr).strip())
+    pages = undocumented_pages(root, path, round_base(root))
+    if pages:
+        raise Closed("documentation rows whose page did not change in the round's diff: "
+                     + "; ".join(f"`{tok}` ({', '.join(ids) or '—'})" for tok, ids in pages)
+                     + " — write the page, or mark the row `measured: not affected`")
     run = green_test_run(root, path)
     return (f"OK: {path.name} — `{st}`, a Végrehajtás szakasz {len(ticks)} tétele pipálva, a tábla naprakész, "
             f"zöld keret-teszt: {run}")
@@ -553,7 +658,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     nn = sub.add_parser("next-number")
     nn.add_argument("--under")
-    for name in ("can-implement", "can-merge", "issues"):
+    for name in ("can-implement", "can-merge", "issues", "doc-check"):
         sub.add_parser(name).add_argument("list")
     sub.add_parser("release-issues").add_argument("tag")
     args = ap.parse_args()
@@ -568,7 +673,8 @@ def main():
                 print(out)
             return 0
         path = resolve_list(root, args.list)
-        fn = {"can-implement": can_implement, "can-merge": can_merge, "issues": issues}[args.cmd]
+        fn = {"can-implement": can_implement, "can-merge": can_merge, "issues": issues,
+              "doc-check": doc_check}[args.cmd]
         out = fn(root, path)
         if out:
             print(out)

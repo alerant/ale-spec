@@ -21,7 +21,7 @@ improvements/
     agents/improvement-validator.md   the source of the checking agent
   scripts/
     improvement-status.py      generating and checking the status table
-    improvement-gate.py        the gates: next-number, can-implement, can-merge (with a green targeted framework-test run), issues (the Source: line), release-issues (the issues fixed in a release)
+    improvement-gate.py        the gates: next-number, doc-check (every decision has a Documentation row), can-implement (calls doc-check), can-merge (with a green targeted framework-test run, and every affected Documentation page changed), issues (the Source: line), release-issues (the issues fixed in a release)
   meta-improve-prompts.md      the knowledge base: the workflow, the prompt files, the design principles, the rules
   meta-improve-history-hu.md   the rounds' history (Hungarian archive), read only by search
   framework-development.md     the development process: the two stages, the checks, the statuses, the release, the framework's tests
@@ -84,6 +84,7 @@ if it is not Opus 5.5, it stops and recommends the `/model claude-opus-5-5` comm
 python3 improvements/scripts/improvement-status.py           # regenerating the table
 python3 improvements/scripts/improvement-status.py --check   # before every round commit
 python3 improvements/scripts/improvement-gate.py next-number [--under N]
+python3 improvements/scripts/improvement-gate.py doc-check <list>      # every decision of section 3 has a row in section 9
 python3 improvements/scripts/improvement-gate.py can-implement <list>
 python3 improvements/scripts/improvement-gate.py can-merge <list>      # also asks for a green targeted tests/run-framework-test.py run covering the round
 python3 improvements/scripts/improvement-gate.py issues <list>         # the issue URLs of the header's `Source:` line

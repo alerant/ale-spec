@@ -55,7 +55,7 @@
   - [ ] elfogadási próba: `E31`
 - [x] `P19` — `#16`: a `cycle-status` tud a ciklus ágáról
   - [ ] elfogadási próba: `E32`
-- [ ] `P20` — kötelező dokumentáció: `doc-check`, `can-implement`, `can-merge`
+- [x] `P20` — kötelező dokumentáció: `doc-check`, `can-implement`, `can-merge`
   - [ ] elfogadási próba: `E33`
 - [ ] `P12` — angol asdev eszköz és keret-teszt
   - [ ] elfogadási próba: `E21`, `E22`

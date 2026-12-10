@@ -64,7 +64,9 @@ list from there, not from memory.
    `docs/en` trees, on the landing pages (`README.md`, `README-HU.md`), in
    `ale-spec-directory-structure.md`, in `improvements/framework-development.md` and in the
    meta-prompt. Every hit must have a line in the Documentation section (page, section,
-   change), or be stated "not affected" after measurement. A missing page is a finding.
+   change), or be stated "not affected" after measurement. A missing page is a finding. Measure it **per
+   decision** too: run `python3 improvements/scripts/improvement-gate.py doc-check <list>` and quote its output —
+   a decision without a row is a finding.
 8. **The product text.** If the list writes text into a product file (`docs/`, a landing page,
    `prompts/`), does an internal reference get into it (`list<NN>`, `improve-list`,
    `meta-improve-prompts`, `L<NN>-D<nn>`) — the block list of `product-text-check.py`.

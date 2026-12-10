@@ -1052,6 +1052,24 @@ skip_exemptions: []
   `cycle-status.md` sora. Referencia-jegyzék elfogadva (a javítás után újra). Célzott futás
   `20261210T010342Z-targeted`: 1068 pass, 15,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
   zöld.
+- 2026-12-10 — `P20` kész: az `improvement-gate.py` új `doc-check <lista>` alparancsa: a 3. szakasz minden
+  döntés-azonosítója (`- **\`LNN-Dk\`` fejű pontok; a hibajavító lista `BF-Dk`-ja is) szerepel a 9. szakasz *Döntés*
+  oszlopában — a tartomány (`L38-D7`–`L38-D11`) és a puszta `D16` (az előző azonosító előtagjával) is számít;
+  hiány → zár a hiányzó azonosítókkal. Csak a `Specifikáció alatt` / `Végrehajtásra kész` / `Végrehajtás alatt`
+  listára mér, a lezárt kör a múlt. A `can-implement` a státusz után hívja; a `can-merge` a tábla után, a zöld
+  futás előtt méri, hogy a 9. szakasz minden nem „nem érintett” sorának oldala (a *Oldal* oszlop backtickes
+  tokenjei, `{hu,en}` mindkét fára, `:<sor>` nélkül; ami egy követett fájlt sem nevez, nem oldal) változott a kör
+  diffjében (`git diff <kiinduló>...HEAD`). Az új üzenetek már angolok (a `P12` a többit fordítja; a `ZÁR` előtag
+  addig marad). Mérve a list38-on: 34 döntés, mind dokumentálva; 95 oldal-token, mind változott eddig. Szöveg: az
+  `asdev-common.md` 6. (a szabály a későbbi bővítésre is, a gépi őr), az `asdev-create-improvement-spec` (a 9.
+  szakasz és a bővítés), `create-spec-from-issue`, `report-bug`, `create-plugin`, `impl-improvement-from-spec`
+  (a csomag döntéseinek sorai készen), `merge-and-release` (a `can-merge` új oka), az `improvement-validator`
+  7. pontja (döntésenként, a `doc-check` idézete); az asdev skillek újratelepítve (`improvements/install.sh`). Doksi:
+  `improvements/README.md` (a kapu sora, a parancs-lista), `framework-development.md` (*The ordering gates*), a
+  meta-prompt 11. ellenőrző pontja. Teszt: új `improvement-gate/doc-check` (`E33`: hiányzó döntés zár, a tartomány és
+  a puszta `D2` számít, a `can-implement` ugyanígy, a `can-merge` a nem változott oldalt nevezi, a „nem érintett” sort
+  kihagyja, a lezárt kör nem mért, a list38 zöld). Célzott futás `20261210T012131Z-targeted`: 1069 pass, 15,6 perc;
+  `lang-parity` (alap, `--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 

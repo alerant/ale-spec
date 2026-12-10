@@ -54,8 +54,8 @@ which package it belongs to, ask.
 You execute the packages in the list's order; **one commit per package**:
 
 1. carrying out the package's decisions (code, prompt on both language trees, documentation in
-   both languages — the rows of section 9 of the list that belong to the package go into the
-   same commit);
+   both languages — the rows of section 9 of the list that belong to the package's decisions go into the
+   same commit, each of them done: `can-merge` blocks at the end on an affected row whose page did not change);
 2. the package's tests; the **mandatory checks** by the table of `framework-development.md`
    (language parity default and `--strict`, the docs tree, the product text, the quick-flow
    size if affected, the status table), and from the framework's tests **only what the package

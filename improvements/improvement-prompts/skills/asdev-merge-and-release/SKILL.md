@@ -26,7 +26,7 @@ argument-hint: "<list, e.g. improve-list23 or bugfix-2026-10-10-slug>"
    ```
    `exit 1` → **stop**, with the reason (the round is not at `Implementation done` /
    `Végrehajtás kész`, there is an open item in the Execution section, the table is out of
-   date, or there is no green **targeted** framework-test run for this list that covers the
+   date, a page of an affected row of the Documentation section did not change in the round's diff, or there is no green **targeted** framework-test run for this list that covers the
    round's diff up to the branch's current state — for a `type: e2e` plan with the end-to-end
    run —, then the run is the task: `python3 tests/run-framework-test.py --auto --plan <list>`),
    and recommend the task. A full-matrix run (`--type auto`) does not count: it is a manual tool.

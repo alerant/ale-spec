@@ -8160,6 +8160,80 @@ def _gate_bilingual(ctx):
     return done(ctx, problems)
 
 
+def _gate_doc_check(ctx):
+    """E33 — `improvement-gate.py doc-check`: a decision without a row in section 9 → `exit 1` naming it (a range
+    `L90-D1`–`L90-D2` and a bare `D2` count); `can-implement` stops the same way; `can-merge` stops when the page of an
+    affected row did not change in the round's diff, a `not affected` row is skipped; a closed round is not
+    measured; list38 itself is green."""
+    root = ctx.workdir / "repo"
+    cyc = root / "improvements" / "improvement-cycles"
+    cyc.mkdir(parents=True)
+    scripts = root / "improvements" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("improvement-gate.py", "improvement-status.py"):
+        shutil.copy2(ROOT / "improvements" / "scripts" / name, scripts / name)
+    gate, status = scripts / "improvement-gate.py", scripts / "improvement-status.py"
+    (root / "docs").mkdir()
+    (root / "docs" / "a.md").write_text("# A\n", encoding="utf-8")
+    (root / "docs" / "b.md").write_text("# B\n", encoding="utf-8")
+    (root / ".gitignore").write_text("/tests/results/\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "checkout", "-q", "-b", "improve-list90")
+
+    def write(st, rows):
+        (cyc / "improve-list90.md").write_text(
+            f"# `list90` — x\n\n> **Állapot:** `{st}` (2026-12-10) — x\n> **Branch:** `improve-list90`\n\n"
+            "## 3. Döntések\n\n- **`L90-D1` — egy.** x\n- **`L90-D2` — kettő.** x\n- **`L90-D3` — három.** x\n\n"
+            "## 4. Kérdések\n\nnincs\n\n## 7. Napló\n\n- 2026-12-10 — x\n\n## 9. Dokumentáció\n\n"
+            "| Oldal | Szakasz | Változás | Döntés |\n|---|---|---|---|\n" + rows, encoding="utf-8")
+        (cyc / "improve-list90-tasks.md").write_text("# x\n\n## C. Végrehajtás\n\n- [x] P1 — x\n", encoding="utf-8")
+        ctx.run([sys.executable, str(status), "--root", str(root)], stdin_devnull=True, timeout=60)
+
+    def run(*args):
+        return ctx.run([sys.executable, str(gate), "--root", str(root), *args], stdin_devnull=True, timeout=60)
+    problems = []
+    two = "| `docs/a.md` | x | új bekezdés | `L90-D1`–`L90-D2` |\n"
+    write("Specifikáció alatt", two)
+    r = run("doc-check", "list90")
+    if r.returncode != 1 or "L90-D3" not in r.stdout or "L90-D2" in r.stdout:
+        problems.append(f"doc-check, D3 missing: rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    write("Specifikáció alatt", "| `docs/a.md` | x | új bekezdés | `L90-D1`, `D2` |\n")
+    r = run("doc-check", "list90")
+    if r.returncode != 1 or "L90-D3" not in r.stdout:
+        problems.append(f"doc-check, bare D2: rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    write("Végrehajtásra kész", two)
+    r = run("can-implement", "list90")
+    if r.returncode != 1 or "L90-D3" not in r.stdout:
+        problems.append(f"can-implement, D3 missing: rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    full = two + "| `docs/b.md` | x | **mért: nem érintett** | `L90-D3` |\n"
+    write("Specifikáció alatt", full)
+    r = run("doc-check", "list90")
+    if r.returncode != 0:
+        problems.append(f"doc-check, every row: rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    write("Végrehajtás kész", full)
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "docs: improve-list90 — Végrehajtás kész")
+    r = run("can-merge", "list90")
+    if r.returncode != 1 or "docs/a.md" not in r.stdout or "docs/b.md" in r.stdout:
+        problems.append(f"can-merge, page unchanged: rc={r.returncode} — {r.stdout.strip()[-300:]}")
+    (root / "docs" / "a.md").write_text("# A\n\nnew\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "feat: improve-list90 P1 — x")
+    r = run("can-merge", "list90")
+    if "docs/a.md" in r.stdout:
+        problems.append(f"can-merge, page changed: still named — {r.stdout.strip()[-300:]}")
+    write("Master merge kész", two)
+    r = run("doc-check", "list90")
+    if r.returncode != 0:
+        problems.append(f"doc-check, a closed round: rc={r.returncode} — {r.stdout.strip()[-200:]}")
+    r = ctx.run([sys.executable, str(ROOT / "improvements" / "scripts" / "improvement-gate.py"), "--root", str(ROOT),
+                 "doc-check", "list38"], stdin_devnull=True, timeout=60)
+    if r.returncode != 0:
+        problems.append(f"doc-check list38: rc={r.returncode} — {r.stdout.strip()[-300:]}")
+    return done(ctx, problems)
+
 
 def _gate_can_merge_plan_type(ctx):
     """`improvement-gate.py can-merge` by the plan's type: a full-matrix `auto` run does not
@@ -11626,6 +11700,7 @@ CASES = [
     ("improvement-gate/next-number-branches", _gate_next_number_branches),
     ("improvement-gate/bilingual", _gate_bilingual),
     ("improvement-gate/can-merge-plan-type", _gate_can_merge_plan_type),
+    ("improvement-gate/doc-check", _gate_doc_check),
     ("improvement-gate/release-issues", _gate_release_issues),
     ("product-text-check/description-length", _pt12),
     ("analyze-gate-check/terse-output", _ag_terse),
