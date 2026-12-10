@@ -67,8 +67,11 @@ exact login command (suggest `! <command>`).
 Each agreed step, in order:
 
 ```bash
-python3 improvements/scripts/cycle-trial.py run <clone> <step> --agent <agent> --lang <lang> [--args <cycle>]
+python3 improvements/scripts/cycle-trial.py run <clone> <step> --agent <agent> --lang <lang> [--args <cycle>] \
+    [--sheet <another sheet of the step>] [--no-commit]
 ```
+
+A step also runs with another answer sheet of `tests/cycle-trial/answers/` (`--sheet`, e.g. `03b-write-test-plan-review`: the closing question answered with an external review); `--no-commit` when the step must stop without a commit. Besides the steps, `run` takes the helper commands too (`add-cycle-before-current`, `external-review-create`, `external-review-process`). With one GitHub account the reviewer's comments are simulated by a `gh` wrapper on the `PATH` that renames their author, and the acceptance goes by an override.
 
 `run` gives the agent the `/as-…` command, the preamble of the end-to-end run (*nobody can answer you*) and the
 step's answer sheet; the launch line per agent is the product's CI table (`prompts/ci/ci-run-skill.sh`). It records

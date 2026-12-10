@@ -291,10 +291,10 @@ def command_name(step, lang):
     return deps.skills()[step].name
 
 
-def prompt(step, lang, args=""):
+def prompt(step, lang, args="", sheet_name=None):
     sys.path.insert(0, str(ROOT / "tests"))
     from lib.e2e import PREAMBLE
-    sheet = ANSWERS / f"{step}.{lang}.md"
+    sheet = ANSWERS / f"{sheet_name or step}.{lang}.md"
     if not sheet.is_file():
         die(f"no answer sheet: {sheet.relative_to(ROOT)}")
     head = f"/{command_name(step, lang)}" + (f" {args}" if args else "")
@@ -344,7 +344,7 @@ def open_failures(project, since):
 
 def cmd_run(args):
     project = Path(args.dir).resolve()
-    text = prompt(args.step, args.lang, args.args or "")
+    text = prompt(args.step, args.lang, args.args or "", args.sheet)
     head = git(project, "rev-parse", "HEAD", check=False).stdout.strip()
     started = dt.datetime.now(dt.timezone.utc)
     t0 = time.monotonic()
@@ -364,8 +364,10 @@ def cmd_run(args):
     error = None
     if code != 0:
         error = f"exit {code}"
-    elif not commits:
+    elif not commits and not args.no_commit:
         error = "no commit"
+    elif commits and args.no_commit:
+        error = f"{len(commits)} commits, none expected"
     else:
         stopped = open_failures(project, head)
         if stopped:
@@ -448,6 +450,9 @@ def main():
     p.add_argument("--lang", default="en", choices=("en", "hu"), help="the prompt language of the installation")
     p.add_argument("--model", help="the agent's model (claude: sonnet by default)")
     p.add_argument("--args", help="the command's arguments (e.g. the cycle for 02)")
+    p.add_argument("--no-commit", action="store_true",
+                   help="the step must not commit (e.g. a phase that stops for an external review)")
+    p.add_argument("--sheet", help="another answer sheet of the step (`<sheet>.<lang>.md`, e.g. 03b-write-test-plan-review)")
     p = sub.add_parser("merge-pr", help="merge the trial's one open PR on GitHub (squash)")
     p.add_argument("--dir", help="the trial project (the merge goes into its protocol)")
     p = sub.add_parser("report", help="the protocol as a Markdown table")
