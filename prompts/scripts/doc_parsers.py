@@ -2642,6 +2642,41 @@ def test_methods(text, suffix):
     return seen
 
 
+QUICK_FLOW_TESTS = "quick-flow-tests.md"
+_QF_LINE_RE = re.compile(r"^\s*-\s+`([^`]+)`(?:\s+[—-]+\s+(.*))?$")
+
+
+def quick_flow_tests(text):
+    """{test file: set of methods} of one `quick-flow-tests.md`; an empty set = the whole file is the
+    cycle's (a new file), a non-empty set = only these methods (new methods in an inventoried file)."""
+    out = {}
+    for line in (text or "").splitlines():
+        m = _QF_LINE_RE.match(line)
+        if not m:
+            continue
+        names = set(re.findall(r"`([^`]+)`", m.group(2) or ""))
+        out.setdefault(m.group(1).strip(), set()).update(names)
+    return out
+
+
+def quick_flow_exempt(project_root="."):
+    """(files, methods): what the quick-flow cycles wrote and the test inventory never takes in — the union
+    of every `specs/*_quick-flow_*/quick-flow-tests.md` (the narrow doc-sync writes it from the cycle's diff).
+    files = whole test files, methods = {file: set of method names}."""
+    files, methods = set(), {}
+    for f in sorted(Path(project_root).glob(f"specs/*_quick-flow_*/{QUICK_FLOW_TESTS}")):
+        try:
+            entries = quick_flow_tests(f.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        for path, names in entries.items():
+            if names:
+                methods.setdefault(path, set()).update(names)
+            else:
+                files.add(path)
+    return files, methods
+
+
 def inventory_index_name(category):
     return f"{category}-inventory.md"
 

@@ -17,6 +17,8 @@ The user has **two routes**; the weight of the task decides which one fits:
 | Documents | `spec-plan.md` + `tasks.md` (both with a status field) | `spec.md` + `plan.md` + `tasks.md` |
 | Quality gates | inline + optional agents | `analyze` / `validate` / `doc-sync` / `review` loops |
 | Entry point | `/as-quick-flow` | `/as-project-setup` / `/as-add-cycles` |
+| The project's first cycle | cannot be (nor a bugfix cycle) | always this — its `08` makes the generated documentation and the test inventory |
+| Generated documentation, test inventory | narrow doc-sync after the validation; adds nothing to the inventory (its own tests in the Testmo `automated` folder) | `08-doc-sync`; the new tests become inventory items |
 | An urgent task before the running cycle | `/as-add-cycle-before-current` (with quick-flow) | `/as-add-cycle-before-current` (with the full flow) — [inserting a cycle before the running one](full-flow.md#priority-cycle) |
 
 The two routes are **interchangeable**: if during the simplified flow it turns out that the task outgrows it (more code to write, several components, complex design), the skill stops the work and **redirects to the full process** (`01-add-cycles`). And the other way round: `01-add-cycles` and `03a-write-code-plan` will flag it if the task is too simple for a full cycle, and suggest the simplified flow.

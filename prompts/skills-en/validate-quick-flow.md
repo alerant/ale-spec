@@ -26,6 +26,9 @@ scripts:
   - "scripts/failure-counter.py — the run log and the stop: at most three fix attempts"
   - "scripts/write-scope-check.py — the write scope of the fix (validation mode: snapshot + comparison)"
   - "scripts/failed-validation.py — the number and the closing of the failure description"
+  - "scripts/test-inventory-check.py — the narrow doc-sync: the cycle's own tests (--record-quick-flow) and the inventory gate"
+  - "scripts/ds22-gate-check.py — the narrow doc-sync's core gate"
+  - "scripts/tc8-gate-check.py — the gate of test-conventions.md (only after the yes of QD6)"
 shared:
   - "shared/review-checklist.md"
   - "shared/validate-round.md"
@@ -34,6 +37,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/file-writes.md"
   - "shared/list-format.md"
+  - "shared/quick-doc-sync.md"
 ---
 # Quick-flow validation and code review
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -302,6 +306,9 @@ What to do:
    It only closes the descriptions of this folder; the description of another check (the PR round, the dev test) is closed by the next green run of that check.
 3. **Take the `[validate-loop]` marker off** (if the loop ran): the status of `tasks.md` switches to `<status:done>` — without a marker. You do not touch the status of `spec-plan.md`. The worklists of the rounds stay in the round folders.
 3.b **The `after_validate` anchor** (see "The end of the validation — the `after_validate` anchor"): `plugin-run.py --point after_validate --round-dir <the folder of the green full round>` — `exit 0` → on; `exit 2` → **no PASS**: the stop branch (VD5), the anchor has already run.
+3.c **The narrow doc-sync — only in the `validate` round folder** (`pr-validate` and `dev-test` skip it): the cycle's documentation before the commit, by QD1–QD8 below. Its stop (QD1, a red gate, the `exit 2` of `after_doc_sync`) → the PASS stands, but **no commit**: tell the User what is missing; after the fix this step runs again.
+
+<!-- INCLUDE:shared/quick-doc-sync.md -->
 4. **A single closing commit**, according to the procedure of the *Phase-closing commit* section — **mandatory**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`: the script's output is the end of the answer, nothing after it.

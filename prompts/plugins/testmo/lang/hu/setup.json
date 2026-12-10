@@ -56,7 +56,7 @@
     },
     "run_name": {
       "label": "A futás neve",
-      "help": "Alap: {cycle} · {round}{suffix}."
+      "help": "Alap: {cycle} · {round}{suffix}. A {cycle} a teljes ciklusmappa-név (pl. cycle-05_quick-flow_x)."
     },
     "cli_version": {
       "label": "A CLI verziója",

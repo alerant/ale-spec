@@ -33,6 +33,7 @@ shared:
   - "shared/file-writes.md"
   - "shared/list-format.md"
   - "shared/training-qf-validate.md"
+  - "shared/quick-doc-sync.md"
 ---
 # Quick-flow validálás és kódreview (gyakorló változat: egy kör, javítás nélkül)
 <!-- alespec:training-version -->
@@ -244,6 +245,9 @@ Teendők:
    ```
 3. **A státusz:** a `tasks.md` → `<status:done>`; a `spec-plan.md`-hez nem nyúlsz.
 3.b **Az `after_validate` pont:** `plugin-run.py --point after_validate --round-dir <a kör mappája>` — `exit 2` → **nincs PASS**: a megállás ága.
+3.c **A szűk doc-sync — csak a `validate` kör-mappában:** a ciklus dokumentációja a commit előtt, a lenti QD1–QD8 szerint; megállásnál a PASS áll, de commit nincs — mondd ki, mi hiányzik.
+
+<!-- INCLUDE:shared/quick-doc-sync.md -->
 4. **Egyetlen lezáró commit — kötelező**, a *Fázis-záró commit* szerint.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**.

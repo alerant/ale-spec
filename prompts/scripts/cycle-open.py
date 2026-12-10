@@ -72,6 +72,11 @@ Használat:
                 kivétel a `HEAD` ágán álló quick-flow ciklus (a saját ciklus folytatása, a
                 hibajavító quick-flow is). Megállásnál `exit 2`, a `/as-report-bug` és a ciklus
                 zárásának javaslatával, a JSON `blocked_by` (`[{branch, folder, id}]`) mezőjével.
+                Az első-ciklus őr: quick-flow (`--flow quick-flow`, előrevett és hibajavító is) és
+                hibajavító (`--bugfix`) ciklus csak egy teljes ciklus után nyílik — a jele a
+                `docs-generated/system-overview.md` (a teljes ciklus `08-doc-sync`-je hozza létre).
+                Hiánya: `exit 2`, a JSON `first_cycle: true` mezőjével; a `--next --flow quick-flow`
+                ugyanígy. A meglévő mappa folytatását nem érinti.
                 A `--bugfix` nyitást, a meglévő mappa folytatását, a `--flow` nélküli nyitást (a
                 teljes flow tervezési ablaka) és a No-VCS projektet nem érinti.
                 Az árva ciklusmappa: az ágváltás előtt (minden megálló ellenőrzés után; a saját ágán
@@ -382,6 +387,20 @@ def qf_blockers(root, text, vcs):
     return [{"branch": i["branch"], "folder": i["folder"], "id": i["id"]} for i in items
             if not i["suspended"] and not (i["branch"] == current and cycle_ids.is_quick_flow(
                 (i["folder"] or "").split("/", 1)[-1] or i["branch"].rsplit("/", 1)[-1]))]
+
+
+SYSTEM_OVERVIEW = "docs-generated/system-overview.md"
+
+
+def first_cycle_block(root, args):
+    """A quick-flow or a bugfix cycle opens only after a full cycle: the project's first cycle is always a
+    full one, whose `08-doc-sync` makes `docs-generated/system-overview.md` (the quick-flow's narrow doc-sync
+    only updates the generated documentation, it never builds it). The message, or None."""
+    if not (args.flow == "quick-flow" or args.bugfix):
+        return None
+    if (root / SYSTEM_OVERVIEW).is_file():
+        return None
+    return ui("co_first_cycle_full", path=SYSTEM_OVERVIEW)
 
 
 def qf_blocked_message(blockers):
@@ -868,6 +887,9 @@ def main():
             lines += [f"⚠ {x}" for x in st["errors"] + st["fixable"]] + [f"· {x}" for x in st["info"]]
             if st["errors"]:
                 lines.append(ui("co_rm_fix_by_hand"))
+        first = first_cycle_block(root, args)
+        if first:
+            return fail(args, 2, first, dict(data, first_cycle=True))
         if args.flow == "quick-flow":
             data["blocked_by"] = qf_blockers(root, text, vcs)
             if data["blocked_by"]:
@@ -914,6 +936,9 @@ def main():
     else:
         if not NAME_RE.match(name):
             return fail(args, 2, ui("co_bad_name", name=name))
+        first = first_cycle_block(root, args)
+        if first:
+            return fail(args, 2, first, {"first_cycle": True})
         if args.flow == "quick-flow" and not (args.bugfix or args.priority):
             blockers = qf_blockers(root, text, vcs)
             if blockers:

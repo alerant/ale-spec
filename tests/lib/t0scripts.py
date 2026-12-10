@@ -3076,6 +3076,44 @@ def _vg_support_quick_dev_test_only(ctx):
     return done(ctx, problems)
 
 
+def _vg_qf_inventory(ctx):
+    """D12 — the quick-flow's affected inventory tests: with a test inventory the `spec-plan.md` needs the
+    `## Érintett leltár-tesztek` section (missing → `FAIL`); `nincs` + a reason passes; a live item of a validation
+    category passes; an unknown `TI-…`, a retired one, and one whose category the validation does not run are `FAIL`."""
+    problems = []
+    root = _sup_repo(ctx, quick=True, qf_cats="unit")
+    item = ("# {ti} — x\n\n- **Környezet:** local\n- **Cél:** x\n- **Lépések:**\n  1. `x`\n- **Elvárt eredmény:** ok\n"
+            "- **Futtató parancs:** `pytest {f}`\n- **Recept:** —\n- **Utolsó futás:** 2026-11-30 (local)\n"
+            "- **Forrás-ciklus:** cycle-01\n{extra}")
+    inv = root / "docs-generated" / "test-inventory"
+    for cat, ti, extra in (("unit", "TI-U-0001", ""), ("unit", "TI-U-0002", "- **Kivezetve:** cycle-01 (régi)\n"),
+                           ("integration", "TI-I-0001", "")):
+        (inv / cat).mkdir(parents=True, exist_ok=True)
+        (inv / cat / f"{ti}.md").write_text(item.format(ti=ti, f=f"t/{ti}.py", extra=extra), encoding="utf-8")
+    sp = root / FR_CYCLE / "spec-plan.md"
+    base = sp.read_text(encoding="utf-8")
+    for body, code, needles, label in (
+            (None, 1, ["Érintett leltár-tesztek"], "no section"),
+            ("nincs — a ciklus csak a konfigurációt érinti\n", 0, ["nincs érintett leltár-teszt"], "nincs"),
+            ("| TI | Tesztfájl | Miért |\n|---|---|---|\n| TI-U-0001 | t/TI-U-0001.py | a kerekítés |\n", 0,
+             ["TI-U-0001 — mind élő"], "a live unit item"),
+            ("| TI-U-0099 | x | y |\n", 1, ["`TI-U-0099` nincs a teszt-leltárban"], "unknown"),
+            ("| TI-U-0002 | x | y |\n", 1, ["`TI-U-0002`"], "retired"),
+            ("| TI-I-0001 | x | y |\n", 1, ["`integration`"], "category not validated")):
+        sp.write_text(base + ("" if body is None else "\n## Érintett leltár-tesztek\n\n" + body), encoding="utf-8")
+        r = script(ctx, "validate-gate-check.py", FR_CYCLE, "--stage", "start", "--folder", "validate",
+                   "--conventions", "conventions.md", cwd=root)
+        out = (r.stdout or "") + (r.stderr or "")
+        for n in needles:
+            if n not in out:
+                problems.append(f"{label}: not in the output: {n!r} — {out.strip()[-400:]}")
+        bad_markers = ("nincs `## Érintett", "nincs a teszt-leltárban", "leltár-tétel — kivezetett", "nincs a `Validálási")
+        has_bad = any(k in out for k in bad_markers)
+        if has_bad != (code == 1):
+            problems.append(f"{label}: expected {'a failure' if code else 'no failure'} — {out.strip()[-400:]}")
+    return done(ctx, problems)
+
+
 def _vg_support_qf_no_categories(ctx):
     """Quick-flow, `Validálási kategóriák: nincs` → `QUICK-CATEGORY: no`; `unit` (`gyors` in the table of
     `conventions.md`) → `yes`."""
@@ -5128,6 +5166,7 @@ def _orphan_root(ctx, tag, extra=None, ignore=("coverage/",)):
         (cyc / rel).parent.mkdir(parents=True, exist_ok=True)
         (cyc / rel).write_text(text, encoding="utf-8")
     git(root, "switch", "-q", "main")
+    _overview(root)
     return root.rename(ctx.workdir / tag)
 
 
@@ -5446,7 +5485,46 @@ def _sub_folder(script_name):
     return run
 
 
+def _overview(root):
+    """A full cycle's trace (`docs-generated/system-overview.md`, untracked): the first-cycle guard lets quick-flow
+    and bugfix cycles open. A test of the guard itself puts `.t0-no-overview` into the project."""
+    p = Path(root) / "docs-generated" / "system-overview.md"
+    if not (Path(root) / ".t0-no-overview").exists() and not p.is_file():
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("# System overview\n", encoding="utf-8")
+
+
+def _co_first_cycle_full(ctx):
+    """The first-cycle guard: without `docs-generated/system-overview.md` (no full cycle's doc-sync yet) a
+    quick-flow, a bugfix and a bugfix quick-flow cycle do not open (`exit 2`, `first_cycle: true`, the message names
+    the missing file and `/as-add-cycles`), `--next --flow quick-flow` neither; a full cycle opens; with the file the
+    quick-flow opens."""
+    root = project(ctx, conventions(), files={"specs/roadmap.md": "# R\n", ".t0-no-overview": ""})
+    problems = []
+    for args in (["qf", "--flow", "quick-flow"], ["bf", "--bugfix"], ["bfq", "--bugfix", "--flow", "quick-flow"]):
+        r, d = _co(ctx, root, "--create", *args)
+        if r.returncode != 2 or not d.get("first_cycle") or "system-overview.md" not in d.get("error", "") \
+                or "/as-add-cycles" not in d.get("error", ""):
+            problems.append(f"{args}: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--next", "--flow", "quick-flow")
+    if r.returncode != 2 or not d.get("first_cycle"):
+        problems.append(f"--next --flow quick-flow: rc={r.returncode} {d}")
+    r, d = _co(ctx, root, "--create", "elso")
+    if r.returncode != 0 or d.get("folder") != "specs/cycle-01-elso":
+        problems.append(f"the full first cycle: rc={r.returncode} {d}")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "c1")
+    git(root, "switch", "-q", "main")
+    (root / ".t0-no-overview").unlink()
+    r, d = _co(ctx, root, "--create", "qf2", "--flow", "quick-flow")
+    if r.returncode != 0 or "_quick-flow_qf2" not in str(d.get("folder")):
+        problems.append(f"after a full cycle (system-overview.md): rc={r.returncode} {d}")
+    return done(ctx, problems)
+
+
 def _co(ctx, root, *args):
+    if "--create" in args or "--next" in args:
+        _overview(root)
     r = script(ctx, "cycle-open.py", *args, "--json", cwd=root)
     try:
         return r, json.loads(r.stdout)
@@ -6721,6 +6799,50 @@ TIC_STEP_ITEM = ("# TI-U-0001 — Az egészség-végpont\n\n- **Környezet:** lo
 TIC_OLD_ITEM = ("# TI-U-0002 — Régi alak\n\n- **Környezet:** local\n- **Cél:** x\n- **Lépések:**\n  1. `x`\n"
                 "- **Elvárt eredmény:** `ok`\n- **Futtató parancs:** `python3 -m pytest test/unit/test_old.py -q`\n"
                 "- **Recept:** —\n- **Utolsó futás:** 2026-11-30 (local)\n- **Forrás-ciklus:** cycle-01\n")
+
+
+def _tic_quick_flow(ctx):
+    """D9/D11 — a quick-flow cycle's own tests stay out of the inventory: the gate fails on a new test file and on a
+    new method of an inventoried file until `--record-quick-flow <cycle>` writes `quick-flow-tests.md` from the
+    cycle's diff (the new file as a whole, the new method by name); then it is green, and a later full cycle's gate
+    does not require them either. A folder that is not a quick-flow cycle is `exit 2`."""
+    root = ctx.workdir / "proj-qf"
+    unit = root / "docs-generated" / "test-inventory" / "unit"
+    unit.mkdir(parents=True)
+    (root / "specs").mkdir()
+    (root / "test" / "unit").mkdir(parents=True)
+    (root / "test" / "unit" / "test_health.py").write_text("def test_up():\n    assert True\n", encoding="utf-8")
+    (root / "conventions.md").write_text(TIC_CONV.format(u="`U`"), encoding="utf-8")
+    (root / "specs" / "test-conventions.md").write_text("# Teszt-konvenciók\n", encoding="utf-8")
+    (unit / "TI-U-0001.md").write_text(TIC_STEP_ITEM.format(more=""), encoding="utf-8")
+    problems = []
+    r = script(ctx, "test-inventory-check.py", "--write-index", cwd=root)
+    expect(r, 0, problems=problems, label="the base inventory")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "switch", "-q", "-c", "feature/cycle-02_quick-flow_x")
+    cyc = root / "specs" / "cycle-02_quick-flow_x"
+    cyc.mkdir()
+    (cyc / "spec-plan.md").write_text("# x\n", encoding="utf-8")
+    (root / "test" / "unit" / "test_qf.py").write_text("def test_rounding():\n    assert 1\n", encoding="utf-8")
+    (root / "test" / "unit" / "test_health.py").write_text(
+        "def test_up():\n    assert True\n\n\ndef test_extra():\n    assert 2\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "qf")
+    r = script(ctx, "test-inventory-check.py", cwd=root)
+    expect(r, 1, "test/unit/test_qf.py", "`test_extra`", problems=problems, label="before the record")
+    r = script(ctx, "test-inventory-check.py", "--record-quick-flow", "specs/cycle-02_quick-flow_x", cwd=root)
+    expect(r, 0, "quick-flow-tests.md", problems=problems, label="--record-quick-flow")
+    rec = (cyc / "quick-flow-tests.md").read_text(encoding="utf-8") if (cyc / "quick-flow-tests.md").is_file() else ""
+    if "- `test/unit/test_qf.py`\n" not in rec or "- `test/unit/test_health.py` — `test_extra`" not in rec:
+        problems.append(f"the record: {rec!r}")
+    r = script(ctx, "test-inventory-check.py", cwd=root)
+    expect(r, 0, "test/unit/test_qf.py", problems=problems, label="after the record")
+    (root / "specs" / "cycle-03-full").mkdir()
+    r = script(ctx, "test-inventory-check.py", "--record-quick-flow", "specs/cycle-03-full", cwd=root)
+    expect(r, 2, problems=problems, label="not a quick-flow cycle")
+    return done(ctx, problems)
 
 
 def _tic_step_tests(ctx):
@@ -11752,6 +11874,7 @@ CASES = [
     ("validate-gate-check/support-no-quick-category", _vg_support_no_quick_category),
     ("validate-gate-check/support-quick-dev-test-only", _vg_support_quick_dev_test_only),
     ("validate-gate-check/support-qf-no-categories", _vg_support_qf_no_categories),
+    ("validate-gate-check/qf-inventory", _vg_qf_inventory),
     ("run-tests/product-change-none", _pc_none),
     ("run-tests/product-change-support-only", _pc_support_only),
     ("run-tests/product-change-mixed", _pc_mixed),
@@ -11905,6 +12028,7 @@ CASES = [
     ("test-inventory-check/unittest-paths", _tic_unittest_paths),
     ("test-inventory-check/layout", _tic_layout),
     ("test-inventory-check/step-tests", _tic_step_tests),
+    ("test-inventory-check/quick-flow", _tic_quick_flow),
     ("check-log-append/quoted-args", _cla_quoted_args),
     ("ds22-gate-check/cycle-dir", _ds22_cycle_dir),
     ("failure-counter/under-test-report", _fc_misplaced),
@@ -11986,6 +12110,7 @@ CASES = [
     ("cycle-open/abandon-subcycle", _co_abandon_subcycle),
     ("cycle-open/branch-ref-format", _co_branch_ref_format),
     ("cycle-open/qf-running-cycle", _co_qf_running_cycle),
+    ("cycle-open/first-cycle-full", _co_first_cycle_full),
     ("cycle-open/orphan-cycle-folder", _co_orphan_cycle_folder),
     ("main-ahead-check/suspension-subcycle", _mac_suspension_subcycle),
     ("main-ahead-check/suspension-later-bugfix", _mac_suspension_later_bugfix),

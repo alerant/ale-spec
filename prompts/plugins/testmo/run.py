@@ -16,13 +16,18 @@ One mode per instance (`mode`):
   results  bind to `after_validate`. Reads the last round's `results.json` (cycle.round.dir), takes
            the categories run with a `junit*` format, and uploads their JUnit files: one Testmo
            automation run per round and test category (every round not yet in Testmo). Run name
-           `{cycle} · {round}{suffix}` (suffix ` · pr` in the PR round, ` · STOPPED` on the stop path),
-           tags `alespec`, `cycle-NN`, the branch and `extra_tags`, fields (cycle, round, commit, branch,
+           `{cycle} · {round}{suffix}` — `{cycle}` is the FULL cycle folder name (`cycle-05_quick-flow_x`,
+           `cycle-05.1_bugfix_x`), so a quick-flow or bugfix cycle never shares its parent's name —
+           (suffix ` · pr` in the PR round, ` · STOPPED` on the stop path),
+           tags `alespec`, the full cycle folder name, the branch and `extra_tags`, fields (cycle, round, commit, branch,
            dirty, outcome) and links (the PR and the CI run, when known). Then it links the uploaded tests
            of the last round to the `TI-…` cases of the inventory (the test names of the item's steps, else
            its run command's selector — a method or a whole test class —, its file the class; an item whose
            file ran but whose names match nothing is a warning, never silent), and saves the run ids
-           (`testmo-runs.json`) for the doc-sync.
+           (`testmo-runs.json`) for the doc-sync. A quick-flow cycle (a bugfix quick-flow too) adds nothing
+           to the test inventory: every uploaded test that no TI-… case links gets a case in
+           `<folder_root> / cycles / <cycle folder> / automated` (tags `alespec`, `alespec-automated`, the cycle),
+           found again by its automation link or its name, and the case links the test's results.
   cases    bind to `after_manual_test_plan` and `after_doc_sync`.
            At `after_manual_test_plan` it writes the `TG-NN` groups of `manual-test-plan.md`
            (`cycle.manual`) as manual test cases into `cycles / <cycle> / manual`: the steps with their
@@ -53,7 +58,8 @@ Settings (`plugin_settings`, defaults in plugin.json):
                         category, `unit`, `integration` …)
   rounds                all (default): every round of the validation not yet in Testmo is its own run
                         (a failed round too) | last: only the last round
-  run_name              the run name template: {cycle} {round} {suffix} {cycle_dir} {branch}
+  run_name              the run name template: {cycle} (= {cycle_dir}, the full cycle folder name) {round}
+                        {suffix} {branch}
   milestone             an existing milestone's name ("" = none; a missing one is a warning)
   extra_tags            more tags for the run and the cases (list)
   folder_root           a parent folder above `cycles` and the inventory folder ("" = none)
@@ -107,6 +113,8 @@ PROMOTED = "alespec-promoted"
 INVENTORY_TAG = "alespec-inventory"
 DOC_SYNC_POINT = "after_doc_sync"
 LINKING_OFF = "automation linking is disabled"
+AUTOMATED_FOLDER = "automated"
+AUTOMATED_TAG = "alespec-automated"
 
 
 class Fatal(Exception):
@@ -206,9 +214,22 @@ def ci_links():
 
 
 def cycle_label(cycle):
+    """The short `cycle-NN` of the cycle folder: only for matching the inventory's `Source cycle` field."""
     name = Path(cycle.get("dir") or "").name or str(cycle.get("id") or "")
     m = re.search(r"cycle-\d+", name)
     return (m.group(0) if m else name) or "cycle"
+
+
+def cycle_name(cycle):
+    """The full cycle folder name (`cycle-05_quick-flow_x`, `cycle-05.1_bugfix_quick-flow_x`): the run name and
+    its tag carry it, so a quick-flow or a bugfix cycle never shares the name of its parent cycle."""
+    return Path(cycle.get("dir") or "").name or str(cycle.get("id") or "") or "cycle"
+
+
+def is_quick_flow(cycle):
+    """A quick-flow cycle (a bugfix quick-flow too): its tests stay out of the test inventory, so the
+    results of the tests that no TI-… case links get their own cases in `cycles / <cycle> / automated`."""
+    return "_quick-flow_" in cycle_name(cycle)
 
 
 # ── settings ──────────────────────────────────────────────────────────────────
@@ -472,12 +493,12 @@ def run_shape(ctx, s, data, cats, branch, number=None, last_number=None):
         rnd["number"] = number
     stopped = bool(point.get("stopped")) and not earlier
     pr = bool(os.environ.get("AS_PR_ID")) or "pr-validate" in Path(rnd.get("dir") or "").parts
-    label = cycle_label(cycle)
+    label = cycle_name(cycle)
     round_label = f"round-{int(rnd.get('number') or 0):02d}"
     suffix = (" · pr" if pr else "") + (" · STOPPED" if stopped else "")
     template = str(s.get("run_name") or "{cycle} · {round}{suffix}")
     name = template
-    for k, v in (("{cycle_dir}", Path(cycle.get("dir") or "").name), ("{cycle}", label),
+    for k, v in (("{cycle_dir}", label), ("{cycle}", label),
                  ("{round}", round_label), ("{suffix}", suffix), ("{branch}", branch or "-")):
         name = name.replace(k, v)
     # one source per test category (`unit`, `integration` …): Testmo groups the runs and their trends by
@@ -788,6 +809,63 @@ def link_inventory(api, s, cycle, tests, warnings):
     return done
 
 
+def test_case_name(test):
+    """The case name of an automated test: its class / file and its name (`com.x.AppTest.test_ok`)."""
+    folder = str(test.get("folder") or "").strip()
+    name = str(test.get("name") or "").strip()
+    return (f"{folder}.{name}" if folder and name else name or folder)[:250]
+
+
+def link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines):
+    """A quick-flow cycle: every uploaded test that no TI-… case links gets a case in
+    `<folder_root> / cycles / <cycle folder> / automated` (found again by its automation link, else by its
+    name — never a second case), and the case links the test. [(case name, case id)] of the linked cases."""
+    own = [t for t in tests if t.get("automation_case_id") and t.get("automation_case_id") not in linked_ids]
+    if not own:
+        return []
+    template = template_of(api, s)
+    folder = api.cycle_folder(s, cycle, create=True, sub=AUTOMATED_FOLDER)
+    if not folder:
+        warnings.append(f"no `{AUTOMATED_FOLDER}` folder could be made for {cycle_name(cycle)}: the cycle's own "
+                        "tests are not linked")
+        return []
+    want = {}
+    for t in own:
+        want.setdefault(test_case_name(t), set()).add(t["automation_case_id"])
+    existing = api.cases_in(folder)
+    by_link = {i: c for c in existing for i in c["link_ids"] if i}
+    by_name = {str(c.get("name") or ""): c for c in existing}
+    tags = uniq(["alespec", AUTOMATED_TAG, tag(cycle_name(cycle))] + [tag(t) for t in as_list(s.get("extra_tags"))])
+    new = [{"name": n, "tags": tags, "folder_id": folder, "template_id": template["id"]}
+           for n, ids in sorted(want.items())
+           if n not in by_name and not any(i in by_link for i in ids)]
+    for i in range(0, len(new), CASES_PER_BATCH):
+        api.call("POST", f"projects/{api.project}/cases", {"cases": new[i:i + CASES_PER_BATCH]})
+    if new:
+        existing = api.cases_in(folder)
+        by_link = {i: c for c in existing for i in c["link_ids"] if i}
+        by_name = {str(c.get("name") or ""): c for c in existing}
+    done, created = [], {b["name"] for b in new}
+    for n, ids in sorted(want.items()):
+        case = next((by_link[i] for i in ids if i in by_link), None) or by_name.get(n)
+        if not case:
+            warnings.append(f"`{n}`: no case in `{AUTOMATED_FOLDER}` after creating it — its results are not linked")
+            continue
+        if not ids <= set(case["link_ids"]):
+            try:
+                patch_links(api, case, ids)
+            except Upload as e:
+                if LINKING_OFF in str(e).lower():
+                    break
+                raise
+        done.append((n, case["id"]))
+    root = str(s.get("folder_root") or "").strip()
+    where = (root + " / " if root else "") + f"{CYCLES_FOLDER} / {cycle_name(cycle)} / {AUTOMATED_FOLDER}"
+    lines += [f"The cycle's own tests (not in the test inventory) — folder `{where}`: {len(done)} case(s), "
+              f"{len(created)} created", ""] + [f"- {n} (case {cid})" for n, cid in done] + [""]
+    return done
+
+
 def earlier_rounds(ctx, s, round_dir):
     """The rounds of this validation before the last one that are not in Testmo yet: every `round-NN`
     folder next to the last one, after the newest round where this instance already ran `after_validate`
@@ -863,13 +941,21 @@ def mode_results(ctx, s, warnings, lines):
     lines += [f"- {n}: {v}" for n, v in shape["fields"]]
     lines += [f"- link: {n} {u}" for n, u in shape["links"]] + [""]
     ctx.out(RUNS_NAME).write_text(json.dumps({"runs": last_ids, "round": last_no}), encoding="utf-8")
-    linked = []
+    linked, tests = [], []
     try:
         tests = run_tests(api, last_ids)
         linked = link_inventory(api, s, cycle, tests, warnings)
     except Upload as e:
         warnings.append(f"linking the results to the TI-… cases failed: {e}")
-    if not linked and not (cycle.get("inventory") or []):
+    linked_ids = {i for _ti, _cid, ids in linked for i in ids}
+    own = []
+    if is_quick_flow(cycle):
+        try:
+            own = link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines)
+        except Upload as e:
+            warnings.append(f"the cases of the cycle's own tests (`{CYCLES_FOLDER} / {cycle_name(cycle)} / "
+                            f"{AUTOMATED_FOLDER}`) failed: {e}")
+    if not linked and not own and not (cycle.get("inventory") or []):
         lines += ["No test inventory yet: the results are linked to the TI-… cases at the end of the cycle "
                   "(`after_doc_sync`), when the doc-sync has made the inventory.", ""]
     if linked:

@@ -33,6 +33,7 @@ shared:
   - "shared/file-writes.md"
   - "shared/list-format.md"
   - "shared/training-qf-validate.md"
+  - "shared/quick-doc-sync.md"
 ---
 # Quick-flow validation and code review (training version: one round, without a fix)
 <!-- alespec:training-version -->
@@ -244,6 +245,9 @@ Steps:
    ```
 3. **The status:** `tasks.md` → `<status:done>`; you do not touch `spec-plan.md`.
 3.b **The `after_validate` anchor:** `plugin-run.py --point after_validate --round-dir <the folder of the round>` — `exit 2` → **no PASS**: the stopping branch.
+3.c **The narrow doc-sync — only in the `validate` round folder:** the cycle's documentation before the commit, by QD1–QD8 below; on a stop the PASS stands, but no commit — say what is missing.
+
+<!-- INCLUDE:shared/quick-doc-sync.md -->
 4. **A single closing commit — mandatory**, by the *Phase-closing commit*.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Place the direct, clickable link of `validation-report.md`** — in the phase's own sentence, **before** the output of `phase-commit.py`.

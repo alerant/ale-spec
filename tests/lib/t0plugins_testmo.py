@@ -499,14 +499,14 @@ def _results_rest(ctx, kit):
     if sorted(by_src) != ["app-api", "app-unit"]:
         problems.append(f"the runs' sources (one per category): {sorted(by_src)}")
     for run in runs:
-        if run.get("name") != "cycle-01 · round-02":
+        if run.get("name") != "cycle-01-x · round-02":
             problems.append(f"the run's name: {run.get('name')!r}")
         cats = [f["value"] for th in run["threads"] for f in th["fields"] if f["name"] == "Category"]
         if len(cats) != 1 or "app-" + cats[0] != run.get("source"):
             problems.append(f"the run's threads ({run.get('source')}): {cats}")
         if run.get("timing") != {"measure_elapsed": True}:
             problems.append(f"the run's completion with the timing: {run.get('timing')}")
-        for t in ("alespec", "cycle-01", "feature-cycle-01-x", "team-a"):
+        for t in ("alespec", "cycle-01-x", "feature-cycle-01-x", "team-a"):
             if t not in run.get("tags", []):
                 problems.append(f"{t!r} is not among the tags: {run.get('tags')}")
         fields = {f["name"]: f["value"] for f in run.get("fields", [])}
@@ -544,7 +544,7 @@ def _results_rest(ctx, kit):
                   env={"AS_PR_ID": "17", "GITHUB_REPOSITORY": "org/app", "GITHUB_RUN_ID": "99"})
     expect(r, 0, "PASS", problems=problems, label="--stopped, PR, milestone")
     run = (_runs(kit) or [{}])[-1]
-    if run.get("name") != "cycle-01 · round-03 · pr · STOPPED":
+    if run.get("name") != "cycle-01-x · round-03 · pr · STOPPED":
         problems.append(f"the name of the stop branch's run: {run.get('name')!r}")
     if run.get("milestone_id") != 7:
         problems.append(f"the milestone_id: {run.get('milestone_id')!r}")
@@ -600,6 +600,8 @@ def _results_rest(ctx, kit):
         res = _answer(root, rd5, inst)
         if r.returncode == 0 or res.get("status") != "FAIL_FATAL" or not res.get("instructions"):
             problems.append(f"missing {label}: rc={r.returncode}, {res.get('status')}, {res.get('instructions')!r}")
+    if any(f.get("name") == "automated" for f in kit.state().get("folders", [])):
+        problems.append("a full-flow cycle got an `automated` folder (only a quick-flow cycle's tests go there)")
     return done(ctx, problems)
 
 
@@ -664,7 +666,7 @@ def _results_cli(ctx, kit):
 @_kit_case
 def _all_rounds(ctx, kit):
     """E5/c — every round of the validation is a separate run: both the failed round 1 and round 2 after the fix are uploaded
-    (`cycle-01 · round-01`, `Outcome: superseded by round-02`); a later validation does not upload the already uploaded
+    (`cycle-01-x · round-01`, `Outcome: superseded by round-02`); a later validation does not upload the already uploaded
     rounds again; `rounds: last` → only the last round."""
     problems = []
     url = kit.start()
@@ -678,7 +680,7 @@ def _all_rounds(ctx, kit):
     expect(r, 0, "PASS", "2 Testmo run(s) uploaded (2 round(s)", problems=problems, label="two rounds")
     runs = _runs(kit)
     names = [x.get("name") for x in runs]
-    if names != ["cycle-01 · round-01", "cycle-01 · round-02"]:
+    if names != ["cycle-01-x · round-01", "cycle-01-x · round-02"]:
         problems.append(f"the runs: {names}")
     else:
         f1 = {f["name"]: f["value"] for f in runs[0].get("fields", [])}
@@ -690,14 +692,14 @@ def _all_rounds(ctx, kit):
     rd3 = _round(root, 3, [("unit", "junit", ROUND.format(3) + "/unit.xml", _junit([("tests.t", "test_a", "passed", "0.1")]))])
     _validate(ctx, root, rd3)
     names = [x.get("name") for x in _runs(kit)]
-    if names[2:] != ["cycle-01 · round-03"]:
+    if names[2:] != ["cycle-01-x · round-03"]:
         problems.append(f"a later validation uploaded the earlier rounds again: {names}")
     _instance(root, inst, "testmo", run=[("after_validate", 50)], settings=_settings(url, rounds="last"))
     rd5 = _round(root, 5, [("unit", "junit", ROUND.format(5) + "/unit.xml", _junit([("tests.t", "test_a", "passed", "0.1")]))])
     _round(root, 4, [("unit", "junit", ROUND.format(4) + "/unit.xml", _junit([("tests.t", "test_a", "failure", "0.1")]))])
     _validate(ctx, root, rd5)
     names = [x.get("name") for x in _runs(kit)]
-    if names[3:] != ["cycle-01 · round-05"]:
+    if names[3:] != ["cycle-01-x · round-05"]:
         problems.append(f"with `rounds: last` it uploaded the earlier round too: {names}")
     return done(ctx, problems)
 
@@ -1192,7 +1194,56 @@ def _inventory_link_kinds(ctx, kit):
     return done(ctx, problems)
 
 
+
+QF_CYCLE = "specs/cycle-02.1_bugfix_quick-flow_fix-rounding"
+QF_ROUND = QF_CYCLE + "/test-report/validate/round-{:02d}"
+
+
+@_kit_case
+def _quick_flow_cases(ctx, kit):
+    """E9 — a quick-flow cycle (here a bugfix quick-flow) adds nothing to the test inventory: the run is named after
+    the FULL cycle folder (`cycle-02.1_bugfix_quick-flow_fix-rounding · round-01`, its tag too), and every uploaded
+    test that no TI-… case links gets a case in `cycles / <cycle folder> / automated`, linked to the test; a second
+    validation round finds the cases again (no second case) and links its own results. A full-flow cycle gets no
+    `automated` folder."""
+    problems = []
+    url = kit.start()
+    kit.conf(token=TOKEN)
+    root, _ = _project(ctx)
+    _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)],
+              settings=_settings(url, folder_root="pricing-service"))
+    for n in (1, 2):
+        rd = QF_ROUND.format(n)
+        (root / rd).mkdir(parents=True, exist_ok=True)
+        (root / rd / "unit.xml").write_text(_junit([("com.x.PriceTest", "rounds_half_up", "passed", "0.1"),
+                                                    ("com.x.PriceTest", "keeps_currency", "passed", "0.1")]),
+                                            encoding="utf-8")
+        (root / rd / "results.json").write_text(json.dumps({"commit": "abc1234", "dirty": False, "results": [
+            {"kategoria": "unit", "formatum": "junit", "eredmeny": rd + "/unit.xml", "status": "PASS"}]}),
+            encoding="utf-8")
+        expect(_validate(ctx, root, rd), 0, "PASS", problems=problems, label=f"quick-flow round {n}")
+    names = [r.get("name") for r in _runs(kit)]
+    if names != ["cycle-02.1_bugfix_quick-flow_fix-rounding · round-01",
+                 "cycle-02.1_bugfix_quick-flow_fix-rounding · round-02"]:
+        problems.append(f"the runs' names (the full cycle folder): {names}")
+    if any("cycle-02.1_bugfix_quick-flow_fix-rounding" not in r.get("tags", []) for r in _runs(kit)):
+        problems.append(f"the runs' tags (the full cycle folder): {[r.get('tags') for r in _runs(kit)]}")
+    fs = {f["name"]: f for f in kit.state().get("folders", [])}
+    auto, cyc = fs.get("automated", {}), fs.get("cycle-02.1_bugfix_quick-flow_fix-rounding", {})
+    if not auto or auto.get("parent_id") != cyc.get("id") or fs.get("cycles", {}).get("parent_id") != \
+            fs.get("pricing-service", {}).get("id"):
+        problems.append(f"the folder `pricing-service / cycles / <cycle> / automated`: {sorted(fs)}")
+    cases = [c for c in kit.state().get("cases", []) if c.get("folder_id") == auto.get("id")]
+    if sorted(c["name"] for c in cases) != ["com.x.PriceTest.keeps_currency", "com.x.PriceTest.rounds_half_up"]:
+        problems.append(f"the cases of the cycle's own tests (one per test, no second case): {[c['name'] for c in cases]}")
+    if any(len(c.get("links") or []) != 1 for c in cases):
+        problems.append(f"every case links its test (the same automation case across rounds): "
+                        f"{[(c['name'], c.get('links')) for c in cases]}")
+    if "automated" not in _report(root, QF_ROUND.format(2), "06-testmo-results"):
+        problems.append("the report does not name the `automated` folder")
+    return done(ctx, problems)
+
 CASES = [("testmo/shape", _shape), ("testmo/results-rest", _results_rest), ("testmo/results-cli", _results_cli),
          ("testmo/all-rounds", _all_rounds), ("testmo/cases", _cases), ("testmo/check-mask", _check_mask),
          ("testmo/manual-cases", _manual_cases), ("testmo/inventory", _inventory),
-         ("testmo/inventory-link-kinds", _inventory_link_kinds)]
+         ("testmo/inventory-link-kinds", _inventory_link_kinds), ("testmo/quick-flow-cases", _quick_flow_cases)]

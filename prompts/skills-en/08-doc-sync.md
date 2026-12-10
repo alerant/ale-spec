@@ -608,7 +608,9 @@ python3 <platform-scripts-mappa>/tc8-gate-check.py specs/test-conventions.md \
 
 **The boundary towards `specs/test-conventions.md` — field-level ownership:** the inventory is the truth of **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** for **every** test; `test-conventions.md` is the truth of the **recipe** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential pointer) for the **promoted, recurring** expectations. **The two never carry the same field**; on a conflict the given file wins per field. The link is given by the two-way `R-NN` ↔ `TI-…` reference (LD6).
 
-**A consequence you MUST STATE:** a test written **outside a cycle** (`/as-run-tests`) or **in the simplified flow** (`/as-quick-flow`) only shows up in the inventory at the **next** doc-sync run — until then the inventory is out of date for that test. This is what the drift signal of quick-flow is for (QF7/LD10).
+**A consequence you MUST STATE:** a test written **outside a cycle** (`/as-run-tests`) only shows up in the inventory at the **next** doc-sync run — until then the inventory is out of date for that test.
+
+**The quick-flow's tests never go into the inventory (D9).** The narrow doc-sync of a quick-flow (and bugfix quick-flow) cycle collects the cycle's own tests into the `quick-flow-tests.md` file of the cycle folder (`test-inventory-check.py --record-quick-flow`): a new test file as a whole, the new test methods of an inventoried file by name. The inventory gate does not require them (LD5/1, LD5/9), and **you do not take them in either** — no skeleton for them, and they do not go among the steps of an affected item. In Testmo they are the cases of the `cycles/<cycle>/automated` folder.
 
 **Structure (LD1):**
 

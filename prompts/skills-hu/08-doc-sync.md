@@ -608,7 +608,9 @@ A `docs-generated/test-inventory/` a projekt **teszt-leltára**: arra a kérdés
 
 **A határvonal a `specs/test-conventions.md`-hez — mező-szintű tulajdon:** a leltár a **<field:f_goal> / <field:f_steps> / <field:f_expected_result>** igazsága **minden** tesztre; a `test-conventions.md` a **recept** (`<field:f_startup>`, `<field:f_example_call>`, `<field:f_prerequisite>`, `<field:f_cleanup>`, credential-pointer) igazsága a **promótált, visszatérő** elvárásokra. **Azonos mezőt a kettő nem hordoz**; ütközésnél mezőnként az adott fájl nyer. A kapcsolatot a kétirányú `R-NN` ↔ `TI-…` hivatkozás adja (LD6).
 
-**Következmény, amit KI KELL MONDANOD:** egy **cikluson kívül** (`/as-run-tests`) vagy **egyszerűsített flow-ban** (`/as-quick-flow`) írt teszt csak a **következő** doc-sync futásban jelenik meg a leltárban — addig a leltár arra a tesztre elavult. Erre szolgál a quick-flow drift-jelzése (QF7/LD10).
+**Következmény, amit KI KELL MONDANOD:** egy **cikluson kívül** (`/as-run-tests`) írt teszt csak a **következő** doc-sync futásban jelenik meg a leltárban — addig a leltár arra a tesztre elavult.
+
+**A quick-flow tesztjei soha nem kerülnek a leltárba (D9).** Egy quick-flow (és hibajavító quick-flow) ciklus saját tesztjeit a szűk doc-syncje a ciklus mappájának `quick-flow-tests.md` fájljába gyűjti (`test-inventory-check.py --record-quick-flow`): az új tesztfájlt egészében, egy leltározott fájl új tesztmetódusait név szerint. A leltár-kapu ezeket nem követeli (LD5/1, LD5/9), és **te sem veszed fel őket** — vázat sem írsz hozzájuk, egy érintett tételük lépései közé sem kerülnek. A Testmo-ban a `cycles/<ciklus>/automated` mappa esetei.
 
 **Szerkezet (LD1):**
 
