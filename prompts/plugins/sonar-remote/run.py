@@ -210,6 +210,33 @@ def server_error(t, code, path):
                  "administrator), then run the validation again.")
 
 
+# Where a Sonar server usually runs under a path (behind a reverse proxy): tried when the configured URL
+# answers 404 on `/api/system/status`, to name the `path_prefix` instead of a server error.
+USUAL_PREFIXES = ("sonar", "sonarqube")
+
+
+def not_found(t):
+    """HTTP 404 on `/api/system/status`: nothing is at this path — the URL is wrong, not the server. If Sonar
+    answers UP under a usual prefix of the same host, that prefix is named."""
+    base = re.match(r"^[a-z]+://[^/]+", t["url"]).group(0)
+    for prefix in USUAL_PREFIXES:
+        url = f"{base}/{prefix}"
+        if url == t["url"].rstrip("/"):
+            continue
+        try:
+            if http(url, "/api/system/status", timeout=10).get("status"):
+                return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404), but a Sonar server "
+                             f"answers at {url}: it runs under the path /{prefix}",
+                             f"Set the instance's `path_prefix` setting to `/{prefix}` (`./alespec plugin update "
+                             "<instance>`), then check it again: `./alespec plugin check <instance>`.")
+        except Exception:  # noqa: BLE001 — a probe only: any failure means "not here"
+            continue
+    return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404): no Sonar server at this URL",
+                 "The URL is wrong, not the server: open it in a browser. If Sonar runs under a path (e.g. "
+                 "/sonar), set it in the instance's `path_prefix` setting (`./alespec plugin update <instance>`); "
+                 "the host, the scheme and the port have their own settings.")
+
+
 def refused(t, code):
     return Fatal(f"the Sonar server refused the token (HTTP {code})",
                  f"The token in `{t['token_name']}` is wrong, expired, or lacks the Browse / Execute Analysis "
@@ -224,6 +251,8 @@ def probe(t, strict):
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise refused(t, e.code)
+        if e.code == 404:
+            raise not_found(t)
         raise server_error(t, e.code, "/api/system/status")
     except Exception as e:  # noqa: BLE001 — every network error is the same answer
         raise unreachable(t, getattr(e, "reason", None) or e)

@@ -638,6 +638,26 @@ def _sr_path_prefix(ctx):
     return done(ctx, problems)
 
 
+def _sr_missing_prefix(ctx):
+    """`sonar-remote` without the path prefix of a server under `/sonar`: the 404 on `/api/system/status` is not a
+    server error — `--check` is `FAIL_FATAL` naming the prefix where the server answers, and the setting to fix."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-noprefix")
+    try:
+        kit.set_conf(prefix="/sonar", token=TOKEN)
+        port = kit.start_stub()
+        _remote_instance(root, kit, port)
+        _secret(root)
+        r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+        expect(r, 2, "FAIL_FATAL", "/sonar", "path_prefix", problems=problems, label="--check without the prefix")
+        if "server-side error" in _out(r):
+            problems.append("a missing path prefix is reported as a server error")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
 def _sr_default_port(ctx):
     """Building the address (`--check`): the missing port from the scheme (`https` → 443, `http` → 80), also
     with the prefix; a given port stays; the missing `host` and the bad `scheme` are `FAIL_FATAL` with
@@ -1039,6 +1059,7 @@ CASES = [
     ("sonar-local/fixable", _sl_fixable),
     ("sonar-local/skip-in-ci", _sl_skip_in_ci),
     ("sonar-remote/path-prefix-baseline", _sr_path_prefix),
+    ("sonar-remote/missing-prefix", _sr_missing_prefix),
     ("sonar-remote/default-port", _sr_default_port),
     ("sonar-remote/ci-pr", _sr_ci_pr),
     ("sonar-remote/ci-community", _sr_ci_community),
