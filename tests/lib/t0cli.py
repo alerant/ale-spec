@@ -792,6 +792,8 @@ def _setup_engine(ctx):
     expect(r, 0, "Commitolva", problems=problems, label="finish")
     if "/as-project-setup deploy" in r.stdout:
         problems.append("finish reports an open deploy state, although the default is `not-needed` (L37-D23)")
+    if "as-write-code-plan megáll" not in r.stdout:
+        problems.append("finish does not say that the code plan stops on the undecided test report (adam-demo)")
     branch = git(root, "branch", "--show-current").stdout.strip()
     if branch != "feature/project-setup":
         problems.append(f"finish did not commit on the setup branch: {branch}")
@@ -799,6 +801,29 @@ def _setup_engine(ctx):
             if (root / ".alespec-requests" / n).exists()]
     if left:
         problems.append(f"left after finish: {left}")
+    # the T02 recommendation comes from the categories' report files (adam-demo: `undecided` was recommended,
+    # and the first cycle's code plan stopped on it); without a report file it stays `undecided`, with the warning
+    root2, err = install(ctx, "hu", sub="proj-report")
+    if err:
+        problems.append(err)
+    else:
+        for cmd, want in (("ok", "pytest | python3 -m pytest --junitxml=junit.xml | junit.xml"),
+                          ("python3 -c pass", "undecided")):
+            alespec(ctx, root2, "setup-engine", "reset")
+            part = {k: v for k, v in SETUP_SHEET.items() if k != "report"}
+            part["run_command.unit"] = cmd
+            ans = ctx.workdir / "sheet-report.json"
+            ans.write_text(json.dumps(part, ensure_ascii=False), encoding="utf-8")
+            alespec(ctx, root2, "setup-engine", "answer", "--answers", str(ans))
+            r = alespec(ctx, root2, "setup-engine", "next", "--json")
+            try:
+                v = json.loads(r.stdout)
+                if v.get("id") != "report" or want not in str(v.get("recommendation")):
+                    problems.append(f"T02 with `{cmd}`: {v.get('id')} → {v.get('recommendation')!r}")
+                if want == "undecided" and "as-write-code-plan" not in str(v.get("reason")):
+                    problems.append(f"the undecided T02 does not warn about the code plan: {v.get('reason')!r}")
+            except ValueError:
+                problems.append(f"T02 next is not JSON: {r.stdout[:160]}")
     # section mode: only the section's questions
     r = alespec(ctx, root, "setup-engine", "next", "--section", "deploy", "--json")
     expect(r, 0, problems=problems, label="section")

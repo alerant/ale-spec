@@ -726,7 +726,7 @@ def static_questions():
         Q("ref_confluence", "refs", v_ref, lambda f, a: _conv_ref(f, "confluence") or "—"),
         Q("test_conventions", "test_conventions", v_test_conventions, lambda f, a: None),
         # ── a javasolt értékes tábla (T-sorok; `undecided` mondható) ──
-        Q("report", "report", v_report, lambda f, a: UNDECIDED, table="T02"),
+        Q("report", "report", v_report, lambda f, a: default_report(a), table="T02"),
         Q("pr_submission", "review_and_merge", v_choice("yes", "no", UNDECIDED),
           lambda f, a: "no" if a.get("provider") == "local" else ("yes" if f["sdd_mode"] == "centralized" else "no"),
           when=_vcs, table="T03", options=("yes", "no", UNDECIDED)),
@@ -912,6 +912,25 @@ def run_result(cat, a):
     return "—", "—"
 
 
+def default_report(a):
+    """A T02 ajánlása: a kategóriák sorai, amelyeknek van riport-fájlja (`run_result`) — `kategória | kategória |
+    eszköz | parancs | artefaktum; …` (a `planned` parancs a tervezett alakjával); ha egyiknek sincs, `undecided`
+    (a kódterv belépője ezen megáll — az ok és a záró üzenet kimondja)."""
+    from doc_parsers import planned_command
+    rows = []
+    for cat in _cats(a):
+        result, _fmt = run_result(cat, a)
+        cmd = (a.get(f"run_command.{cat}") or "").strip().strip("`")
+        cmd = planned_command(cmd) if planned_command(cmd) is not None else cmd
+        st_ = stack_for(cat, a) or {}
+        tool = st_.get("test_framework") or st_.get("build_tool") or "—"
+        cells = [cat, cat, tool, cmd, result]
+        if result in ("", "—") or not cmd or any(("|" in c or ";" in c) for c in cells):
+            continue
+        rows.append(" | ".join(cells))
+    return "; ".join(rows) if rows else UNDECIDED
+
+
 _FACTS = {}
 
 
@@ -1004,6 +1023,8 @@ def recommend(q, facts, answers, proposals):
                                                     "f_trial_deploy_status", "https": "f_https_everywhere",
                                                     "cycle_dev_test": "f_cycle_dev_test"}[q["id"]])
         return value, ui("se_reason_update_current", value=cur or "—")
+    if q["id"] == "report":
+        return value, ui("se_reason_report_undecided" if value == UNDECIDED else "se_reason_report_from_tests")
     if q["id"] == "deploy_state" and facts.get("deploy_globs"):
         return value, ui("se_reason_default_deploy_files", files=", ".join(facts["deploy_globs"]))
     if _fixed_default(q["id"], facts):
@@ -1990,6 +2011,8 @@ def cmd_finish(root, state, args):
     print(ui("se_committed", sha=committed) if committed else ui("se_not_committed"))
     for qid, cmd in rows:
         print("  · " + ui("se_open_row", field=ui("se_q_" + qid, category=""), cmd=cmd))
+        if qid == "report":
+            print("    " + ui("se_open_report_blocks", cmd=f"{command_prefix()}as-write-code-plan"))
     for what, cmd in planned_rows(state["answers"]):
         print("  · " + ui("se_planned_row", what=what, cmd=cmd or "—"))
     pc = HERE / "phase-close.py"
