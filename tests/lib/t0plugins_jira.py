@@ -198,7 +198,8 @@ def _read_cycle_sources(ctx):
 def _brainstorm(ctx):
     """The question anchor `brainstorm_sources`: the `read` instance reads the issue keys a question names
     (without a search), a question without a key is a JQL full-text search within `project_key` with at most
-    `search_limit` issues (`issues.md` headed by the question), `jql:` passes the JQL as it is; a `transition`
+    `search_limit` issues (`issues.md` headed by the question), `jql:` passes the JQL as it is — within `project_key`
+    when it names no scope of its own (a project, a key, a parent); a `transition`
     instance bound there is `SKIPPED` without a request."""
     problems = []
     point = "brainstorm_sources"
@@ -241,6 +242,12 @@ def _brainstorm(ctx):
                 for r in jira.srv.requests if "/search" in r["path"]]
         if jqls != ["key = AD-9"]:
             problems.append(f"jql: the JQL {jqls}")
+        jira.srv.requests.clear()
+        expect(ask(root, "jql: statusCategory != Done ORDER BY updated DESC"), 0, problems=problems, label="jql scope")
+        jqls = [urllib.parse.parse_qs(r["path"].partition("?")[2]).get("jql", [""])[0]
+                for r in jira.srv.requests if "/search" in r["path"]]
+        if jqls != ['project = "AD" AND (statusCategory != Done) ORDER BY updated DESC']:
+            problems.append(f"jql without a scope of its own is not kept within project_key: {jqls}")
     finally:
         jira.close()
     jira = FakeJira()

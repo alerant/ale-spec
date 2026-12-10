@@ -1433,8 +1433,10 @@ def _plugin_groups(ctx):
             problems.append(f"{n}: the group's shared address did not change: {st.get('base_url')!r}")
     if _cfg(root, move)["plugin_settings"].get("project_key") != "QQ":
         problems.append("the jira-move project key did not change")
-    if _cfg(root, read)["plugin_settings"].get("project_key") not in (None, "", "ZZ"):
-        problems.append("jira-read got the value of a question that does not apply to it")
+    if _cfg(root, read)["plugin_settings"].get("project_key") != "QQ":
+        problems.append("jira-read did not get the shared project key (its brainstorm search is scoped by it)")
+    if _cfg(root, done_)["plugin_settings"].get("project_key") not in (None, ""):
+        problems.append("jira-done got the value of a question that does not apply to it")
     code, out = _pty_run(root, ["plugin", "update", read, "--no-check"], {"csoport tagja": ""})
     if code != 0 or ", ".join(names) not in out:
         problems.append(f"the group member's update did not take the whole group: exit {code}: {out[-600:]}")

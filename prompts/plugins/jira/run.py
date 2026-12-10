@@ -615,13 +615,25 @@ def op_read_many(ctx, s, jira, rows, heading="Jira issues of the cycle"):
                reports=["issues.json", "issues.md"], warnings=warnings)
 
 
+# A JQL that names its own scope: a project, an issue key or a parent — `jql:` keeps it as it is.
+OWN_SCOPE_RE = re.compile(r"\b(project|key|issuekey|issue|parent)\s*(=|!=|\bin\b|\bnot\s+in\b)", re.IGNORECASE)
+
+
 def search_jql(s, query):
-    """The JQL of a brainstorm question: `jql: <query>` is taken as it is; other text is a full-text search,
+    """The JQL of a brainstorm question: `jql: <query>` is taken as it is — within `project_key` when it is set
+    and the JQL names no scope of its own (a project, an issue key, a parent); other text is a full-text search,
     within `project_key` when it is set, the newest first."""
-    if query.lower().startswith("jql:"):
-        return query[4:].strip()
-    terms = " ".join(query.replace("\\", " ").replace('"', " ").split())
     project = str(s.get("project_key") or "").strip()
+    if query.lower().startswith("jql:"):
+        jql = query[4:].strip()
+        if not project or OWN_SCOPE_RE.search(jql):
+            return jql
+        m = re.search(r"(?i)\border\s+by\b", jql)
+        where, order = (jql[:m.start()], jql[m.start():]) if m else (jql, "")
+        where = where.strip()
+        scoped = f'project = "{project}"' + (f" AND ({where})" if where else "")
+        return f"{scoped} {order.strip()}".strip()
+    terms = " ".join(query.replace("\\", " ").replace('"', " ").split())
     scope = f'project = "{project}" AND ' if project else ""
     return f'{scope}text ~ "{terms}" ORDER BY updated DESC'
 

@@ -167,7 +167,8 @@
       "shared": true,
       "when": {
         "operation": [
-          "transition"
+          "transition",
+          "read"
         ],
         "transition": [
           ""
