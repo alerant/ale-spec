@@ -116,6 +116,10 @@ the User the question with context, and that after the answer the same command c
      the chosen agent (`claude`, `copilot`, `codex`, `cursor`, `agy`; the User writes the
      secrets).
 
+   With (b) or (c) you **offer the test LLD** as the trial's input (`asdev-common.md` 8.): how
+   many of its cycles (1–3) and which steps, with a recommendation — by default the first cycle,
+   up to the phases the round touched.
+
    The recommendation comes from the round's diff: a changed skill or phase behaviour → (b) or
    (c); only scripts, tests or documentation → (a). If the list already answered it (its
    Decisions name the trials), you do not ask again: you run what it names. The answer and the

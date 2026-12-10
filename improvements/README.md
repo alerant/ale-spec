@@ -22,6 +22,7 @@ improvements/
   scripts/
     improvement-status.py      generating and checking the status table
     improvement-gate.py        the gates: next-number, doc-check (every decision has a Documentation row), can-implement (calls doc-check), can-merge (with a green targeted framework-test run, and every affected Documentation page changed), issues (the Source: line), release-issues (the issues fixed in a release)
+  ../tests/test-LLD.md         the test LLD: the input of a cycle trial (asdev tooling, not installed — asdev-common.md 8.)
   meta-improve-prompts.md      the knowledge base: the workflow, the prompt files, the design principles, the rules
   meta-improve-history-hu.md   the rounds' history (Hungarian archive), read only by search
   framework-development.md     the development process: the two stages, the checks, the statuses, the release, the framework's tests

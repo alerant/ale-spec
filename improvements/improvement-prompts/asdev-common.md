@@ -225,3 +225,24 @@ implementation; a closed round is the past.
 Every skill ends with a short message: what was made (files, commit), and **the exact next
 command**. **Only a successful close of `asdev-validate-improvement` recommends `/clear`**
 (before execution, so that `impl` starts with a fresh context); the other skills do not.
+
+## 8. The cycle trial — the test LLD
+
+Whenever an asdev skill recommends or starts a **cycle trial** (the closing question of
+`asdev-impl-improvement-from-spec`, or a live trial a list's decisions name), it **offers** that the trial runs from
+the **test LLD**: `tests/test-LLD.md` — the low-level design of the M1 order-service module (its API, the rules
+M1-R1–R7, three cycles with acceptance criteria, defaults, test levels, open questions). The file is part of the
+asdev tooling, not of the product: it is not installed, and nothing under `prompts/` names it. Its master copy lives
+in Confluence (the LLD's header says where); the repository's file is the mirror the trial gives to the trial
+project.
+
+The offer is one question with a recommendation (common rule 2.), and the User decides:
+
+- **how many cycles** — 1. the core (orders in memory, M2 called), 2. wiring M2 / M3, 3. the cancellation;
+- **which steps** — e.g. only `01`–`04`, or the whole cycle (`00`–`08`).
+
+The default recommendation: **the first cycle, up to the phases the round touched** (a changed planning phase →
+up to that phase; a change of the cycle end → the whole cycle). The answer goes into the Log. The Haiku end-to-end
+run (`--type e2e`) keeps its own input (the `textkit` example), unless the User picks the LLD for it too at this
+question. How the trial runs is the job of `/asdev-cycle-trial`.
+

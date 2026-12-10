@@ -1082,6 +1082,13 @@ skip_exemptions: []
   `doc-check` zöld), az esetszám pontosan eggyel nőtt (1154 → 1155, az őr). A referencia-jegyzék újra elfogadva (a fejléce
   angol lett). Célzott futás `20261210T061533Z-targeted`: 1155 pass, 28,3 perc; `lang-parity` (alap, `--strict`),
   `product-text`, `docs-tree` zöld.
+- 2026-12-10 — `P14` kész (`L38-D27`): az `asdev-common.md` új 8. pontja (*The cycle trial — the test LLD*): ciklus-próba
+  ajánlásakor vagy indításakor a skill felajánlja a `tests/test-LLD.md`-t, egy kérdéssel a ciklusok számáról (1–3) és a
+  lépésekről, ajánlással (alapból az 1. ciklus a kör által érintett fázisokig); a Haikus végigfutás bemenete marad a
+  `textkit`. Az `asdev-impl-improvement-from-spec` záró kérdése (b)/(c) esetén erre hivatkozik (`E25`, `E26`); a
+  `framework-development.md` 6.5 végén a teszt-LLD bekezdése, az `improvements/README.md` fájl-térképén a sora. A
+  telepített termékben nincs nyoma (`prompts/` grep: 0). A skillek újratelepítve. Célzott futás (`--since` a `P12`
+  commitja) `20261210T064637Z-targeted`: 2 pass; `lang-parity` (`--strict`), `product-text`, `docs-tree` zöld.
 
 ## 8. Végrehajtási utasítás
 
