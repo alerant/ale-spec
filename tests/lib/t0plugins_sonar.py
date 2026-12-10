@@ -650,7 +650,8 @@ def _sr_missing_prefix(ctx):
         _remote_instance(root, kit, port)
         _secret(root)
         r = _plugin_run(ctx, root, codes, "--check", REMOTE)
-        expect(r, 2, "FAIL_FATAL", "/sonar", "path_prefix", problems=problems, label="--check without the prefix")
+        expect(r, 2, "FAIL_FATAL", "/sonar", f"plugin update {REMOTE} --set path_prefix=/sonar", problems=problems,
+               label="--check without the prefix")
         if "server-side error" in _out(r):
             problems.append("a missing path prefix is reported as a server error")
     finally:

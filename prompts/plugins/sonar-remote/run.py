@@ -168,7 +168,7 @@ def resolve(ctx, s, need_cycle, community=False):
             raise Fatal("the input has no cycle id; the version of the analysis (the new code of the cycle) "
                         "cannot be set", "Run the plugin through plugin-run.py with the round folder of a cycle.")
     return {"url": url, "key": key, "base_key": base_key, "organization": organization, "token": token,
-            "token_name": token_name, "pr": pr, "ci": ci, "community": community,
+            "token_name": token_name, "pr": pr, "ci": ci, "community": community, "instance": ctx.instance,
             "wait": int(s.get("analysis_wait") or 300)}
 
 
@@ -219,6 +219,7 @@ def not_found(t):
     """HTTP 404 on `/api/system/status`: nothing is at this path — the URL is wrong, not the server. If Sonar
     answers UP under a usual prefix of the same host, that prefix is named."""
     base = re.match(r"^[a-z]+://[^/]+", t["url"]).group(0)
+    inst = t.get("instance") or "<instance>"
     for prefix in USUAL_PREFIXES:
         url = f"{base}/{prefix}"
         if url == t["url"].rstrip("/"):
@@ -227,13 +228,13 @@ def not_found(t):
             if http(url, "/api/system/status", timeout=10).get("status"):
                 return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404), but a Sonar server "
                              f"answers at {url}: it runs under the path /{prefix}",
-                             f"Set the instance's `path_prefix` setting to `/{prefix}` (`./alespec plugin update "
-                             "<instance>`), then check it again: `./alespec plugin check <instance>`.")
+                             f"Set the instance's `path_prefix` setting to `/{prefix}`: `./alespec plugin update "
+                             f"{inst} --set path_prefix=/{prefix}` — it checks the instance again at its end.")
         except Exception:  # noqa: BLE001 — a probe only: any failure means "not here"
             continue
     return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404): no Sonar server at this URL",
                  "The URL is wrong, not the server: open it in a browser. If Sonar runs under a path (e.g. "
-                 "/sonar), set it in the instance's `path_prefix` setting (`./alespec plugin update <instance>`); "
+                 f"/sonar), set it in the instance's `path_prefix` setting (`./alespec plugin update {inst}`); "
                  "the host, the scheme and the port have their own settings.")
 
 
