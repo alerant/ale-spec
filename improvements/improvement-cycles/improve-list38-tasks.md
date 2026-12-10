@@ -49,7 +49,7 @@
   - [ ] elfogadási próba: `E11`
 - [x] `P16` — `#21`: a TLS-kapu nem olvassa a `Sources`-linkeket
   - [ ] elfogadási próba: `E29`
-- [ ] `P17` — `#22`: az építő ciklus build-fogyasztói leltára, `BC1`
+- [x] `P17` — `#22`: az építő ciklus build-fogyasztói leltára, `BC1`
   - [ ] elfogadási próba: `E30`
 - [ ] `P18` — `#20`: a `03b` száraz kapu-futása, a kérésfájl, „KAPU ZÖLD”
   - [ ] elfogadási próba: `E31`

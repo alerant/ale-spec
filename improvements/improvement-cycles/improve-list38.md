@@ -996,6 +996,23 @@ skip_exemptions: []
   `cycle-artifacts.md`, `quality-gates.md`, `plugins.md` (hu, en). Referencia-jegyzék elfogadva. Célzott futás
   `20261209T224530Z-targeted`: 1065 pass, 17,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
   zöld.
+- 2026-12-10 — `P17` kész (`#22`): új `BC1` az `analyze-gate-check.py`-ban (`check_build_consumers`, a
+  `--plan-code-only` és a teljes mód): ha a terv fejléce `**A ciklus a buildet építi:** igen`, a build-szekció
+  (`[P-BUILD…]`, vagy a leltárt hordozó `[P-…]`) alatt álljon a `**Build-fogyasztói leltár:**`, és a ciklus végéig
+  futó horgonyra (`implement_check`, `validate_scan`) kötött, engedélyezett példányok (`.alespec-plugins/*/config.json`,
+  a `plugin_settings` `cmd` / `command` / `*_cmd` / `*_command` kulcsai, a teardown nélkül) és a `conventions.md`
+  `planned` sorainak parancsaiból kiolvasott Maven-, Gradle-, npm-nevek (`build_tokens`: `spotless:check` →
+  `spotless`) a build-szekcióban, a leltárban vagy a *Új függőségek* alatt szerepeljenek — különben `Must fix`,
+  célfázis `03` (a `03a`). A `BC1` már a `TRAINING_BLOCKING` halmazban állt (a lista korábbi felmérése szerint);
+  most kapott mérést. Új kulcsok: a `f_build_consumers` mező és 4 `ui` kulcs (hu, en). Szöveg: a rendes `03a` (hu,
+  en) új bekezdése a leltárról, a gyakorló `03a` (hu, en) egy pontja, a `quality-check-plan-code.md` `GC1` fordított
+  iránya, a rendes `03b` (hu, en) olvasási listája a `.alespec-plugins/*/config.json`-nal. Teszt: új
+  `analyze-gate-check/build-consumers` (`E30`: leltár és `spotless` nélkül két `BC1`, a leltárral zöld, nem építő
+  ciklusban semmi, letiltott példány nem fogyasztó, a `TRAINING_BLOCKING` tagság, a `GC1` / `03a` / `03b` szövegek).
+  Doksi: `full-flow.md`, `alespec-sdlc.md`, `quality-gates.md` (új bekezdés), `troubleshooting.md` (sor és
+  szójegyzék) — hu, en; `ale-spec-directory-structure.md`. Referencia-jegyzék elfogadva. Célzott futás
+  `20261209T235021Z-targeted`: 1066 pass, 15,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
+  zöld.
 
 ## 8. Végrehajtási utasítás
 

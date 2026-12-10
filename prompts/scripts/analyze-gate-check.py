@@ -4891,6 +4891,99 @@ def check_send_back(cycle, f, code_only=False):
         f.add("NX6", "02" if tgt == "02" else "03", ui("ag_nx6_invalid", text=nx.problem_text(cycle, (obj, kind))))
 
 
+# ── BC1 — the build consumer inventory of a cycle that builds the build system ──
+BC1_POINTS = ("implement_check", "validate_scan")  # the anchors that run until the end of the cycle
+
+
+def _plugin_run_commands(repo_root):
+    """[(instance, point, command)]: the run commands of the enabled instances bound to an anchor that runs until the
+    end of the cycle (`.alespec-plugins/*/config.json`; the keys `cmd`, `command`, `*_cmd`, `*_command` of
+    `plugin_settings`, the teardown command left out)."""
+    out = []
+    for cfg in sorted(Path(repo_root).glob(".alespec-plugins/*/config.json")):
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("enabled") is False:
+            continue
+        points = [r.get("point") for r in data.get("run") or [] if isinstance(r, dict)]
+        point = next((pt for pt in BC1_POINTS if pt in points), None)
+        if point is None:
+            continue
+        for key, value in (data.get("plugin_settings") or {}).items():
+            if not isinstance(value, str) or not value.strip() or key.startswith("teardown"):
+                continue
+            if key in ("cmd", "command") or key.endswith(("_cmd", "_command")):
+                out.append((cfg.parent.name, point, value.strip()))
+    return out
+
+
+def _planned_commands(conventions_path):
+    """[(row, command)]: the commands of the `planned — <command>` rows of `conventions.md`."""
+    import importlib.util
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return []
+    spec_ = importlib.util.spec_from_file_location("conventions_check",
+                                                   Path(__file__).resolve().parent / "conventions-check.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return [(f"{s_} · {r}", c) for s_, r, c in mod.planned_rows(text) if c]
+
+
+def build_tokens(cmd):
+    """The build-tool names a command needs (text level, deliberately weak): a Maven plugin prefix (`spotless:check` →
+    `spotless`; `g:a:v:goal` → `a`), a Gradle task (`./gradlew spotlessCheck` → `spotlessCheck`), an `npx` tool,
+    an `npm run` / `yarn` script. A command of another tool (a standalone scanner) gives none: a tool prerequisite."""
+    words = [w.strip("`'\"") for w in cmd.split()]
+    out = []
+    for i, w in enumerate(words):
+        base = w.rsplit("/", 1)[-1]
+        rest = [x for x in words[i + 1:] if x and not x.startswith("-")]
+        if base in ("mvn", "mvnw", "mvn.cmd", "mvnw.cmd"):
+            for x in rest:
+                parts = x.split(":")
+                if len(parts) >= 2 and all(parts) and "=" not in x and "/" not in x:
+                    out.append(parts[0] if len(parts) == 2 else parts[1])
+        elif base in ("gradle", "gradlew", "gradlew.bat"):
+            out += [x for x in rest if re.fullmatch(r"[A-Za-z][\w:-]*", x)]
+        elif base == "npx" and rest:
+            out.append(re.sub(r"(?<=.)@.*$", "", rest[0]))
+        elif base in ("npm", "pnpm") and len(rest) >= 2 and rest[0] in ("run", "run-script"):
+            out.append(rest[1])
+        elif base == "yarn" and rest:
+            out.append(rest[1] if rest[0] == "run" and len(rest) > 1 else rest[0])
+        else:
+            continue
+        break
+    return list(dict.fromkeys(out))
+
+
+def check_build_consumers(plan_text, conventions_path, repo_root, f):
+    """BC1 — a cycle that builds the build system (`**<f_builds_build>:** yes` in the plan header): the build section
+    (`[P-BUILD…]`) carries the build consumer inventory, and every Maven / Gradle / npm plugin or goal of the commands
+    of the bound instances (`implement_check`, `validate_scan`) and of the `planned` rows stands in the build section
+    or under *New dependencies*. Text level, deliberately weak: the main control is the inventory."""
+    m = re.search(r"\*\*" + re.escape(fld("f_builds_build")) + r":\*\*\s*(\S+)", plan_text or "")
+    if not m or m.group(1).strip("`.,").lower() not in ("igen", "yes"):
+        return
+    label = fld("f_build_consumers")
+    entries = _pid_sections(plan_text, "planned_changes")
+    build = [e for e in entries if e["id"].upper().startswith("P-BUILD") or label in "\n".join(e["lines"])]
+    build_text = "\n".join(e["cim"] + "\n" + "\n".join(e["lines"]) for e in build)
+    if label not in build_text:
+        f.add("BC1", "03", ui("ag_bc1_inventory_missing", v1=fld("f_builds_build"), v2=label))
+    seen_text = (build_text + "\n" + section_body(plan_text, sec("new_dependencies"))).lower()
+    sources = [(cmd, ui("ag_bc1_src_plugin", name=name, point=point))
+               for name, point, cmd in _plugin_run_commands(repo_root)]
+    sources += [(cmd, ui("ag_bc1_src_planned", row=row)) for row, cmd in _planned_commands(conventions_path)]
+    for cmd, src in sources:
+        for tok in build_tokens(cmd):
+            if tok.lower() not in seen_text:
+                f.add("BC1", "03", ui("ag_bc1_not_built", cmd=cmd, src=src, tok=tok, v1=sec("new_dependencies")))
+
 def _load_input_from_next():
     """The `input-from-next.py` module (a hyphenated name: loaded by path)."""
     import importlib.util
@@ -5276,6 +5369,7 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    check_build_consumers(plan_text, Path(args.conventions), Path(args.repo_root), f)
     if not code_only:
         check_no_running_env(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a

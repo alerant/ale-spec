@@ -373,7 +373,8 @@
       "f_workdir": "Munkakönyvtár",
       "f_builds_build": "A ciklus a buildet építi",
       "f_vs_module": "Modul",
-      "f_no_parallel": "Párhuzamosítás nélkül"
+      "f_no_parallel": "Párhuzamosítás nélkül",
+      "f_build_consumers": "Build-fogyasztói leltár"
     },
     "status": {
       "draft": "Piszkozat",
@@ -3792,7 +3793,11 @@
       "ta_written_stopped": "gyakorló elfogadás a megállt validálásra: {path} (a hibaleírás: {failure}, az utolsó lezárt kör: {round}) — a hibaleírás nyitva marad, a riport FAIL (megállt) marad",
       "cs_stopped_accepted": "lezárva gyakorló elfogadással (a validálás megállt): `{folder}/`, a hibaleírás: `{failure}`",
       "vg_training_waived_stopped": "gyakorló elfogadás (a megállt validálás a Felhasználó igenjével lezárult)",
-      "vg_training_accept_stopped": "⚠ GYAKORLÓ ELFOGADÁS — a validálás megállt (a hibaleírás: {failure}), és a Felhasználó igenjével lezárul; a riport FAIL (megállt) marad, a lenti ✗ sorok figyelmeztetések. Éles telepítésben ilyen nincs."
+      "vg_training_accept_stopped": "⚠ GYAKORLÓ ELFOGADÁS — a validálás megállt (a hibaleírás: {failure}), és a Felhasználó igenjével lezárul; a riport FAIL (megállt) marad, a lenti ✗ sorok figyelmeztetések. Éles telepítésben ilyen nincs.",
+      "ag_bc1_inventory_missing": "A terv fejléce `**{v1}:** igen`, de a build-szakaszban (`[P-BUILD]`) nincs `**{v2}:**` leltár: soronként egy parancs, amelyet a tervezett buildnek futtatnia kell (a `conventions.md` `planned` sorai, a ciklus végéig futó horgonyra kötött plugin-példányok, a tesztkeret), és ami futtathatóvá teszi — vagy `nem ebben a ciklusban — <ok>`.",
+      "ag_bc1_not_built": "A tervezett build nem futtatja a `{cmd}` parancsot ({src}): a `{tok}` nem szerepel a build-szakaszban (`[P-BUILD]`), a leltárban és a `{v1}` alatt sem — tervezd meg a függőséget vagy a build-plugint, vagy írd a leltárba: `nem ebben a ciklusban — <ok>`.",
+      "ag_bc1_src_plugin": "a `.alespec-plugins/{name}` példány, `{point}` horgony",
+      "ag_bc1_src_planned": "a `conventions.md` tervezett sora: {row}"
     }
   },
   "en": {
@@ -4169,7 +4174,8 @@
       "f_workdir": "Working directory",
       "f_builds_build": "The cycle builds the build system",
       "f_vs_module": "Module",
-      "f_no_parallel": "No parallel tasks"
+      "f_no_parallel": "No parallel tasks",
+      "f_build_consumers": "Build consumer inventory"
     },
     "status": {
       "draft": "Draft",
@@ -7588,7 +7594,11 @@
       "ta_written_stopped": "training acceptance of the stopped validation: {path} (the failure description: {failure}, the last closed round: {round}) — the failure description stays open, the report stays FAIL (stopped)",
       "cs_stopped_accepted": "closed with a training acceptance (the validation stopped): `{folder}/`, the failure description: `{failure}`",
       "vg_training_waived_stopped": "training acceptance (the stopped validation closed with the User's yes)",
-      "vg_training_accept_stopped": "⚠ TRAINING ACCEPTANCE — the validation stopped (the failure description: {failure}), and closes with the User's yes; the report stays FAIL (stopped), the ✗ lines below are warnings. A production install has no such thing."
+      "vg_training_accept_stopped": "⚠ TRAINING ACCEPTANCE — the validation stopped (the failure description: {failure}), and closes with the User's yes; the report stays FAIL (stopped), the ✗ lines below are warnings. A production install has no such thing.",
+      "ag_bc1_inventory_missing": "The plan header says `**{v1}:** yes`, but the build section (`[P-BUILD]`) has no `**{v2}:**` inventory: one line per command the planned build has to run (the `planned` rows of `conventions.md`, the plugin instances bound to an anchor that runs until the end of the cycle, the test framework), with what makes it runnable — or `not in this cycle — <reason>`.",
+      "ag_bc1_not_built": "The planned build does not run the `{cmd}` command ({src}): `{tok}` is neither in the build section (`[P-BUILD]`), nor in the inventory, nor under `{v1}` — plan the dependency or the build plugin, or write it into the inventory: `not in this cycle — <reason>`.",
+      "ag_bc1_src_plugin": "the `.alespec-plugins/{name}` instance, anchor `{point}`",
+      "ag_bc1_src_planned": "a planned row of `conventions.md`: {row}"
     }
   }
 }

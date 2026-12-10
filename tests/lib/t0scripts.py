@@ -8637,6 +8637,13 @@ for c in cases:
         agc.check_http_everywhere("", text, "conv.md", f)
     elif c["check"] == "ev5":
         agc.check_target_environment(text, f)
+    elif c["check"] == "bc1":
+        import os
+        open("conventions.md", "w", encoding="utf-8").write(c.get("conv", ""))
+        for name, cfg in c.get("plugins", {}).items():
+            os.makedirs(os.path.join(".alespec-plugins", name), exist_ok=True)
+            open(os.path.join(".alespec-plugins", name, "config.json"), "w", encoding="utf-8").write(json.dumps(cfg))
+        agc.check_build_consumers(text, "conventions.md", ".", f)
     elif c["check"] == "ti1":
         agc.check_test_ids(text, f)
     elif c["check"] == "tr":
@@ -9292,6 +9299,48 @@ def _ag_tls_sources(ctx):
     want = [[], ["HT2"], ["HT2"], [], []]
     if r.returncode != 0 or rules is None or [[x for x in g if x in ("HT1", "HT2")] for g in rules] != want:
         problems.append(f"#21: rc={r.returncode} {got} (want {want}) — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+BC_PLAN = ("# Terv\n\n**{f_builds_build}:** {builds}\n\n## {planned_changes}\n\n### [P-BUILD] A Maven build\n\n"
+           "- `pom.xml`: a fordítás és a tesztek{extra}\n\n## {new_dependencies}\n\n- `junit-jupiter` 5.10\n")
+BC_INVENTORY = ("\n\n**{f_build_consumers}:**\n\n- `mvn -B -ntp spotless:check` — a `spotless-maven-plugin` 2.43 "
+                "(`[P-BUILD]`)\n- `mvn -B test` — a `maven-surefire-plugin`")
+BC_SPOTLESS = {"plugin": "command", "enabled": True, "run": [{"point": "implement_check", "priority": 10}],
+               "plugin_settings": {"cmd": "mvn -B -ntp spotless:check", "teardown_cmd": "mvn -B clean:clean"}}
+
+
+def _ag_build_consumers(ctx):
+    """E30 — `#22`: in a cycle that builds the build system, with an instance bound to `implement_check` running
+    `mvn -B -ntp spotless:check`, a build section without `spotless` gets `BC1` (target phase `03`) — and without the
+    inventory a second one; with `spotless` in the inventory it is green; a cycle that does not build (no header)
+    gets nothing; a disabled instance and the teardown command are not consumers; `BC1` blocks in a training
+    install too (`TRAINING_BLOCKING`); the reverse direction stands in `GC1` and the `03b` reads the instances."""
+    secs = ["planned_changes", "new_dependencies"]
+    flds = ["f_builds_build", "f_build_consumers"]
+
+    def case(builds="igen", extra="", plugins=None):
+        return {"check": "bc1", "secs": secs, "flds": flds, "plugins": {"01-spotless": BC_SPOTLESS} if plugins is None else plugins,
+                "plan": BC_PLAN.replace("{builds}", builds).replace("{extra}", extra)}
+    off = dict(BC_SPOTLESS, enabled=False)
+    cases = [case(), case(extra=BC_INVENTORY), case(builds="nem"), case(plugins={"01-spotless": off}),
+             case(extra=BC_INVENTORY.replace("spotless", "formatter"))]
+    r, got = _ag_probe(ctx, cases)
+    want = [[["BC1", "03"], ["BC1", "03"]], [], [], [["BC1", "03"]], [["BC1", "03"]]]
+    problems = []
+    if r.returncode != 0 or got is None or [sorted(g) for g in got] != want:
+        problems.append(f"BC1: rc={r.returncode} {got} (want {want}) — {(r.stderr or '').strip()[-300:]}")
+    agc = (SCRIPTS / "analyze-gate-check.py").read_text(encoding="utf-8")
+    block = re.search(r"TRAINING_BLOCKING = frozenset\(\{(.*?)\}\)", agc, re.S)
+    if not block or '"BC1"' not in block.group(1):
+        problems.append("BC1 is not in TRAINING_BLOCKING")
+    for lang_, gc1, reads in (("hu", "fordított irány", ".alespec-plugins/*/config.json"),
+                              ("en", "reverse direction", ".alespec-plugins/*/config.json")):
+        if gc1 not in (ROOT / "prompts" / f"shared-{lang_}" / "quality-check-plan-code.md").read_text(encoding="utf-8"):
+            problems.append(f"shared-{lang_}/quality-check-plan-code.md: GC1 without the reverse direction")
+        if reads not in (ROOT / "prompts" / f"skills-{lang_}" / "03b-write-test-plan.md").read_text(encoding="utf-8"):
+            problems.append(f"skills-{lang_}/03b-write-test-plan.md: does not read {reads}")
+        if "f_build_consumers" not in (ROOT / "prompts" / f"skills-{lang_}" / "03a-write-code-plan.md").read_text(encoding="utf-8"):
+            problems.append(f"skills-{lang_}/03a-write-code-plan.md: no build consumer inventory")
     return done(ctx, problems)
 
 EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
@@ -12393,6 +12442,7 @@ CASES += [
     ("input-from-next/rule-texts", _nx_rule_texts),
     ("input-from-next/03b-entry-gate", _03b_entry_gate_texts),
     ("analyze-gate-check/tls-sources", _ag_tls_sources),
+    ("analyze-gate-check/build-consumers", _ag_build_consumers),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

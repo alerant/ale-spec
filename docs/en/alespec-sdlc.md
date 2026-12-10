@@ -74,7 +74,7 @@ version sync table (module · working directory · command) of the `## Versionin
 project's own tooling**, not by the framework. That is what keeps the framework
 ecosystem-neutral.
 
-**The first cycle builds the build.** In an empty (or half-built) repository the setup writes the build-dependent rows — test execution, report, version sync — as `planned — <the planned command>`: the phases do not stop on them, `07` and `09` do. `01` takes the list of `conventions-check.py planned` as a mandatory item of the next cycle; the plan's header says `The cycle builds the build system: yes`, and the cycle rewrites the rows to the real command — the probe runs in its own validation (after the pattern of the cycle that builds the deployer).
+**The first cycle builds the build.** In an empty (or half-built) repository the setup writes the build-dependent rows — test execution, report, version sync — as `planned — <the planned command>`: the phases do not stop on them, `07` and `09` do. `01` takes the list of `conventions-check.py planned` as a mandatory item of the next cycle; the plan's header says `The cycle builds the build system: yes`, the plan lists in an inventory what the build has to run (the planned rows, the bound plugin instances, the test framework), and the cycle rewrites the rows to the real command — the probe runs in its own validation (after the pattern of the cycle that builds the deployer).
 
 ### A worked example
 
