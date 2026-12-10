@@ -77,7 +77,7 @@ Javasolj egy rövid, kebab-case nevet (`[a-z0-9-]`), és erősítsd meg. Utána 
 python3 <platform-scripts-mappa>/cycle-renumber.py --insert <név> [--flow quick-flow] --dry-run --json
 ```
 
-A script keresi meg a futó ciklust (a `06`–`09` sávban álló aktív nyitott ciklus, a commitjaiból; ha a sáv üres, a mostani ág ciklusa), és kiírja, mi tolódik: régi → új mappa és ág, a küszöb, az új ciklus mappája. **`exit 1` → megállt**, a kimenet a teendővel — szó szerint add tovább: piszkos munkafa; alsorszámos futó ciklus, vagy egy nyitott hibajavító ciklus előtte (előbb azt kell lezárni); a ciklusvégen tartó futó ciklus; ha nem egyértelmű, melyik a futó, kérdezd meg a felhasználót, és hívd újra a `--running NN`-nel. A futó ciklus fázisa:
+A script keresi meg a futó ciklust (a `06`–`09` sávban álló aktív nyitott ciklus, a commitjaiból; ha a sáv üres, a mostani ág ciklusa), és kiírja, mi tolódik: régi → új mappa és ág, a küszöb, az új ciklus mappája. **`exit 1` → megállt**, a kimenet a teendővel — szó szerint add tovább: piszkos munkafa; egy eltolódó ciklus nyitott külső review-ja (előbb azt kell végigvinni vagy lezárni); quick-flow-ban a projekt első, még le nem zárt teljes ciklusa (az első ciklus csak teljes lehet — ilyenkor a teljes flow-t ajánld); alsorszámos futó ciklus, vagy egy nyitott hibajavító ciklus előtte (előbb azt kell lezárni); a ciklusvégen tartó futó ciklus; ha nem egyértelmű, melyik a futó, kérdezd meg a felhasználót, és hívd újra a `--running NN`-nel. A futó ciklus fázisa:
 
 ```bash
 python3 <platform-scripts-mappa>/cycle-status.py specs/<a futó ciklus mappája>
@@ -85,7 +85,7 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/<a futó ciklus mappája>
 
 ## 3. A flow — teljes vagy quick-flow
 
-Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-flow`**, ha a feladat 3–4 lépésben, egy menetben megvalósítható, egy komponenst érint, és nem kér architektúrális döntést; különben **teljes flow**. A döntés a felhasználóé. Egy kérdésben mutasd meg a `--dry-run` tervét is — az eltolódó ciklusokat —, és kérd a jóváhagyást.
+Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-flow`**, ha a feladat 3–4 lépésben, egy menetben megvalósítható, egy komponenst érint, és nem kér architektúrális döntést; különben **teljes flow**. **A quick-flow csak akkor választható, ha a projektnek már van lezárt teljes ciklusa** (létezik a `docs-generated/system-overview.md`): az első ciklus mindig teljes — a quick-flow a generált dokumentációt csak frissíti, nem építi fel; ha még nincs, csak a teljes flow-t ajánld, és mondd meg, miért. A döntés a felhasználóé. Quick-flow választásánál a `--dry-run`-t a `--flow quick-flow` kapcsolóval futtasd újra — az őr az átszámozás előtt áll meg. Egy kérdésben mutasd meg a `--dry-run` tervét is — az eltolódó ciklusokat —, és kérd a jóváhagyást.
 
 ## 4. A futó ciklus munkája commitolva (`PE1`)
 
@@ -95,7 +95,7 @@ Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-fl
 python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/<a futó ciklus mappája> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"
 ```
 
-Commitolatlan munkával az átszámozás nem indul (a script ágat vált).
+A commit a ciklus mappáját és minden követett változást (a kódot) viszi; egy új, még nem követett fájl a `--add <fájl>` kapcsolóval megy (fájlonként egy). Commitolatlan munkával az átszámozás nem indul (a script ágat vált).
 
 ## 5. Az átszámozás — egy hívás
 
@@ -105,7 +105,7 @@ python3 <platform-scripts-mappa>/cycle-renumber.py --insert <név> [--flow quick
 
 A script minden eltolódó ciklust a **saját ágán** számoz át (mappa, ág, a roadmap és a `specs/renumber-log.md` napló, a futó ciklusnál a `suspended.md` az `<field:f_priority_cycle>` mezővel, egy `cycle-<új>: renumber (…)` commit), a bekötött pluginok régi ciklus-adatait törli (például a Sonar-plugin régi kulcsait `local` módban), végül visszavált a fő ágra, és megnyitja az új ciklus ágát — a roadmapot és a naplót a futó ciklus ágáról veszi át. A kimenetében az `opened` (`folder`, `branch`, `roadmap_insert_before`). Kézzel ne nevezz át ágat vagy mappát.
 
-- **Pusholt ágak** (`pushed`): a távolin a régi néven állnak. A kimenet kódblokkjának parancsait (`git push -u origin <új ág>`, `git push origin --delete <régi ág>`) **egy külön jóváhagyás után** futtatod — push nélkül a régi távoli ágat a keret kihagyja (`cycle-open.py --list-open`), de a csapat a régi néven látja.
+- **Pusholt ágak** (`pushed`): a távolin a régi néven állnak. A `pushed` lista minden párjára két parancsot (`git push -u origin <new>`, `git push origin --delete <old>`; a `--json` nélküli kimenet kódblokkja ugyanezeket írja ki) **egy külön jóváhagyás után** futtatod — push nélkül a régi távoli ágat a keret kihagyja (`cycle-open.py --list-open`), de a csapat a régi néven látja.
 - **Munkafás ág** (`worktrees`): ott számozódott át; a munkafa mappájának átnevezését (`git worktree move`) csak a felhasználó jóváhagyásával.
 - **`exit 1` az új ág nyitásánál:** az átszámozás kész, az új ág nem nyílt meg — a kimenet parancsát a hiba javítása után a fő ágon állva futtasd.
 

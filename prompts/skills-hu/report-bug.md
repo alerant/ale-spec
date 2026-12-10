@@ -150,7 +150,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
 
 **A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize` — ezt a jelölő kényszeríti ki. **Ha a futó ciklus már felfüggesztve áll** (egy korábbi hibajavító ciklus miatt), az 1–2. lépés kimarad. **Futó ciklus nélkül** az 1–2. lépés is kimarad, és az új ciklus fő sorszámot kap (5. pont, `--before` nélkül).
 
-1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. Commitolatlan munkával **ne válts ágat**.
+1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. A commit a ciklus mappáját és minden követett változást (a kódot) viszi; egy új, még nem követett fájl a `--add <fájl>` kapcsolóval megy. Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
 
    ```md

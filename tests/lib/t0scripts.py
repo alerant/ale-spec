@@ -10373,6 +10373,87 @@ class _Sub:
         return getattr(self._ctx, name)
 
 
+def _crn_guards_and_titles(ctx):
+    """The guards stop BEFORE anything moves: `--flow quick-flow` with no closed full cycle yet (no
+    `docs-generated/system-overview.md`), and an open external review of a cycle that would move (its digest on the
+    review branch, `Várakozik`). After an insertion the title of the moved folder's documents carries the new number,
+    while a quoted text of the roadmap (an LLD chapter title) and a one-digit numbering stay; the commit before the
+    suspension (`report-bug-presuspend`) takes the tracked code too."""
+    problems = []
+
+    def frozen(root):
+        return git(root, "for-each-ref", "--format=%(refname) %(objectname)").stdout
+
+    # 1. the first cycle: quick-flow before it is refused, nothing moves
+    sub = ctx.workdir / "first"
+    sub.mkdir()
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    before = frozen(root)
+    r, d = _rn(ctx, root, "--insert", "x", "--flow", "quick-flow")
+    if r.returncode != 1 or "system-overview.md" not in (d.get("stopped") or "") or frozen(root) != before:
+        problems.append(f"first cycle: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
+    _overview(root)
+    r, d = _rn(ctx, root, "--insert", "x", "--flow", "quick-flow", "--dry-run")
+    if r.returncode != 0 or not str(d.get("new_folder", "")).endswith("cycle-13_priority_quick-flow_x"):
+        problems.append(f"after a full cycle: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
+
+    # 2. an open external review on the running cycle's review branch
+    sub = ctx.workdir / "review"
+    sub.mkdir()
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    git(root, "switch", "-q", "-c", "feature/cycle-13-fut--review-02", "feature/cycle-13-fut")
+    d13 = root / "specs/cycle-13-fut/external-review"
+    d13.mkdir(parents=True)
+    (d13 / "pr-7-spec.md").write_text(
+        "# Külső review — PR #7 (spec)\n\n**Státusz:** Várakozik\n**PR:** https://example.test/pr/7 (#7)\n"
+        "**Tárgy:** spec\n**Célfázis:** 02\n**Review-ág:** `feature/cycle-13-fut--review-02`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 02-review (PR #7)")
+    git(root, "switch", "-q", "main")
+    before = frozen(root)
+    r, d = _rn(ctx, root, "--insert", "x")
+    if r.returncode != 1 or "PR #7" not in (d.get("stopped") or "") or frozen(root) != before:
+        problems.append(f"open review: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
+    git(root, "switch", "-q", "feature/cycle-13-fut--review-02")
+    (d13 / "pr-7-spec.md").write_text((d13 / "pr-7-spec.md").read_text(encoding="utf-8")
+                                      .replace("Várakozik", "Elfogadva"), encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-13: accepted")
+    git(root, "switch", "-q", "main")
+    r, d = _rn(ctx, root, "--insert", "x", "--dry-run")
+    if r.returncode != 0:
+        problems.append(f"accepted review: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
+
+    # 3. titles and the roadmap's quoted text; the commit before the suspension
+    sub = ctx.workdir / "titles"
+    sub.mkdir()
+    rm = RN_ROADMAP.replace("- y\n", '- y\n\n**Tervezési bemenet:** `docs/LLD.md`, "Cycle 13 — Core", a cycle-1 forgatókönyv\n')
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": rm})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    git(root, "switch", "-q", "feature/cycle-13-fut")
+    (root / "specs/cycle-13-fut/spec.md").write_text("# Cycle 13: fut\n\nA Cycle 14 előtt.\n", encoding="utf-8")
+    (root / "specs/cycle-13-fut/plan.md").write_text("# Cycle 13: fut — Terv\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 03a-plan")
+    (root / "src/cycle-13-fut.py").write_text("x = 2\n", encoding="utf-8")
+    r = script(ctx, "phase-commit.py", "--phase", "report-bug-presuspend", "--cycle", "specs/cycle-13-fut",
+               "--message", "cycle-13: 06-implement — felfüggesztés előtt", cwd=root)
+    left = git(root, "status", "--porcelain", "--untracked-files=no").stdout.strip()
+    if r.returncode != 0 or left:
+        problems.append(f"presuspend: rc={r.returncode} left={left!r} {(r.stdout + r.stderr)[-200:]}")
+    git(root, "switch", "-q", "main")
+    r, d = _rn(ctx, root, "--insert", "x")
+    if r.returncode != 0:
+        return done(ctx, problems + [f"titles: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-300:]}"])
+    spec = _show(root, "feature/cycle-14-fut", "specs/cycle-14-fut/spec.md") or ""
+    plan = _show(root, "feature/cycle-14-fut", "specs/cycle-14-fut/plan.md") or ""
+    if not spec.startswith("# Cycle 14: fut") or "A Cycle 14 előtt." not in spec or not plan.startswith("# Cycle 14: fut"):
+        problems.append(f"titles: {spec[:60]!r} {plan[:40]!r}")
+    rmt = _show(root, "feature/cycle-14-fut", "specs/roadmap.md") or ""
+    if '"Cycle 13 — Core"' not in rmt or "a cycle-1 forgatókönyv" not in rmt:
+        problems.append(f"the roadmap's quoted text moved: {rmt[-200:]!r}")
+    return done(ctx, problems)
+
+
 def _crn_running_cycle(ctx):
     """The running cycle: next to the 13 standing in `06` (it committed code) and a 14 opened in a planning window
     the 13 — both shift; if the band is empty and `HEAD` is on the main branch, two active cycles → stop."""
@@ -11973,6 +12054,7 @@ CASES = [
     ("cycle-renumber/insert-twice", _crn_insert_twice),
     ("cycle-renumber/stops", _crn_stops),
     ("cycle-renumber/running-cycle", _crn_running_cycle),
+    ("cycle-renumber/guards-and-titles", _crn_guards_and_titles),
     ("roadmap-merge/renumbered", _rmerge_renumbered),
     ("write-scope-check/renumbered-base", _wsc_renumbered_base),
     ("pr-round/renumbered-doc-sync", _pr_renumbered_doc_sync),

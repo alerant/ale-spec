@@ -98,7 +98,8 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           módosított követett fájlok + --add
   validate-quick-flow --message           előtte `alespec-version --stamp`; ugyanígy
   synchronize-cycle  synchronize-cycle    a `suspended.md` törlése (a script törli és stage-eli)
-  report-bug-presuspend --message         a futó ciklus mappája · záró üzenet nélkül
+  report-bug-presuspend --message         a futó ciklus mappája + minden követett változás (a kód;
+                                          új fájl: `--add`) · záró üzenet nélkül
   report-bug-suspend suspended (report-bug)  csak a suspended.md · záró üzenet nélkül
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
@@ -172,7 +173,9 @@ PHASES = {
     "quick-flow-impl": (None, False, "cycle+tracked", "quick-flow", "quick-flow-implement"),
     "validate-quick-flow": (None, False, "cycle+tracked", "validate-quick-flow", "validate-quick-flow"),
     "synchronize-cycle": ("synchronize-cycle", False, "suspended-removed", "synchronize-cycle", None),
-    "report-bug-presuspend": (None, False, "cycle", None, None),
+    # the running cycle's work before the suspension: the folder AND every tracked change (the code of a
+    # cycle in 06–09) — the branch switch that follows needs a clean tree; a new file goes with `--add`
+    "report-bug-presuspend": (None, False, "cycle+tracked", None, None),
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),

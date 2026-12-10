@@ -148,7 +148,7 @@ sys.dont_write_bytecode = True
 from lang_keys import doc, fld, ui  # noqa: E402
 import cycle_ids  # noqa: E402
 from cycle_ids import fmt, heading_id, parse, parse_all, to_id  # noqa: E402
-from roadmap_ids import (DELETED_MARK, ENTRY_RE, H2_RE, REF_RE, _renumber_refs,  # noqa: E402,F401
+from roadmap_ids import (DELETED_MARK, ENTRY_RE, H2_RE, REF_RE, _renumber_refs, iter_refs,  # noqa: E402,F401
                          apply_renumber, deleted_title, deleted_titles, plan_renumber, ref_id,
                          roadmap_segments)
 
@@ -547,7 +547,7 @@ def roadmap_state(text, started):
         if seg["kind"] == "deleted":
             continue
         for i in range(seg["start"], seg["end"]):
-            for m in REF_RE.finditer(lines[i]):
+            for m in iter_refs(lines[i]):
                 if ref_id(m) not in known:
                     errors.append(ui("co_rm_dangling", line=i + 1, ref=m.group(0), text=lines[i].strip()[:120]))
     behind = [e for e in planned if e["n"] <= top]
@@ -681,7 +681,7 @@ def roadmap_mode(args, root, vcs):
             if seg["kind"] == "deleted" or seg is target:
                 continue
             for i in range(seg["start"], seg["end"]):
-                if any(ref_id(m) == drop for m in REF_RE.finditer(st["lines"][i])):
+                if any(ref_id(m) == drop for m in iter_refs(st["lines"][i])):
                     refs.append(ui("co_rm_ref_line", line=i + 1, text=st["lines"][i].strip()[:160]))
         if refs:
             return fail(args, 1, "\n".join([ui("co_rm_drop_referenced", n=fmt(drop))] + refs), data)

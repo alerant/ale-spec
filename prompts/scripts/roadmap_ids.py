@@ -74,16 +74,44 @@ def roadmap_segments(text):
     return lines, segs
 
 
+# Idézőjeles szakasz (`"…"`, `„…”`, `“…”`): egy külső dokumentum címe vagy szövege (például a
+# roadmap `Tervezési bemenet` sorában az LLD egy fejezetcíme, `"Cycle 1 — Core"`) — nem a
+# roadmap ciklusára mutat, az átszámozás nem írja át.
+QUOTED_RE = re.compile(r'"[^"\n]*"|„[^”\n]*”|“[^”\n]*”')
+
+
+def _is_cycle_ref(m):
+    """Egy `REF_RE` találat a roadmap ciklusára mutat-e: a keret mindig két jeggyel ír (`Cycle 07`,
+    `cycle-07`); az egyjegyű szám (`Cycle 1`, `cycle-1`) egy külső dokumentum számozása."""
+    digits = m.group(0)[len(m.group(1)) + len(m.group(2)):].split(".", 1)[0]
+    return len(digits) >= 2
+
+
+def iter_refs(line):
+    """A sor ciklus-hivatkozásai (`REF_RE` találatok): az idézőjeles szakaszon (`QUOTED_RE`) kívül,
+    és csak a kétjegyűek (`_is_cycle_ref`) — az átszámozás és a roadmap-ellenőrzés ugyanezeket látja."""
+    quoted = [(q.start(), q.end()) for q in QUOTED_RE.finditer(line)]
+    for m in REF_RE.finditer(line):
+        if _is_cycle_ref(m) and not any(a <= m.start() < b for a, b in quoted):
+            yield m
+
+
 def _renumber_refs(line, mapping):
     """A régi → új leképezés egy soron (`Cycle 07` → `Cycle 10`, `cycle-07` → `cycle-10`),
     két menetben (ideiglenes jelölővel), hogy a láncolt eltolás ne ütközzön. Az alsorszámos
-    hivatkozás (`Cycle 12.1`) nem változik."""
+    hivatkozás (`Cycle 12.1`) nem változik; az idézőjeles szakasz (`QUOTED_RE`) és a nem kétjegyű,
+    egyjegyű szám (`Cycle 1`, `cycle-1` — a keret mindig két jeggyel ír, ez egy külső dokumentum
+    számozása) sem."""
     def tmp(m):
         n = int(m.group(3))
-        if m.group(4) or n not in mapping:
+        if m.group(4) or n not in mapping or not _is_cycle_ref(m):
             return m.group(0)
         return f"{m.group(1)}{m.group(2)}\x00{mapping[n]}\x00"
-    line = REF_RE.sub(tmp, line)
+    parts, last = [], 0
+    for q in QUOTED_RE.finditer(line):
+        parts += [REF_RE.sub(tmp, line[last:q.start()]), q.group(0)]
+        last = q.end()
+    line = "".join(parts) + REF_RE.sub(tmp, line[last:])
     return re.sub(r"\x00(\d+)\x00", lambda m: f"{int(m.group(1)):02d}", line)
 
 
@@ -151,7 +179,7 @@ def shift_roadmap(text, threshold, keep=()):
               and "✅" in s["title"]}
     nums = {s["num"][0] for s in segs if s["kind"] == "cycle" and len(s["num"]) == 1}
     for i in range(len(lines)):
-        for m in REF_RE.finditer(lines[i]):
+        for m in iter_refs(lines[i]):
             if not m.group(4):
                 nums.add(int(m.group(3)))
     mapping = {n: n + 1 for n in nums if n >= t and n not in closed and n not in set(keep)}

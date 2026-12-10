@@ -150,7 +150,7 @@ The question shows the severity too: from it the user decides whether suspending
 
 **The running cycle does not continue in parallel, it is SUSPENDED**: there is still one cycle working at a time, so `PW1` is not violated. The suspension is regular if everything is committed and `as-synchronize` runs on returning — this is enforced by the marker. **If the running cycle is already suspended** (because of an earlier bugfix cycle), steps 1–2 are skipped. **Without a running cycle** steps 1–2 are skipped too, and the new cycle gets a main number (point 5, without `--before`).
 
-1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it; if yes: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <phase tag> — before suspension"`. **Do not switch branches** with uncommitted work.
+1. **Everything committed onto the branch of the running cycle (`PE1`).** `git status --short` — with uncommitted work ask whether you may commit it; if yes: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <phase tag> — before suspension"`. The commit takes the cycle's folder and every tracked change (the code); a new, not yet tracked file goes with the `--add <file>` switch. **Do not switch branches** with uncommitted work.
 2. **The suspension marker** — into the folder of the running cycle, committed:
 
    ```md

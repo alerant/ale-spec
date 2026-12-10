@@ -22,13 +22,17 @@ A menet:
      munkafa nem tiszta; a futó ciklus alsorszámos; egy nyitott hibajavító ciklus áll előtte (egy
      `NN-1.M` még nem olvadt be — előbb azt kell lezárni); a futó ciklus a ciklusvégen tart (van
      `08-doc-sync` commitja); egy eltolódó ciklus mappájában nem követett, nem a keret futási
-     termékei közé tartozó fájl áll;
+     termékei közé tartozó fájl áll; egy eltolódó ciklusnak nyitott külső review-ja van (a
+     kivonat-fájl `Várakozik` / `Módosítást kér` állapotú — az ág átnevezése a PR célját
+     törölné); `--flow quick-flow` mellett még nincs `docs-generated/system-overview.md` (a
+     projekt első ciklusa csak teljes lehet — a `cycle-open.py` őre, az átszámozás ELŐTT);
   2. az eltolás: minden nyitott ciklus-ág, amelynek egész száma `NN` vagy nagyobb (a futó, a
      tervezési ablak ágai, egy felfüggesztett), a legnagyobbtól lefelé, a SAJÁT ágán: a
      roadmap felzárkóztatása a napló rajta még nem szereplő soraival, majd az eltolás
      (`roadmap_ids.shift_roadmap`: a nem lezárt címsorok és a rájuk mutató hivatkozások — az
      ág nélküli tervezett szakaszok is), a teljes napló (`specs/renumber-log.md`), `git mv` a
      mappára, a mappa ciklus-hivatkozásai (`suspended.md`, `cycle-design-input.md` mezői), a
+     mappa dokumentumainak címsora (`# Cycle 07: …` → `# Cycle 08: …`), a
      futó ciklusnál a `suspended.md` (`Előrevett ciklus` mezővel), egy commit
      (`cycle-<új>: renumber (cycle-<régi> → cycle-<új>)`), és `git branch -m`. Egy csak távoli
      ág helyi követő ágat kap (`git switch`); egy másik munkafában kivett ág ott dolgozódik fel
@@ -218,6 +222,64 @@ def worktrees(root):
     return res
 
 
+OPEN_REVIEW_STATES = ("er_waiting", "er_changes_requested")
+
+
+def open_reviews(root, items):
+    """The open external reviews (PR / MR) of the cycles that would move: renaming the cycle branch deletes
+    the target of the PR, and the review branch and the digest keep the old name. The digest is read from the
+    cycle branch and from its review branches (`<branch>--review-<phase>`, local and remote) — the
+    `/as-external-review-create` commits it on the review branch first."""
+    erc = _load("_external_review_check", "external-review-check.py")
+    found = []
+    for i in items:
+        if not i["folder"] or not i["branch"]:
+            continue
+        refs = [i["ref"]] if i["ref"] else []
+        listed = out(["for-each-ref", "--format=%(refname)", f"refs/heads/{i['branch']}--review-*",
+                      f"refs/remotes/origin/{i['branch']}--review-*"], root) or ""
+        refs += [r for r in listed.split() if r]
+        seen = set()
+        for ref in refs:
+            names = (out(["ls-tree", "-r", "--name-only", ref, "--", f"{i['folder']}/external-review/"], root)
+                     or "").split()
+            for n in names:
+                p = Path(n)
+                if not erc.EXTRACT_RE.match(p.name):
+                    continue
+                try:
+                    x = erc.read_extract(p, text=out(["show", f"{ref}:{n}"], root) or "", shown=f"{ref}:{n}")
+                except Exception:  # noqa: BLE001 — a malformed digest is the review gate's job
+                    continue
+                if x["status"] in OPEN_REVIEW_STATES and x["pr"] not in seen:
+                    seen.add(x["pr"])
+                    found.append(f"`{i['folder']}` — PR #{x['pr']} ({x['url'] or '—'})")
+    return found
+
+
+TITLE_RE = re.compile(r"^#\s")
+
+
+def shift_titles_in(folder, old, new):
+    """The title line (the first `# ` heading) of the top-level documents of the moved cycle's folder:
+    `# Cycle 07: name` → `# Cycle 08: name` (only the cycle's own number); True, if something changed."""
+    changed = False
+    for f in sorted(Path(folder).glob("*.md")):
+        try:
+            lines = f.read_text(encoding="utf-8").split("\n")
+        except OSError:
+            continue
+        for k, line in enumerate(lines[:12]):
+            if TITLE_RE.match(line):
+                new_line = _renumber_refs(line, {old: new})
+                if new_line != line:
+                    lines[k] = new_line
+                    f.write_text("\n".join(lines), encoding="utf-8")
+                    changed = True
+                break
+    return changed
+
+
 def plan(root, text, vcs, args):
     """A terv: (data, megállás szövege | None)."""
     main = CO.main_branch(text)
@@ -247,6 +309,10 @@ def plan(root, text, vcs, args):
             return data, ui("crn_no_running_novcs", names=", ".join(f"`{i['folder']}`" for i in active) or "—")
     rid = to_id(running["id"])
     data["running"] = {"folder": running["folder"], "branch": running["branch"], "id": fmt(rid)}
+    # the project's first cycle is always a full one — checked here, before anything moves
+    if args.flow == "quick-flow":
+        if CO.first_cycle_block(Path(root), argparse.Namespace(flow="quick-flow", bugfix=None)):
+            return data, ui("crn_first_cycle_full", path=CO.SYSTEM_OVERVIEW, name=args.insert)
     if len(rid) > 1:
         return data, ui("crn_running_sub", folder=running["folder"])
     if vcs:
@@ -263,6 +329,9 @@ def plan(root, text, vcs, args):
     shifted = sorted([i for i in items if to_id(i["id"]) and len(to_id(i["id"])) == 1
                       and to_id(i["id"])[0] >= rid[0]], key=lambda i: to_id(i["id"]), reverse=True)
     if vcs:
+        reviews = open_reviews(root, shifted)
+        if reviews:
+            return data, ui("crn_open_review", reviews="; ".join(reviews))
         for i in shifted:
             if i["folder"] and Path(root, i["folder"]).is_dir() and i["branch"] == running["branch"]:
                 bad = runtime_only(root, i["folder"].split("/", 1)[-1])
@@ -318,6 +387,7 @@ def apply_on_tree(cwd, s, rows_full, new_row, mapping, running_marker, vcs=True,
             old_dir.rename(new_dir)
         for name in ("suspended.md", "cycle-design-input.md"):
             shift_refs_in(new_dir / name, mapping)
+        shift_titles_in(new_dir, to_id(s["from_id"])[0], to_id(s["to_id"])[0])
         if running_marker:
             (new_dir / "suspended.md").write_text(running_marker, encoding="utf-8")
 
