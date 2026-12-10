@@ -42,7 +42,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a kód-terv percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, a nem kellő táblák üresen, jelölve maradnak, és a fázis megerősítés nélkül zár. Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
+> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a kód-terv percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, a nem kellő táblák üresen, jelölve maradnak, és a fázis csak egyet kérdez: a záráskor, kész-e a kód-terv (vagy külső review-ra megy). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
@@ -231,7 +231,7 @@ _Egy-két mondat: mi sülhet el rosszul._
 - **TLS:** egy kitöltött `<sec:plan_tls_connections>` sornál a nem a projekt által készített kapcsolat `<field:f_tls_local>` cellája `— (nem tesztelhető: <ok>)`.
 - **Build-fogyasztói leltár (BC1):** ha a fejléc `**<field:f_builds_build>:** igen`, a build-szekció `[P-BUILD]` azonosítót kap, alatta `**<field:f_build_consumers>:**` lista: soronként egy parancs, amelyet a tervezett buildnek futtatnia kell (a `conventions.md` `planned` sorai, a `implement_check` / `validate_scan` horgonyra kötött plugin-példányok parancsai — `.alespec-plugins/instance/*/config.json` —, a tesztkeret), mellette a tervezett függőség vagy build-plugin, vagy `nem ebben a ciklusban — <ok>`. A kapu gyakorló módban is blokkol rajta; a hiányt te javítod.
 
-## Lezárás — a gépi kapu, megerősítés nélkül
+## Lezárás — a gépi kapu és a záró kérdés
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -252,6 +252,10 @@ _Egy-két mondat: mi sülhet el rosszul._
    ```
 
    A `03b` belépője ugyanezt a kaput újra lefuttatja.
+**A záró kérdés** (a kapu `0`-ja és a review-horgony után): <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
 3. **Az `after_plan_code` pont** (`exit 2`-nél nincs státuszváltás és commit), utána a státusz `<status:ready_for_test_plan>`.
 4. **A záró üzenet:** előbb a döntéseid rövid táblája (a kérdés · a döntés · egy szó indok), a kapu `ANALYZE-GATE: …` sora szó szerint, a `plan.md` és a `plan-questions.md` kattintható linkje, utána:
 <!-- INCLUDE:lang/03a-write-code-plan.md#zaro-uzenet -->

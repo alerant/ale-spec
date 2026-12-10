@@ -87,7 +87,7 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/<the running cycle's fold
 
 Recommend, with a reason, by the flow-size rule of `as-add-cycles`: **`quick-flow`** if the task can be done in 3–4 steps, in one go, touches one component and needs no architectural decision; otherwise **the full flow**. **The quick flow can be chosen only if the project already has a closed full cycle** (`docs-generated/system-overview.md` exists): the first cycle is always a full one — the quick flow only updates the generated documentation, it does not build it; if it does not exist yet, recommend only the full flow, and say why. The decision is the user's. When the quick flow is chosen, run the `--dry-run` again with the `--flow quick-flow` switch — the guard stops before the renumbering. In one question show the `--dry-run` plan too — the cycles that move —, and ask for the approval.
 
-**Does the task build on the running cycle's code?** The new cycle starts from the main branch: it does not see what the running cycle has made but not merged yet. Compare the task with the running cycle's `spec.md` / `plan.md` and its changed files (`git diff --stat <main branch>...<running cycle branch>`). If the task needs that code, say so in the same question, with a recommendation: the task goes **after** the running cycle, as a planned cycle (`/as-add-cycles`), not before it — inserted before, the new cycle would have to make that code again. The decision is the user's.
+**Does the task build on the running cycle's code?** The new cycle starts from the main branch: it does not see what the running cycle has made but not merged yet. Compare the task with the running cycle's `spec.md` / `plan.md` and its changed files (`git diff --stat <main branch>...<running cycle branch>`). If the task needs that code, say so in the same question, with a recommendation: the task goes **after** the running cycle, as a planned cycle (`/as-add-cycles`), not before it — inserted before, the new cycle would have to make that code again. The decision is the user's; if they still insert it, the dependency goes into the cycle's input (step 6).
 
 ## 4. The running cycle's work committed (`PE1`)
 
@@ -118,6 +118,8 @@ On the new branch, in the `opened.folder` folder the **`cycle-design-input.md`**
 ```md
 <!-- INCLUDE:lang/add-cycle-before-current.md#design-input-sablon -->
 ```
+
+**🔴 The dependency on the running cycle — mandatory, if step 3 found one** and the user still asked for the insertion: a separate paragraph in `cycle-design-input.md`, after the task — which part of the running cycle's code the task builds on (the components, the files, the classes), and that it is not on the main branch: this cycle has to make what it needs of it itself, and the suspended cycle reconciles it at its return (`/as-synchronize`). `02` and `03a` plan from this; without it they would assume code that is not there.
 
 **The cycle's input and sources** (only in the full flow; the quick flow gets no source anchor): before the roadmap entry, by the *The cycle's input and sources* section of `01` — if an instance is bound to the `cycle_open_sources` anchor, the question of the Jira input and the given pages, `<opened.folder>/cycle-sources.md`, then `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; the reports are the sources of the cycle block, and the block gets the `**<sec:cycle_open_sources>:**` field. The commit of step 7 carries the file and the anchor's folder (with the cycle's folder).
 

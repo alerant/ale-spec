@@ -65,7 +65,7 @@ This is **phase 3b (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3a-
 | Written in full | The test identifiers (`TS-NN`, `TC-NN`), the `<sec:machine_run_table>` machine-readable run table, the `[P-…]` identifiers, the `<sec:execution_order>` and the `<sec:verification_strategy>`. |
 | Written short | `<sec:testing_strategy>`, `<sec:e2e_infrastructure>`, the `TS-NN` scenarios (header, purpose, the key steps), the test tables. |
 | Marked empty | `<sec:spec_coverage>`, `<sec:regression_impact>` — heading, empty table, under it `<status:training_unused>`. |
-| Closing | **Mechanical gate** (`analyze-gate-check.py --plan-only`) → `<status:ready_for_tasks>`, stamp, phase commit, **without a confirmation**; the decision table in the closing message. |
+| Closing | **Mechanical gate** (`analyze-gate-check.py --plan-only`) → `<status:ready_for_tasks>`, stamp, phase commit after **the closing question** (the confirmation, or an external review on the draft); the decision table in the closing message. |
 
 ---
 
@@ -279,9 +279,13 @@ After the `0` the stamp goes into the header of `plan.md`, **below** the `**<fie
 **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must fix (YYYY-MM-DD)
 ```
 
-### Closing — without a confirmation
+### Closing — the closing question
 
-After the `0` of the gate and `plan_test_review`, without a question, in one sequence of steps:
+**The closing question** (after the `0` of the gate and the review anchor): <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
+After the confirmation, without a further question, in one sequence of steps:
 1. **the `after_plan_test` anchor** (on `exit 2` no status change and no commit);
 2. the status of `plan.md` is `<status:ready_for_tasks>`;
 3. **the *write boundary* is checked by the closing call, before the commit (WB3)** — on `OUTSIDE` it stops without a commit;

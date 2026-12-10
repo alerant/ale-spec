@@ -87,7 +87,7 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/<a futó ciklus mappája>
 
 Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-flow`**, ha a feladat 3–4 lépésben, egy menetben megvalósítható, egy komponenst érint, és nem kér architektúrális döntést; különben **teljes flow**. **A quick-flow csak akkor választható, ha a projektnek már van lezárt teljes ciklusa** (létezik a `docs-generated/system-overview.md`): az első ciklus mindig teljes — a quick-flow a generált dokumentációt csak frissíti, nem építi fel; ha még nincs, csak a teljes flow-t ajánld, és mondd meg, miért. A döntés a felhasználóé. Quick-flow választásánál a `--dry-run`-t a `--flow quick-flow` kapcsolóval futtasd újra — az őr az átszámozás előtt áll meg. Egy kérdésben mutasd meg a `--dry-run` tervét is — az eltolódó ciklusokat —, és kérd a jóváhagyást.
 
-**Épít-e a feladat a futó ciklus kódjára?** Az új ciklus a fő ágról indul: nem látja, amit a futó ciklus már elkészített, de még nem olvasztott be. Vesd össze a feladatot a futó ciklus `spec.md` / `plan.md` fájljával és a változott fájljaival (`git diff --stat <fő ág>...<a futó ciklus ága>`). Ha a feladatnak az a kód kell, mondd meg ugyanabban a kérdésben, ajánlással: a feladat a futó ciklus **után** jöjjön, tervezett ciklusként (`/as-add-cycles`), ne elé — elé szúrva az új ciklusnak újra meg kellene írnia azt a kódot. A döntés a felhasználóé.
+**Épít-e a feladat a futó ciklus kódjára?** Az új ciklus a fő ágról indul: nem látja, amit a futó ciklus már elkészített, de még nem olvasztott be. Vesd össze a feladatot a futó ciklus `spec.md` / `plan.md` fájljával és a változott fájljaival (`git diff --stat <fő ág>...<a futó ciklus ága>`). Ha a feladatnak az a kód kell, mondd meg ugyanabban a kérdésben, ajánlással: a feladat a futó ciklus **után** jöjjön, tervezett ciklusként (`/as-add-cycles`), ne elé — elé szúrva az új ciklusnak újra meg kellene írnia azt a kódot. A döntés a felhasználóé; ha mégis elé kéri, a függés a ciklus bemenetébe kerül (6. lépés).
 
 ## 4. A futó ciklus munkája commitolva (`PE1`)
 
@@ -118,6 +118,8 @@ Az új ágon, a `opened.folder` mappában a **`cycle-design-input.md`** (a `02` 
 ```md
 <!-- INCLUDE:lang/add-cycle-before-current.md#design-input-sablon -->
 ```
+
+**🔴 A függés a futó ciklustól — kötelező, ha a 3. lépés talált ilyet,** és a felhasználó mégis az előrevételt kérte: külön bekezdés a `cycle-design-input.md`-ben, a feladat után — a futó ciklus kódjának melyik részére épít a feladat (a komponensek, a fájlok, az osztályok), és hogy az nincs a fő ágon: ami belőle kell, azt ennek a ciklusnak magának kell megírnia, és a felfüggesztett ciklus a visszatérésekor egyezteti (`/as-synchronize`). A `02` és a `03a` ebből tervez; nélküle nem létező kódra építenének.
 
 **A ciklus bemenete és forrásai** (csak teljes flow-nál; a quick-flow nem kap forrás-pontot): a roadmap-bejegyzés előtt a `01` *A ciklus bemenete és forrásai* szakasza szerint — ha a `cycle_open_sources` pontra példány van kötve, a Jira-bemenet és a megadott oldalak kérdése, a `<opened.folder>/cycle-sources.md`, majd `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; a riportok a ciklus-blokk forrásai, és a blokkba a `**<sec:cycle_open_sources>:**` mező kerül. A fájlt és a pont mappáját a 7. lépés commitja viszi (a ciklus mappájával).
 

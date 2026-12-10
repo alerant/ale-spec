@@ -42,7 +42,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase closes without a confirmation. It must not be used in a real project: a red warning at the top of the cycle files says so.
+> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase asks only one question: at the closing, whether the code plan is done (or goes to an external review). It must not be used in a real project: a red warning at the top of the cycle files says so.
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
 
@@ -231,7 +231,7 @@ _One or two sentences: what can go wrong._
 - **TLS:** in a filled-in `<sec:plan_tls_connections>` row, the `<field:f_tls_local>` cell of a connection the project does not build is `— (not exercisable: <reason>)`.
 - **Build consumer inventory (BC1):** if the header says `**<field:f_builds_build>:** yes`, the build section gets the ID `[P-BUILD]`, and under it a `**<field:f_build_consumers>:**` list: one line per command the planned build has to run (the `planned` rows of `conventions.md`, the commands of the plugin instances bound to the `implement_check` / `validate_scan` anchor — `.alespec-plugins/instance/*/config.json` —, the test framework), with the planned dependency or build plugin next to it, or `not in this cycle — <reason>`. The gate blocks on it in training mode too; you fix the gap yourself.
 
-## Closing — the machine gate, without a confirmation
+## Closing — the machine gate and the closing question
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -252,6 +252,10 @@ _One or two sentences: what can go wrong._
    ```
 
    The entry of `03b` runs this very gate again.
+**The closing question** (after the `0` of the gate and the review anchor): <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
 3. **The `after_plan_code` anchor** (on `exit 2` no status change and no commit), then the status is `<status:ready_for_test_plan>`.
 4. **The closing message:** first the short table of your decisions (the question · the decision · one word of reason), the `ANALYZE-GATE: …` line of the gate verbatim, the clickable links of `plan.md` and `plan-questions.md`, then:
 <!-- INCLUDE:lang/03a-write-code-plan.md#zaro-uzenet -->

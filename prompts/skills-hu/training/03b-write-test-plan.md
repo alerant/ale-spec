@@ -65,7 +65,7 @@ Ez a folyamat **3b. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3a-kód
 | Teljesen megírt rész | A teszt-azonosítók (`TS-NN`, `TC-NN`), a `<sec:machine_run_table>` gépi futtatási tábla, a `[P-…]` azonosítók, a `<sec:execution_order>` és a `<sec:verification_strategy>`. |
 | Rövid rész | `<sec:testing_strategy>`, `<sec:e2e_infrastructure>`, a `TS-NN` forgatókönyvek (fejléc, cél, a kulcs-lépések), a teszt-táblák. |
 | Üresen jelölt rész | `<sec:spec_coverage>`, `<sec:regression_impact>` — fejléc, üres tábla, alatta `<status:training_unused>`. |
-| Lezárás | **Mechanikus kapu** (`analyze-gate-check.py --plan-only`) → `<status:ready_for_tasks>`, bélyeg, fázis-commit, **megerősítés nélkül**; a záró üzenetben a döntés-tábla. |
+| Lezárás | **Mechanikus kapu** (`analyze-gate-check.py --plan-only`) → `<status:ready_for_tasks>`, bélyeg, fázis-commit **a záró kérdés** után (a megerősítés, vagy külső review a piszkozatra); a záró üzenetben a döntés-tábla. |
 
 ---
 
@@ -279,9 +279,13 @@ A `0` után a bélyeg a `plan.md` fejlécébe, a `**<field:f_gate_code>:**` sor 
 **<field:f_gate>:** analyze-gate-check --plan-only — PASS, 0 Must fix (ÉÉÉÉ-HH-NN)
 ```
 
-### Lezárás — megerősítés nélkül
+### Lezárás — a záró kérdés
 
-A kapu `0`-ja és a `plan_test_review` után, kérdés nélkül, egyetlen lépéssorban:
+**A záró kérdés** (a kapu `0`-ja és a review-horgony után): <!-- INCLUDE:lang/03b-write-test-plan.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
+A megerősítés után, további kérdés nélkül, egyetlen lépéssorban:
 1. **az `after_plan_test` pont** (`exit 2`-nél nincs státuszváltás és commit);
 2. a `plan.md` státusza `<status:ready_for_tasks>`;
 3. **az *írási határt* a záró hívás ellenőrzi, a commit előtt (WB3)** — `OUTSIDE` esetén commit nélkül áll meg;
