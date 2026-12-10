@@ -824,6 +824,22 @@ def _setup_engine(ctx):
                     problems.append(f"the undecided T02 does not warn about the code plan: {v.get('reason')!r}")
             except ValueError:
                 problems.append(f"T02 next is not JSON: {r.stdout[:160]}")
+        # section mode (`/as-project-setup test-report`): the categories are not answers there, the rows come
+        # from the `## Teszt-futtatás` table of the existing conventions.md
+        alespec(ctx, root2, "setup-engine", "reset")
+        full = dict(SETUP_SHEET, **{"run_command.unit": "ok"})
+        ans.write_text(json.dumps(full, ensure_ascii=False), encoding="utf-8")
+        alespec(ctx, root2, "setup-engine", "answer", "--answers", str(ans))
+        alespec(ctx, root2, "setup-engine", "render")
+        alespec(ctx, root2, "setup-engine", "finish")
+        r = alespec(ctx, root2, "setup-engine", "next", "--section", "test-report", "--json")
+        try:
+            v = json.loads(r.stdout)
+            if v.get("id") != "report" or "python3 -m pytest --junitxml=junit.xml | junit.xml" not in str(
+                    v.get("recommendation")):
+                problems.append(f"section-mode T02: {v.get('id')} → {v.get('recommendation')!r}")
+        except ValueError:
+            problems.append(f"section-mode T02 next is not JSON: {r.stdout[:160]}")
     # section mode: only the section's questions
     r = alespec(ctx, root, "setup-engine", "next", "--section", "deploy", "--json")
     expect(r, 0, problems=problems, label="section")

@@ -918,17 +918,38 @@ def default_report(a):
     (a kódterv belépője ezen megáll — az ok és a záró üzenet kimondja)."""
     from doc_parsers import planned_command
     rows = []
-    for cat in _cats(a):
-        result, _fmt = run_result(cat, a)
-        cmd = (a.get(f"run_command.{cat}") or "").strip().strip("`")
+    found = [(cat, (a.get(f"run_command.{cat}") or "").strip().strip("`"), run_result(cat, a)[0],
+              (stack_for(cat, a) or {}).get("test_framework") or (stack_for(cat, a) or {}).get("build_tool"))
+             for cat in _cats(a)] or _conv_run_rows()
+    for cat, cmd, result, tool in found:
         cmd = planned_command(cmd) if planned_command(cmd) is not None else cmd
-        st_ = stack_for(cat, a) or {}
-        tool = st_.get("test_framework") or st_.get("build_tool") or "—"
-        cells = [cat, cat, tool, cmd, result]
+        cells = [cat, cat, tool or "—", cmd, result]
         if result in ("", "—") or not cmd or any(("|" in c or ";" in c) for c in cells):
             continue
         rows.append(" | ".join(cells))
     return "; ".join(rows) if rows else UNDECIDED
+
+
+def _conv_run_rows():
+    """A szakasz-mód (`/as-project-setup test-report`) sorai, amikor a kategóriák nem válaszok: a meglévő
+    `conventions.md` `## Teszt-futtatás` táblájából — [(kategória, parancs, eredményfájl, eszköz)]; az eszköz a
+    `Backend tesztek` sor."""
+    text = _read(project_root() / "conventions.md")
+    s, e = section_span(text, sec("cv_test_execution")) if text else (0, 0)
+    tool = (_FACTS.get("conv_lines") or {}).get(L("backend_tests"))
+    out, head = [], None
+    for line in text[s:e].splitlines():
+        if not line.startswith("|") or re.match(r"^\|[\s|:-]+\|$", line):
+            continue
+        cells = [c.strip().strip("`") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if cells and cells[0] == fld("f_category"):
+            head = len(cells)
+            continue
+        if head and head >= 8 and len(cells) == head and cells[0] and not cells[0].startswith("<"):
+            out.append((cells[0], cells[3], cells[4], tool))
+        elif head and len(cells) != head:
+            head = None
+    return out
 
 
 _FACTS = {}
