@@ -117,7 +117,7 @@ antigravity-legacy/en-en/isolated	.agents/scripts/validate-gate-check.py	7066c95
 antigravity-legacy/en-en/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity-legacy/en-en/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity-legacy/en-en/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity-legacy/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	15a3fa9048ee3a2f3014be91797b09884adeb692eaf933b61b1bb337d6e256eb
+antigravity-legacy/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	2e4747c7a2b51cd397d5f930a32754b692432a59d80bb4dd0de823efe69c70b4
 antigravity-legacy/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	effb420d438b112b7b626e8622bad89137faa7847a337ce80ce2a1c5abb1509c
 antigravity-legacy/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	51d38069f064fa72c960dca76a18a5e59d9180f26b29439bf7f1bd01dc2b947a
 antigravity-legacy/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	09df1432ec1bb95e51e8977a841a86891073ac8e5a5062b5a29cbecb91ec32c9
@@ -162,7 +162,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c698
 antigravity-legacy/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity-legacy/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity-legacy/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity-legacy/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+antigravity-legacy/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 antigravity-legacy/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -318,7 +318,7 @@ antigravity-legacy/en-hu/isolated	.agents/scripts/validate-gate-check.py	7066c95
 antigravity-legacy/en-hu/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity-legacy/en-hu/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity-legacy/en-hu/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity-legacy/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	11d66c50dd1be2a7b231f75eb42c682f2a91ae3f97958a1c97b181a983d58d69
+antigravity-legacy/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	6c3db8bfd1c81b7654dfed8936cc23e1fa439b94188540210bf517822e1ac0b2
 antigravity-legacy/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	01853440ec23faca75a8a05f148ce41708e65b074abb7242495fdf05c823fc3d
 antigravity-legacy/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	73153a40880544d0520c3db617ee36c881fac3cf1f41516f4940799600264f01
 antigravity-legacy/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	cb4a3fab4953c6ec61488a413de2e014f338efc75073cb9291d03c643e6144bf
@@ -363,7 +363,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0ac
 antigravity-legacy/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity-legacy/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity-legacy/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity-legacy/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+antigravity-legacy/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 antigravity-legacy/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -519,7 +519,7 @@ antigravity-legacy/hu-en/isolated	.agents/scripts/validate-gate-check.py	7066c95
 antigravity-legacy/hu-en/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity-legacy/hu-en/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity-legacy/hu-en/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity-legacy/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	597fa4a57a5211c55d04f45e3d0d22d444ef4eacb9d853146893cf15ed9d96f7
+antigravity-legacy/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	b6aba030fcef2c7b82d8322729f18bb3ab4f12b6c0cbcb0406623f89cc8d0627
 antigravity-legacy/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	3fa974d6c02b3d3f3c9c431c72fdcbf76221784916a5ce7138333dcf458a628c
 antigravity-legacy/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	c5819ba3565d9255247d7e0773c9b7029ebfbd43646b720256dc870851cbd19f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	38e8dbc9407e9e0359a50ff777a6755f1369de8cecbddb2219c5d7aa6fd9171b
@@ -564,7 +564,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c698
 antigravity-legacy/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity-legacy/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity-legacy/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity-legacy/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+antigravity-legacy/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 antigravity-legacy/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -720,7 +720,7 @@ antigravity-legacy/hu-hu/isolated	.agents/scripts/validate-gate-check.py	7066c95
 antigravity-legacy/hu-hu/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity-legacy/hu-hu/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity-legacy/hu-hu/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	2c110cc2a2ce687d099fae6fe12a6922888700a4e270a9a4fe0849de97795a4b
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	862e871eca39a9ba0f91a85a22e3944f015cddd9af3733c4c9fc0b1e92b68560
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	ba7f0943b1c05a7e18dbc4c9fa741097f5dc5e3a1d7184fc673c62521b0c3209
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	a657c97afeec83cfc517f2df3e341f688b92ea9201cec1b9c1d2df0dd2f4ebad
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	7a448a159a2a90c18565cec1972adcc141377d1d7f23d34304fb39334f30816a
@@ -765,7 +765,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0ac
 antigravity-legacy/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity-legacy/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity-legacy/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity-legacy/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+antigravity-legacy/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 antigravity-legacy/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -921,7 +921,7 @@ antigravity/en-en/isolated	.agents/scripts/validate-gate-check.py	7066c95013f184
 antigravity/en-en/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity/en-en/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity/en-en/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	15a3fa9048ee3a2f3014be91797b09884adeb692eaf933b61b1bb337d6e256eb
+antigravity/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	2e4747c7a2b51cd397d5f930a32754b692432a59d80bb4dd0de823efe69c70b4
 antigravity/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	effb420d438b112b7b626e8622bad89137faa7847a337ce80ce2a1c5abb1509c
 antigravity/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	51d38069f064fa72c960dca76a18a5e59d9180f26b29439bf7f1bd01dc2b947a
 antigravity/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	09df1432ec1bb95e51e8977a841a86891073ac8e5a5062b5a29cbecb91ec32c9
@@ -966,7 +966,7 @@ antigravity/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c
 antigravity/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+antigravity/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 antigravity/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1122,7 +1122,7 @@ antigravity/en-hu/isolated	.agents/scripts/validate-gate-check.py	7066c95013f184
 antigravity/en-hu/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity/en-hu/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity/en-hu/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	11d66c50dd1be2a7b231f75eb42c682f2a91ae3f97958a1c97b181a983d58d69
+antigravity/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	6c3db8bfd1c81b7654dfed8936cc23e1fa439b94188540210bf517822e1ac0b2
 antigravity/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	01853440ec23faca75a8a05f148ce41708e65b074abb7242495fdf05c823fc3d
 antigravity/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	73153a40880544d0520c3db617ee36c881fac3cf1f41516f4940799600264f01
 antigravity/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	cb4a3fab4953c6ec61488a413de2e014f338efc75073cb9291d03c643e6144bf
@@ -1167,7 +1167,7 @@ antigravity/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25
 antigravity/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+antigravity/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 antigravity/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1323,7 +1323,7 @@ antigravity/hu-en/isolated	.agents/scripts/validate-gate-check.py	7066c95013f184
 antigravity/hu-en/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity/hu-en/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity/hu-en/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	597fa4a57a5211c55d04f45e3d0d22d444ef4eacb9d853146893cf15ed9d96f7
+antigravity/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	b6aba030fcef2c7b82d8322729f18bb3ab4f12b6c0cbcb0406623f89cc8d0627
 antigravity/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	3fa974d6c02b3d3f3c9c431c72fdcbf76221784916a5ce7138333dcf458a628c
 antigravity/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	c5819ba3565d9255247d7e0773c9b7029ebfbd43646b720256dc870851cbd19f
 antigravity/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	38e8dbc9407e9e0359a50ff777a6755f1369de8cecbddb2219c5d7aa6fd9171b
@@ -1368,7 +1368,7 @@ antigravity/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c
 antigravity/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+antigravity/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 antigravity/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1524,7 +1524,7 @@ antigravity/hu-hu/isolated	.agents/scripts/validate-gate-check.py	7066c95013f184
 antigravity/hu-hu/isolated	.agents/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 antigravity/hu-hu/isolated	.agents/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 antigravity/hu-hu/isolated	.agents/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-antigravity/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	2c110cc2a2ce687d099fae6fe12a6922888700a4e270a9a4fe0849de97795a4b
+antigravity/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	862e871eca39a9ba0f91a85a22e3944f015cddd9af3733c4c9fc0b1e92b68560
 antigravity/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	ba7f0943b1c05a7e18dbc4c9fa741097f5dc5e3a1d7184fc673c62521b0c3209
 antigravity/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	a657c97afeec83cfc517f2df3e341f688b92ea9201cec1b9c1d2df0dd2f4ebad
 antigravity/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	7a448a159a2a90c18565cec1972adcc141377d1d7f23d34304fb39334f30816a
@@ -1569,7 +1569,7 @@ antigravity/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25
 antigravity/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+antigravity/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 antigravity/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1644,7 +1644,7 @@ claude/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 claude/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 claude/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 claude/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-claude/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+claude/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 claude/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 claude/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1778,7 +1778,7 @@ claude/en-en/isolated	.claude/scripts/version-bump.py	5ddedefd169a23611b4314368c
 claude/en-en/isolated	.claude/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 claude/en-en/isolated	.claude/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
 claude/en-en/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/en-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	e80cfdb0e1af03141a6a14da0d29a48490fe70aa7eaa74c74ff90d44200d0d44
+claude/en-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	cb711125a53861f1281c30f9f634ffafd8d624b4532f4d44e531872b3241947e
 claude/en-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	beddbc0675d1f997c5ec8b3ae9c09aafba3f6333bcb2500731ea0b980292e4bc
 claude/en-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	c61754eb85de9a23bdaf8ee1c7783f6b395d9d5011d44f2fae2a16e5f7175933
 claude/en-en/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	b5c2c5bb64b1fa80d7f2f0c752053f50a8c3943d8c2524248cd419ffd64d9b8f
@@ -1846,7 +1846,7 @@ claude/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 claude/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 claude/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 claude/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-claude/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+claude/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 claude/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 claude/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1980,7 +1980,7 @@ claude/en-hu/isolated	.claude/scripts/version-bump.py	5ddedefd169a23611b4314368c
 claude/en-hu/isolated	.claude/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 claude/en-hu/isolated	.claude/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
 claude/en-hu/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/en-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	402bea68f2005a2f9f8d34ba171525f982b3e386177edc405902784271752607
+claude/en-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	6c8221db4bb57a0286206bcbb1fc81f909fa048461eaf1c381aa7739dee0075f
 claude/en-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	3a394c5dc4079813f1e302df03b13d1228f3c47eb181f65f00b075071234ef31
 claude/en-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	2b5d8f8923ba081371d736eb6b36d928443d9f181fec0d908e573db496a0819a
 claude/en-hu/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	fe269028d18484700e71b402842f22e588d392a227efcd87960acffdaf755558
@@ -2048,7 +2048,7 @@ claude/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 claude/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 claude/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 claude/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-claude/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+claude/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 claude/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 claude/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -2182,7 +2182,7 @@ claude/hu-en/isolated	.claude/scripts/version-bump.py	5ddedefd169a23611b4314368c
 claude/hu-en/isolated	.claude/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 claude/hu-en/isolated	.claude/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
 claude/hu-en/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/hu-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	3ec7d93dcff0aa8d62bffbc75189dd749069d3affbbeae4722f87234ecbdd676
+claude/hu-en/isolated	.claude/skills/as-00-project-setup/SKILL.md	5883c2da61f4af31b6298dc324217c30c6c1a810ba4e02d9c80396b4dd4334da
 claude/hu-en/isolated	.claude/skills/as-01-add-cycles/SKILL.md	16ecd9e05b0132eb1ac5a631b22b5b26580d7823e3e9b8c92a5fa6bc6c45975e
 claude/hu-en/isolated	.claude/skills/as-02-write-spec/SKILL.md	974effcb278712c55a9cc6c6e124100e3a667a28f527fc28fd85851b4837a63f
 claude/hu-en/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	fb916be558cbcdec205b920278a15c26c98051d8a7b822678df7fbb1e294ed3c
@@ -2250,7 +2250,7 @@ claude/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 claude/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 claude/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 claude/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-claude/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+claude/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 claude/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 claude/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -2384,7 +2384,7 @@ claude/hu-hu/isolated	.claude/scripts/version-bump.py	5ddedefd169a23611b4314368c
 claude/hu-hu/isolated	.claude/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 claude/hu-hu/isolated	.claude/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
 claude/hu-hu/isolated	.claude/settings.json	a8ef3d219468e92c6dc0684725e6a0846b7ed967a2331768adafc127a42470de
-claude/hu-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	ecaf1696f76bd00ea64164d26545e2dbce14a17c34035c488e2e3919c1213b26
+claude/hu-hu/isolated	.claude/skills/as-00-project-setup/SKILL.md	495f4e50a92da83209c8b65cf90d7615335e6db3ad904a8d0915be40a2dec6f7
 claude/hu-hu/isolated	.claude/skills/as-01-add-cycles/SKILL.md	155d6fef4eca161706cd1280781a48a1e83ee70c76009e84b777854e6abed15a
 claude/hu-hu/isolated	.claude/skills/as-02-write-spec/SKILL.md	e53fcd5e52b17b8afb401159998ab18d8f972237346f97c3287706808fe1b632
 claude/hu-hu/isolated	.claude/skills/as-03a-write-code-plan/SKILL.md	8207451b492f4b7de57a7f3493c5def8127058bb294c9e5c170c3ab9dd238fc4
@@ -2437,7 +2437,7 @@ codex/en-en/cursor	.ci/ci-run-review-merge.sh	95d3d66346cbe0442f1dc6cfdb1f49dfa1
 codex/en-en/cursor	.ci/ci-run-skill.sh	185d82136fcd135f65bae994e4826672828b0ff7e9c4436c354b838a4d70c86b
 codex/en-en/cursor	.ci/ci-status.sh	baec0b00785d7b856928dfa7865a20d893650b079b93f96856c36cd2dbb5cef9
 codex/en-en/cursor	.gitignore	1cacf4b15e1a930a1a690da999a130844fd50c9038fa19940ae7988caf3c63a4
-codex/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	6c8b8aec89884ddf09c11342e2a7ca8da017dce56848031272bd0a54223620af
+codex/en-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	5783b03467ac9845c9633d58fcdb361c0b15c4f05067afe01e95836fbc12858d
 codex/en-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	8b3894324a88face6546c9640e86104b5c9a97e905df6989df544826796f5259
 codex/en-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	ef04ee8ed2a1d57fc99fd3117036b0396ed60394c8e035c7dc8f08af19a52711
 codex/en-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	3efa3f57d190f2f2340e0edc3ffda2625400b2e1946c710776a9481779d8372f
@@ -2482,7 +2482,7 @@ codex/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2dc
 codex/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 codex/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 codex/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-codex/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+codex/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 codex/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 codex/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -2638,7 +2638,7 @@ codex/en-hu/cursor	.ci/ci-run-review-merge.sh	95d3d66346cbe0442f1dc6cfdb1f49dfa1
 codex/en-hu/cursor	.ci/ci-run-skill.sh	185d82136fcd135f65bae994e4826672828b0ff7e9c4436c354b838a4d70c86b
 codex/en-hu/cursor	.ci/ci-status.sh	baec0b00785d7b856928dfa7865a20d893650b079b93f96856c36cd2dbb5cef9
 codex/en-hu/cursor	.gitignore	1cacf4b15e1a930a1a690da999a130844fd50c9038fa19940ae7988caf3c63a4
-codex/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	75ff15f2cc38f2d93fa81ceac7dfab6dd4690aaa5a70d609fe7dc15c09c85bed
+codex/en-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	c5fb7cbd208dda9064862401f838abb3aa7f6c599eec7a9bf176d0ff8a3a9751
 codex/en-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	27bdbfca16cfee6778c5e3131bcf493267d3dbb2e1fa398092cb4bf96af733d0
 codex/en-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	4b85133029eeb65efebb54cc8e8805762779c2e932f48c0812b7fbd18d70d109
 codex/en-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	9061579c70db2f682aab1dbb6ce3fd1bcf984dc3b80b447839af1fa3d53e6a5c
@@ -2683,7 +2683,7 @@ codex/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e8
 codex/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 codex/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 codex/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-codex/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+codex/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 codex/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 codex/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -2839,7 +2839,7 @@ codex/hu-en/cursor	.ci/ci-run-review-merge.sh	95d3d66346cbe0442f1dc6cfdb1f49dfa1
 codex/hu-en/cursor	.ci/ci-run-skill.sh	292363bf2957a93d1b90e142e971e937397d8e2fcaf7b0aa2e5625f01ba584d9
 codex/hu-en/cursor	.ci/ci-status.sh	baec0b00785d7b856928dfa7865a20d893650b079b93f96856c36cd2dbb5cef9
 codex/hu-en/cursor	.gitignore	1cacf4b15e1a930a1a690da999a130844fd50c9038fa19940ae7988caf3c63a4
-codex/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	ec6bc371b9e8a28a3685c2c7370f6b187d754839c7eeeb3ed9a74c145a13e7bb
+codex/hu-en/isolated	.agents/skills/as-00-project-setup/SKILL.md	a1649f5a02e1f9f96d250fa44c58530de5ca9075f665c4cab9dde952e38cc2dd
 codex/hu-en/isolated	.agents/skills/as-01-add-cycles/SKILL.md	9ac1631fcbff8249d5ca28a7486d0b7a0de306198760e9ffcfb3fff10e5705c0
 codex/hu-en/isolated	.agents/skills/as-02-write-spec/SKILL.md	4cf83bcfe9e6681200d554df5ef26265e0dc81f019820a00ed026e7d839d8c9f
 codex/hu-en/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	5ffa2e95a6d753f2d05b966e9b2e1c8f9a80bb5cb6008bc70b82e55ba63e3b23
@@ -2884,7 +2884,7 @@ codex/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2dc
 codex/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 codex/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 codex/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-codex/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+codex/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 codex/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 codex/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -3040,7 +3040,7 @@ codex/hu-hu/cursor	.ci/ci-run-review-merge.sh	95d3d66346cbe0442f1dc6cfdb1f49dfa1
 codex/hu-hu/cursor	.ci/ci-run-skill.sh	292363bf2957a93d1b90e142e971e937397d8e2fcaf7b0aa2e5625f01ba584d9
 codex/hu-hu/cursor	.ci/ci-status.sh	baec0b00785d7b856928dfa7865a20d893650b079b93f96856c36cd2dbb5cef9
 codex/hu-hu/cursor	.gitignore	1cacf4b15e1a930a1a690da999a130844fd50c9038fa19940ae7988caf3c63a4
-codex/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	51767a5318dcf8899672949951fd0dd7e8abfede45dc4d4bb3cdd8962cde6e15
+codex/hu-hu/isolated	.agents/skills/as-00-project-setup/SKILL.md	9db3126a3b1550c2f9f8d61bf61d6a1daa1a52994db5da6a2e0c592835a19891
 codex/hu-hu/isolated	.agents/skills/as-01-add-cycles/SKILL.md	27d9372b82108186f61102985e39ade8cf9ab6e01262c16bebe2c3b62f6b04a0
 codex/hu-hu/isolated	.agents/skills/as-02-write-spec/SKILL.md	7c42933859fdda5436267c0859f562b75b727f51b76623333c913c012f875420
 codex/hu-hu/isolated	.agents/skills/as-03a-write-code-plan/SKILL.md	93fb5387b4de7bf0c2aa4e1d55207f2784b294272a43797ea7584d6a766262f3
@@ -3085,7 +3085,7 @@ codex/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e8
 codex/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 codex/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 codex/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-codex/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+codex/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 codex/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 codex/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -3256,7 +3256,7 @@ copilot/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2
 copilot/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 copilot/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 copilot/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-copilot/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+copilot/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 copilot/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 copilot/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -3391,7 +3391,7 @@ copilot/en-en/isolated	.github/scripts/validate-gate-check.py	7066c95013f184748f
 copilot/en-en/isolated	.github/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 copilot/en-en/isolated	.github/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 copilot/en-en/isolated	.github/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-copilot/en-en/isolated	.github/skills/as-00-project-setup/SKILL.md	21f308969561c89b9804d5d454bf85ba0a098ef9648f62f72315db92c53c9723
+copilot/en-en/isolated	.github/skills/as-00-project-setup/SKILL.md	48dd4879c752cdb6cb4a91d190655ee17aad601480906d856a63a4a023927ef9
 copilot/en-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	2a58566d8fdb68798960de544fb5582c77cdf14af4a411c3fb8495046f040fc7
 copilot/en-en/isolated	.github/skills/as-02-write-spec/SKILL.md	38a967622bb9fee4c41346090062a6a96eb8718c575c68d56a9756690d2d7093
 copilot/en-en/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	2999023e9affc15e9fba84922957c956732410042a88184f1f133c0f47ec97fa
@@ -3459,7 +3459,7 @@ copilot/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505
 copilot/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 copilot/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 copilot/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-copilot/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+copilot/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 copilot/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 copilot/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -3594,7 +3594,7 @@ copilot/en-hu/isolated	.github/scripts/validate-gate-check.py	7066c95013f184748f
 copilot/en-hu/isolated	.github/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 copilot/en-hu/isolated	.github/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 copilot/en-hu/isolated	.github/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-copilot/en-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	65077dd896a3cce24676b44f7cae39f3105e0268e568fc9c9a622beff5151805
+copilot/en-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	a29949693bd483bbe3522b982e4ff3305d3f5e9f18da572f37f0354a78b10df9
 copilot/en-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	322bccaad0a8c8882d054c5831901e68f59e5481e82ff6d66385b364c25ac8ea
 copilot/en-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	1429bdf9fb299e418cc1e0b10d3a7407ecb56da29d03034eb8b1d960752b3a09
 copilot/en-hu/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	cab52a9d955da3ffdd554e7d1c4a895161f136ba9cf6c395d5a61a98fe240d45
@@ -3662,7 +3662,7 @@ copilot/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2
 copilot/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 copilot/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 copilot/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-copilot/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+copilot/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 copilot/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 copilot/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -3797,7 +3797,7 @@ copilot/hu-en/isolated	.github/scripts/validate-gate-check.py	7066c95013f184748f
 copilot/hu-en/isolated	.github/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 copilot/hu-en/isolated	.github/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 copilot/hu-en/isolated	.github/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-copilot/hu-en/isolated	.github/skills/as-00-project-setup/SKILL.md	8509b7620bcce9d16b0d68471879119caaefdeb19b3b738317a2432974b5366b
+copilot/hu-en/isolated	.github/skills/as-00-project-setup/SKILL.md	b282f8f2588b5180d215615dd685dedfc26eec1ae59239567c0fcec070f04ea0
 copilot/hu-en/isolated	.github/skills/as-01-add-cycles/SKILL.md	68619fa938b3a0e8a0ceca51c79eb8703f7604ac43a7798c0a8882f4eb564efd
 copilot/hu-en/isolated	.github/skills/as-02-write-spec/SKILL.md	d3a17c4e1ed392478f822cb55feb8e7d2412232e77e052310dc142ed954379f5
 copilot/hu-en/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	d0a0de120a0f7b969f722254e4e7501d3a08a81a4db11f674d9153424df6332b
@@ -3865,7 +3865,7 @@ copilot/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505
 copilot/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 copilot/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 copilot/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-copilot/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+copilot/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 copilot/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 copilot/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -4000,7 +4000,7 @@ copilot/hu-hu/isolated	.github/scripts/validate-gate-check.py	7066c95013f184748f
 copilot/hu-hu/isolated	.github/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 copilot/hu-hu/isolated	.github/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 copilot/hu-hu/isolated	.github/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-copilot/hu-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	9e3b1d2f9690eb53a8ffe80e610ce845c76122ceb63c45724ace6daaaa2127ea
+copilot/hu-hu/isolated	.github/skills/as-00-project-setup/SKILL.md	9550dd805358d7c4e9f5d73286eb02169c339decd3c18ca694100cebdb2ad350
 copilot/hu-hu/isolated	.github/skills/as-01-add-cycles/SKILL.md	55de83c6964a4c7b2e5d75c0e8ae1aa86a54a6e81742d1b91937e7e15e6fb8f9
 copilot/hu-hu/isolated	.github/skills/as-02-write-spec/SKILL.md	ccb797ae2561617ba4bc5cb88d653820dfc504973fc69dc2dfda70a1b1faea69
 copilot/hu-hu/isolated	.github/skills/as-03a-write-code-plan/SKILL.md	18a6ee74b1325c763fff9c196c77a03f3a5cfbdda32304c61e7c8add6ae8b1d6
@@ -4068,7 +4068,7 @@ cursor/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 cursor/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 cursor/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 cursor/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-cursor/en-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+cursor/en-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 cursor/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 cursor/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -4201,7 +4201,7 @@ cursor/en-en/isolated	.cursor/scripts/validate-gate-check.py	7066c95013f184748f1
 cursor/en-en/isolated	.cursor/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 cursor/en-en/isolated	.cursor/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 cursor/en-en/isolated	.cursor/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-cursor/en-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	d6e7799892a22ff8c12ebb47449ada4467b3a8551210416f953770e47874710e
+cursor/en-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	a0103c3476ea5cd6284227529a31ae4c954eb75b74f1418efcffcfdc79d39321
 cursor/en-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	5cd84b79b31b75b00e9fd5340880f0ef3680b162926e00055f741c3fdc346ebf
 cursor/en-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	7d4c46b812eac738335e52543eb3131802ddb472d5686e21be1bd6db468fed7d
 cursor/en-en/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	c3c2bb444a93aae107fd5822bd074b3b22fe941762c91191cf1af17d4b833687
@@ -4269,7 +4269,7 @@ cursor/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 cursor/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 cursor/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 cursor/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-cursor/en-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+cursor/en-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 cursor/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 cursor/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -4402,7 +4402,7 @@ cursor/en-hu/isolated	.cursor/scripts/validate-gate-check.py	7066c95013f184748f1
 cursor/en-hu/isolated	.cursor/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 cursor/en-hu/isolated	.cursor/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 cursor/en-hu/isolated	.cursor/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-cursor/en-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	8bc4da54ad4cc5c2d8cce443d0b3286dc920b62b232fded1ba9f53076d3eb3f0
+cursor/en-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	df0e4fb27956de33f1cd9ea5beef3fd7ec8a105f07b7ae58cc2269e53dea1349
 cursor/en-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	8c9a55bb010222d9ce20d29962cdbff1f5626ab3d66c6226395725108909ef8c
 cursor/en-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	760971ebf138f088e14975a723d418a747143e8a930195a91243c7bc25581a8b
 cursor/en-hu/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	89c85e247879f62d9503d576797f82852ee91bb70bc7eb6ae1e89d44987cdb9e
@@ -4470,7 +4470,7 @@ cursor/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 cursor/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 cursor/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 cursor/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-cursor/hu-en/isolated	.alespec-docs/plugins.md	ce26c2b23b92489bf1d6bba05ce99152c804087eafc3b1660c26ddb2efbcaa61
+cursor/hu-en/isolated	.alespec-docs/plugins.md	da7fdcf010a8479cad7bfb2e97838c879c5dfe0601d51d69bfc37bf635c81c96
 cursor/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 cursor/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -4603,7 +4603,7 @@ cursor/hu-en/isolated	.cursor/scripts/validate-gate-check.py	7066c95013f184748f1
 cursor/hu-en/isolated	.cursor/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 cursor/hu-en/isolated	.cursor/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 cursor/hu-en/isolated	.cursor/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-cursor/hu-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	d21ada0837b3674381f26dd864ca7ba06c07add11292ccb36929d8450ad324fd
+cursor/hu-en/isolated	.cursor/skills/as-00-project-setup/SKILL.md	744f91d52705188891c9a411f3b4b303125634e9a118a5f1a21b8927877d2a69
 cursor/hu-en/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	b2ef4153856be4ce7bba987b7864f174e4df450ded09a46b7cd26de14bf99faf
 cursor/hu-en/isolated	.cursor/skills/as-02-write-spec/SKILL.md	33b606f93b66017e092cdff2a522e909933fb6d17d6c86b4631c8dc1740fbdd9
 cursor/hu-en/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	752794d7f99dcc1b1c78ea3ed25b0d36f0efdb2b52150c65bf9f108c797620ad
@@ -4671,7 +4671,7 @@ cursor/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 cursor/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 cursor/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 cursor/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-cursor/hu-hu/isolated	.alespec-docs/plugins.md	3a4f7fc43a71c7ba0713ff26dc8f3a36af0331c66759a4cc38f334c5d20e4f21
+cursor/hu-hu/isolated	.alespec-docs/plugins.md	be6b71db654787815a1cdeaffdb0a9d4a14ddc464fa83cc9f1697f8cb7d801f7
 cursor/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 cursor/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -4804,7 +4804,7 @@ cursor/hu-hu/isolated	.cursor/scripts/validate-gate-check.py	7066c95013f184748f1
 cursor/hu-hu/isolated	.cursor/scripts/version-bump.py	5ddedefd169a23611b4314368cc53984726e84d98de807a6c914302e4048cb35
 cursor/hu-hu/isolated	.cursor/scripts/worktree-setup.py	4572a52c3fa4c1a43a13ad9086bbe82c68e7b7238c025818bf21439c3a88f99c
 cursor/hu-hu/isolated	.cursor/scripts/write-scope-check.py	4eba45f5cc1b6838f9a6d97fe52bda793189a7f258ce9c6b76776902a220304a
-cursor/hu-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	4dfaf8ad10cd7836fb8fec8d47eb42312d09bd8c6ba9dddc48db9cf2f5460819
+cursor/hu-hu/isolated	.cursor/skills/as-00-project-setup/SKILL.md	8dd8dfeddcf300c73252d5928f15fe063f73dd24bb6948ac7b5dc5089db9afc4
 cursor/hu-hu/isolated	.cursor/skills/as-01-add-cycles/SKILL.md	2edf8baba2dee1d9e1c827794cde177f30e3006f9dcaf3db8e077ed38851177d
 cursor/hu-hu/isolated	.cursor/skills/as-02-write-spec/SKILL.md	9a3e6d9c298fffbb4dee2437da777299259608e83f5c936157f4258a4d5ea3f6
 cursor/hu-hu/isolated	.cursor/skills/as-03a-write-code-plan/SKILL.md	365532149b64c0a006729d7475c59578373e3a0070adb3ca196427a82e22d45a
