@@ -83,7 +83,7 @@ SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "set
 # `origin` = scheme://host[:port], with `path_until` the path before the first marker, unless the host matches
 # `path_unless_host`; `url` = the address without query and fragment; `hostname` = the host only), `extract`
 # ({question id: regex with one group, or `@scheme` / `@port` / `@path_until`} — further answers read from it)
-NORMALIZE_FIELDS = ("rewrite", "require", "keep", "path_until", "path_unless_host", "extract")
+NORMALIZE_FIELDS = ("rewrite", "require", "keep", "path_until", "path_unless_host", "extract", "locate")
 NORMALIZE_KEEP = {"origin": ("url", "list"), "url": ("url", "list"), "hostname": ("string",)}
 NORMALIZE_AT = ("@scheme", "@port", "@path_until")
 SETUP_ID_RE = re.compile(r"^(@[a-z_]+|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?|conventions:[a-z_]+|file:[a-z_]+)$")
@@ -394,6 +394,13 @@ def _normalize_ok(q):
         return False
     markers = rule.get("path_until", [])
     if not isinstance(markers, list) or not all(isinstance(m, str) and m.startswith("/") for m in markers):
+        return False
+    loc = rule.get("locate")
+    if loc is not None and not (isinstance(loc, dict) and not set(loc) - {"path", "prefixes", "into", "scheme_into"}
+                                and isinstance(loc.get("path"), str) and loc["path"].startswith("/")
+                                and isinstance(loc.get("into"), str)
+                                and isinstance(loc.get("prefixes", []), list)
+                                and all(isinstance(p, str) and p for p in loc.get("prefixes", []))):
         return False
     extract = rule.get("extract", {})
     return isinstance(extract, dict) and all(

@@ -967,6 +967,49 @@ def _plugin_detect_fallback(ctx):
     return done(ctx, problems)
 
 
+def _plugin_locate_prefix(ctx):
+    """The `locate` rule of a `normalize` (`sonar-remote` host): a Sonar server answering only under `/sonar` —
+    from the address without a path, and from a bare host, the setup writes `path_prefix: /sonar` (and the scheme
+    that answered); with probing off (`ALESPEC_NO_URL_PROBE=1`) nothing is probed, the prefix stays empty."""
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            ok = self.path == "/sonar/api/system/status"
+            self.send_response(200 if ok else 404)
+            self.end_headers()
+            self.wfile.write(b'{"status":"UP"}' if ok else b"404 page not found")
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    port = srv.server_address[1]
+    problems = []
+    try:
+        cases = (("loc-url", f"http://127.0.0.1:{port}/", {}, "/sonar"),
+                 ("loc-host", f"127.0.0.1:{port}", {}, "/sonar"),
+                 ("loc-off", f"http://127.0.0.1:{port}/", {"ALESPEC_NO_URL_PROBE": "1"}, ""))
+        for sub, host, env, want in cases:
+            root, err = _with_codes(ctx, ("sonar-remote",), sub=sub)
+            if err:
+                return Result("fail", err)
+            ans = {"identifier": "SQ", "host": host, "project_key": "acme"}
+            r = alespec(ctx, root, "plugin", "setup", "sonar-remote", "--answers",
+                        str(_answers_file(ctx, f"loc-{sub}", ans)), "--yes", "--no-check", env=env)
+            expect(r, 0, problems=problems, label=f"setup ({sub})")
+            name = next((d.name for d in sorted((root / ".alespec-plugins" / "instance").glob("*-sonar-remote"))),
+                        None)
+            st = _cfg(root, name).get("plugin_settings", {}) if name else {}
+            if st.get("path_prefix") != want or (want and st.get("scheme") != "http"):
+                problems.append(f"{sub}: path_prefix {st.get('path_prefix')!r}, scheme {st.get('scheme')!r} "
+                                f"(expected {want!r}, http)")
+    finally:
+        srv.shutdown()
+    return done(ctx, problems)
+
+
 def _plugin_url_normalize(ctx):
     """improve-list36 — the address of any page of a service is fine: from the `testmo` address the root and
     the project ID (`site-root`); from an address pasted into the `sonar-remote` host the host, the scheme,
@@ -1615,6 +1658,7 @@ CASES = [
     ("alespec-cli/plugin-jira-root", _plugin_jira_root),
     ("alespec-cli/plugin-url-normalize", _plugin_url_normalize),
     ("alespec-cli/plugin-detect-fallback", _plugin_detect_fallback),
+    ("alespec-cli/plugin-locate-prefix", _plugin_locate_prefix),
     ("alespec-cli/plugin-secret-prompt", _plugin_secret_prompt),
     ("alespec-cli/plugin-reuse-previous", _plugin_reuse_previous),
     ("alespec-cli/plugin-groups", _plugin_groups),

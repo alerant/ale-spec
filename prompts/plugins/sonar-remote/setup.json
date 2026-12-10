@@ -14,7 +14,7 @@
     {
       "id": "host",
       "type": "string",
-      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}},
+      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}, "locate": {"path": "/api/system/status", "prefixes": ["sonar", "sonarqube"], "into": "path_prefix", "scheme_into": "scheme"}},
       "required": true,
       "pattern": "^[A-Za-z0-9.-]+$"
     },

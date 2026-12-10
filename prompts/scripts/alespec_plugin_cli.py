@@ -259,6 +259,44 @@ def _probe_ok(q, url):
     return raw in YES
 
 
+def _answers_at(url, timeout=5):
+    """Whether `url` answers 2xx to a plain GET (no credentials) — the probe of the `locate` rule."""
+    import urllib.request
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "ale-spec-setup"})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= resp.status < 300
+    except Exception:  # noqa: BLE001 — any failure means "not here"
+        return False
+
+
+def _locate(rule, schemes, netloc, before, extras):
+    """The `locate` rule of a `normalize` (`{"path", "prefixes", "into", "scheme_into"}`): when the address's own
+    path prefix is empty and the service does not answer at `<scheme>://<netloc><path>`, the usual prefixes are
+    tried; the first one that answers goes into the `into` question (and the scheme that answered into
+    `scheme_into`). Off with `ALESPEC_NO_URL_PROBE=1`."""
+    if os.environ.get("ALESPEC_NO_URL_PROBE") or before:
+        return
+    for scheme in schemes:
+        base = f"{scheme}://{netloc}"
+        found = None
+        if _answers_at(base + rule["path"]):
+            found = ""
+        else:
+            for p in rule.get("prefixes") or []:
+                if _answers_at(f"{base}/{p.strip('/')}{rule['path']}"):
+                    found = "/" + p.strip("/")
+                    break
+        if found == "" and scheme == schemes[0]:
+            return                          # where it was expected anyway: nothing to change, nothing to say
+        if found is not None:
+            extras[rule["into"]] = found
+            if rule.get("scheme_into"):
+                extras[rule["scheme_into"]] = scheme
+            print("  " + ui("plc_located", url=base + found))
+            return
+
+
 def normalize(q, value):
     """(the rewritten value, {other question: value}) by the question's `normalize` rule — declared by the plugin
     in its `setup.json` (`plugin_loader.NORMALIZE_FIELDS`): the root from the address of any page of a service,
@@ -266,6 +304,11 @@ def normalize(q, value):
     `require` refuses is a `ValueError` with the plugin's own `invalid_url` text."""
     from urllib.parse import unquote, urlsplit
     rule = q.get("normalize")
+    if isinstance(rule, dict) and rule.get("locate") and rule.get("keep") == "hostname" and value \
+            and re.match(r"^[A-Za-z0-9.-]+(:[0-9]{1,5})?$", value.strip()):
+        extras = {}                         # a bare host: the scheme and the prefix are found by probing
+        _locate(rule["locate"], ("https", "http"), value.strip(), "", extras)
+        return value.strip().split(":")[0], extras
     if not isinstance(rule, dict) or not value or not re.match(r"^https?://\S+$", value):
         return value, {}
     url = value.strip()
@@ -298,6 +341,8 @@ def normalize(q, value):
             m = re.search(how, url)
             if m:
                 extras[other] = unquote(m.group(1))
+    if rule.get("locate"):
+        _locate(rule["locate"], (u.scheme,), u.netloc, before, extras)
     return out, extras
 
 
