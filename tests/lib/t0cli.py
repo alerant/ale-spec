@@ -946,6 +946,27 @@ def _pty_run(root, args, rules, env=None, limit=90):
     return os.waitstatus_to_exitcode(status), out
 
 
+def _plugin_detect_fallback(ctx):
+    """A `detect` list with a built-in fact at its end (`sonar-remote` `project_key`): without
+    `sonar-project.properties` the project folder's name is the value, with it the file's key."""
+    problems = []
+    for sub, props, want in (("detect-fb", None, None), ("detect-props", "sonar.projectKey=props-key\n", "props-key")):
+        root, err = _with_codes(ctx, ("sonar-remote",), sub=sub)
+        if err:
+            return Result("fail", err)
+        if props:
+            (root / "sonar-project.properties").write_text(props, encoding="utf-8")
+        ans = {"identifier": "SQ", "host": "sonar.corp.example"}
+        r = alespec(ctx, root, "plugin", "setup", "sonar-remote", "--answers",
+                    str(_answers_file(ctx, f"fb-{sub}", ans)), "--yes", "--no-check")
+        expect(r, 0, problems=problems, label=f"setup ({sub})")
+        name = next((d.name for d in sorted((root / ".alespec-plugins" / "instance").glob("*-sonar-remote"))), None)
+        got = _cfg(root, name).get("plugin_settings", {}).get("project_key") if name else None
+        if got != (want or root.name):
+            problems.append(f"{sub}: project_key {got!r}, expected {(want or root.name)!r}")
+    return done(ctx, problems)
+
+
 def _plugin_url_normalize(ctx):
     """improve-list36 — the address of any page of a service is fine: from the `testmo` address the root and
     the project ID (`site-root`); from an address pasted into the `sonar-remote` host the host, the scheme,
@@ -1593,6 +1614,7 @@ CASES = [
     ("alespec-cli/plugin-advanced-skip", _plugin_advanced_skip),
     ("alespec-cli/plugin-jira-root", _plugin_jira_root),
     ("alespec-cli/plugin-url-normalize", _plugin_url_normalize),
+    ("alespec-cli/plugin-detect-fallback", _plugin_detect_fallback),
     ("alespec-cli/plugin-secret-prompt", _plugin_secret_prompt),
     ("alespec-cli/plugin-reuse-previous", _plugin_reuse_previous),
     ("alespec-cli/plugin-groups", _plugin_groups),

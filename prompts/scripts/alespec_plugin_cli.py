@@ -395,22 +395,30 @@ def _dev_url(root):
 def detect(rule, root):
     """A value read from the project for a question's `detect`: a built-in fact (`project_name`, `dev_url`), or
     the plugin's own rules from its `setup.json` — the first rule whose file exists (and whose `pattern`
-    matches) gives the value."""
+    matches) gives the value; a built-in fact as the list's last item is the fallback (see `detect_hit`)."""
+    return detect_hit(rule, root)[0]
+
+
+def detect_hit(rule, root):
+    """(value, from_file): `from_file` is True when a file rule of the plugin gave the value — that beats the
+    code's default; a built-in fact (alone, or as the fallback at the end of the list) only fills an empty value."""
     if rule == "project_name":
-        return root.name
+        return root.name, False
     if rule == "dev_url":
-        return _dev_url(root)
-    for r in rule if isinstance(rule, list) else []:
+        return _dev_url(root), False
+    rules = rule if isinstance(rule, list) else []
+    fallback = rules[-1] if rules and isinstance(rules[-1], str) else None
+    for r in rules[:-1] if fallback else rules:
         for name in (r["file"] if isinstance(r["file"], list) else [r["file"]]):
             f = root / name
             if not f.is_file():
                 continue
             if "value" in r:
-                return r["value"]
+                return r["value"], True
             m = re.search(r["pattern"], f.read_text(encoding="utf-8", errors="replace"), re.M)
             if m:
-                return m.group(1)
-    return None
+                return m.group(1), True
+    return (detect_hit(fallback, root)[0], False) if fallback else (None, False)
 
 
 # ── conventions.md lines ────────────────────────────────────────────────────────
@@ -1007,9 +1015,9 @@ def _default(q, d, mode, root):
     if "default" in q:
         return q["default"]
     if q.get("detect"):
-        found = detect(q["detect"], root)
+        found, from_file = detect_hit(q["detect"], root)
         # a plugin's own detection rule beats the code's default; a built-in fact only fills an empty value
-        if found is not None and (_empty(cur) or isinstance(q["detect"], list)):
+        if found is not None and (_empty(cur) or from_file):
             return found
     return cur
 

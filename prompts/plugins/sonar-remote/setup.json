@@ -34,7 +34,7 @@
       "id": "project_key",
       "type": "string",
       "required": true,
-      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}, "project_name"]
     },
     {
       "id": "organization",

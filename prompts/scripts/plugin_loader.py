@@ -71,7 +71,8 @@ SETUP_FILE_KEYS = ("file:instructions",)
 SETUP_MODEL_HINTS = ("instructions", "tools")
 # `detect`: a built-in fact of the project (`project_name`: the folder's name; `dev_url`: the first address of the
 # `## Deploy` section of conventions.md) — or the plugin's own rule list: [{"file": <path or [paths]>, "pattern":
-# <regex, group 1 is the value> | "value": <the value when the file exists>}], the first hit wins
+# <regex, group 1 is the value> | "value": <the value when the file exists>}], the first hit wins; its last item may be
+# a built-in fact name — the fallback when no file rule hits (it fills only an empty value, like the fact alone)
 SETUP_DETECT = ("project_name", "dev_url")
 SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "sets", "required", "when", "shared",
                          "advanced", "pattern", "min", "max", "suffix", "item", "empty", "recommend", "priority",
@@ -400,11 +401,16 @@ def _normalize_ok(q):
 
 
 def _detect_ok(rule):
-    """`detect`: a built-in fact name, or a list of {"file", "pattern" | "value"} rules."""
+    """`detect`: a built-in fact name, or a list of {"file", "pattern" | "value"} rules — the last item may be a
+    built-in fact name (the fallback)."""
     if isinstance(rule, str):
         return rule in SETUP_DETECT
     if not isinstance(rule, list) or not rule:
         return False
+    if isinstance(rule[-1], str):
+        if rule[-1] not in SETUP_DETECT or len(rule) < 2:
+            return False
+        rule = rule[:-1]
     for r in rule:
         if not isinstance(r, dict) or set(r) - {"file", "pattern", "value"} or ("pattern" in r) == ("value" in r):
             return False
