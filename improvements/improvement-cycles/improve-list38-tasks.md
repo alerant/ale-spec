@@ -61,7 +61,7 @@
   - [ ] elfogadási próba: `E21`, `E22`
 - [x] `P14` — a teszt-LLD az asdev eszközben
   - [ ] elfogadási próba: `E26`
-- [ ] `P15` — az `asdev-cycle-trial` skill (az `alerant/ale-spec-test` repóval)
+- [x] `P15` — az `asdev-cycle-trial` skill (az `alerant/ale-spec-test` repóval)
   - [ ] elfogadási próba: `E27`, `E28`
 - [ ] `P9` — meta-prompt, záró célzott keret-teszt
   - [ ] elfogadási próba: `E12`

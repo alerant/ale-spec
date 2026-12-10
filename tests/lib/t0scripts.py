@@ -12626,3 +12626,7 @@ def cases():
     return [Case(id=f"T0/scripts/{name}", layer="T0", run=fn,
                  timeout=TB_GATES_TIMEOUT if name.startswith("training-banner/gates-") else None)
             for name, fn in CASES]
+
+from . import t0cycletrial  # noqa: E402
+
+CASES += t0cycletrial.CASES

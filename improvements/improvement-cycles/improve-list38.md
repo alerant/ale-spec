@@ -1090,6 +1090,41 @@ skip_exemptions: []
   telepített termékben nincs nyoma (`prompts/` grep: 0). A skillek újratelepítve. Célzott futás (`--since` a `P12`
   commitja) `20261210T064637Z-targeted`: 2 pass; `lang-parity` (`--strict`), `product-text`, `docs-tree` zöld.
 
+- 2026-12-10 — `P15` kész (`L38-D28`): új asdev skill, az `asdev-cycle-trial` (kilencedik; telepítve a `.claude/skills/`
+  alá), és a segédscriptje, az `improvements/scripts/cycle-trial.py`. A script parancsai:
+  - `reset`: törli az ágakat és címkéket, majd ellenőrzi, hogy `branches → []`;
+  - `clone`: a teszt-LLD a `docs/`-ba, pusholva;
+  - `seed` / `snapshot`: mesterséges előzmény a rögzített állapotokból;
+  - `run`: a lépés futtatása az ágens CLI-jével, a CI-tábla indító sorával; az idő, a kilépési kód és a commitok a
+    jegyzőkönyvbe kerülnek;
+  - `merge-pr`;
+  - `report`: a Felhasználó kért jegyzőkönyve — melyik `/as-` parancs, melyik ágens, mennyi ideig, hol volt hiba.
+
+  Tartozékok: 24 válaszlap (`tests/cycle-trial/answers/`, hu és en, `00`–`09c`); a tokenmentes T0 esetek
+  (`T0/scripts/cycle-trial/{reset-local,seed-gate,answer-sheets}` — `E28`). Dokumentáció: `asdev-common.md` 5. (a
+  próba-repó tokenje és jogai) és 8.; `framework-development.md` 5. és 6.5 (a menet és a token jog-táblázata);
+  `improvements/README.md` (kilenc skill, ábra, tábla, fájl-térkép); meta-prompt; `ale-spec-directory-structure.md`.
+
+  **Eltérések a listától, a Felhasználó döntései (2026-12-10):**
+  1. A mesterséges előzmény sablonjait nem kézzel írtam meg előre: az első élő próba rögzíti őket (`snapshot`). A T0
+     egy meglévő fixture-rel (`after-03b-hu`) méri, hogy a `seed` olyan állapotot ad, amelyet a `04` kapuja elfogad.
+     Egy rögzítetlen lépésnél a `seed` megáll.
+  2. A próba-projekt `local.env`-jét, a pusht, a PR-t és a beolvasztást a skill maga végzi, kérdés nélkül: *„mindent
+     neked kell önállóan csinálni … ez demo”*.
+
+  **Eltérések a listától, a mérés szerint:**
+  1. A PR-t a próba jóváhagyás nélkül olvasztja be (`merge-pr`): a PR szerzője a token gazdája, és a GitHub elutasítja
+     a saját PR jóváhagyását.
+  2. Az ágens `gh` hívásai külön configgal (`GH_CONFIG_DIR`) kapják a próba tokenjét, így az ágens saját bejelentkezése
+     érintetlen marad.
+  3. A lépéslista a `09c-finish-pr`-rel bővült (`L38-D18`).
+
+  A vázlatot egy másolatban, a `P12` futásával párhuzamosan próbáltam ki; az első futás egy hibát talált: a `snapshot`
+  a repón kívüli útvonal kiírásánál összeomlott. Javítva.
+
+  Célzott futás (`--since` a `P14` commitja) `20261210T064926Z-targeted`: 420 pass, 3,4 perc; `lang-parity`
+  (alap, `--strict`), `product-text`, `docs-tree` zöld.
+
 ## 8. Végrehajtási utasítás
 
 - Sorrend: `P13` (a célzott futás — a kör többi csomagja már ezzel tesztel, és a kör ezzel zár) → `P5` (a közös függvény, mert a `P2` és a `P6` olvasói erre épülnek) → `P1` → `P2` → `P10` → `P11` → `P3` → `P4` → `P6` → `P7` → `P16` → `P17` → `P18` → `P19` → `P20` →

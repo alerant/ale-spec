@@ -1,6 +1,6 @@
 # Common rules of the developer skills (`asdev-*`)
 
-Every `asdev-` skill reads this file in its first step. It holds only what the eight skills
+Every `asdev-` skill reads this file in its first step. It holds only what the nine skills
 share and the meta-prompt does not; **the rules of a round** (the two stages, the
 Documentation section, the statuses, the status table, the checklist, the release procedure)
 **live in `improvements/meta-improve-prompts.md` and `improvements/framework-development.md`**
@@ -113,6 +113,13 @@ Where the token lives and how to read it is in the meta-prompt's "GitHub release
 (the `gh_token` function, `secrets/gh-api-key`, one entry per repository: `ale-spec:`,
 `ale-spec-test:`); **never** print, copy or put the token's value into a command-line
 argument.
+
+**The trial repository** (`ale-spec-test:`): `alerant/ale-spec-test`, the throwaway repository of the cycle trials
+(`asdev-cycle-trial`, 8.). Only `improvements/scripts/cycle-trial.py` uses its token — through `GIT_ASKPASS`, a `curl`
+config on standard input and a `gh` configuration of the trial project's own (`GH_CONFIG_DIR`), never on a command
+line. Its rights: Contents RW, Pull requests RW, Commit statuses RW, Workflows RW, Actions R, Metadata R (no Issues, no
+Administration — `main` has no branch protection). Everything in a trial is the skill's own work: the reset, the pushes,
+the PRs, the merge and the trial project's `local.env` need no confirmation (the User's decision, 2026-12-10).
 
 The skills that call GitHub: `asdev-create-spec-from-issue` (reading, label, comment, closing
 an irrelevant issue), `asdev-create-improvement-spec` (only with an issue source: the
@@ -244,5 +251,7 @@ The offer is one question with a recommendation (common rule 2.), and the User d
 The default recommendation: **the first cycle, up to the phases the round touched** (a changed planning phase →
 up to that phase; a change of the cycle end → the whole cycle). The answer goes into the Log. The Haiku end-to-end
 run (`--type e2e`) keeps its own input (the `textkit` example), unless the User picks the LLD for it too at this
-question. How the trial runs is the job of `/asdev-cycle-trial`.
+question. How the trial runs is the job of `/asdev-cycle-trial` (agreement, fresh clone of the empty trial
+repository, installation, the `/as-` commands with answer sheets, a protocol with the durations and the errors,
+sweeping back).
 

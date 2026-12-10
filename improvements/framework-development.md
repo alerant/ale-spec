@@ -99,7 +99,7 @@ It shows in one table where each round stands. **A generated file, not edited by
 
 ## 5. The course of a round with the developer skills
 
-A round is driven by eight **developer skills** (`asdev-brainstorm` before the round, for conversation) (Claude Code only, always with Opus 5.5). They are written in English and work in the User's language: a round's files are in the round's language, fixed by the field name of the first header line. Their source is `improvements/improvement-prompts/skills/asdev-*/SKILL.md`, their shared rules are in `improvements/improvement-prompts/asdev-common.md`; they read the round's rules from the meta-prompt, they do not copy them.
+A round is driven by nine **developer skills** (`asdev-brainstorm` before the round, for conversation) (Claude Code only, always with Opus 5.5). They are written in English and work in the User's language: a round's files are in the round's language, fixed by the field name of the first header line. Their source is `improvements/improvement-prompts/skills/asdev-*/SKILL.md`, their shared rules are in `improvements/improvement-prompts/asdev-common.md`; they read the round's rules from the meta-prompt, they do not copy them.
 
 ```
   /asdev-create-improvement-spec ─┐
@@ -215,6 +215,28 @@ order-service module with three cycles and their acceptance criteria. Every asde
 cycle trial offers it, with the question of how many cycles and which steps (`asdev-common.md` 8.); it is not part
 of the product and is not installed. The Haiku end-to-end run keeps its own `textkit` input unless the User picks
 the LLD for it.
+
+**The live cycle trial** (`/asdev-cycle-trial`, at the User's request — the closing question's answer (c)): a real
+agent CLI runs the `/as-` commands on the throwaway GitHub repository `alerant/ale-spec-test`, with nobody answering —
+the answers come from `tests/cycle-trial/answers/<step>.<lang>.md` (in the form of `tests/answers/`). The helper is
+`improvements/scripts/cycle-trial.py`: `reset` (every branch and tag deleted, `branches → []` checked), `clone` (the
+test LLD into `docs/`, pushed), `run` (one command with the agent's launch line from the product's CI table; the
+duration, the exit code and the commits into the protocol), `merge-pr` (the reviewer's merge on GitHub), `seed` /
+`snapshot` (a late step alone: the recorded state after the step before it, from `tests/cycle-trial/states/<step>/` —
+the states are recorded in a live trial; the T0 cases `T0/scripts/cycle-trial/*` check that a seeded state passes the
+next step's entry gate), `report` (the protocol's table — command, agent, start, duration, result — and the failed
+steps' output). The token is the `ale-spec-test:` entry of `secrets/gh-api-key`; its rights:
+
+| Right | Access | For |
+|---|---|---|
+| Contents | Read and write | clone, push, deleting the branches and tags |
+| Pull requests | Read and write | `09a` opens the PR, `merge-pr` merges it |
+| Commit statuses | Read and write | the PR's status checks |
+| Workflows | Read and write | a pushed `.github/workflows/` file (centralized mode) |
+| Actions | Read | the CI run's state |
+| Metadata | Read | mandatory |
+
+Issues and Administration are not needed (`main` has no branch protection).
 
 ### 6.6 The end-to-end run
 
