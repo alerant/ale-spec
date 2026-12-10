@@ -301,7 +301,7 @@ import re
 import sys
 from pathlib import Path
 
-from lang_keys import fld, lang, sec, st, ui
+from lang_keys import commands, fld, lang, sec, st, ui
 
 
 PLAN_ID_IN_HEADING_RE = re.compile(r"^#{2,4}\s+.*?\[(P-[A-Za-z0-9][A-Za-z0-9-]*)\]", re.MULTILINE)
@@ -3504,7 +3504,8 @@ def check_target_environment(plan_text, f, code_only=False):
 
         # EV5 — lokális host egy nem-lokális kategóriában
         if LOCAL_HOST_RE.search(cmd):
-            f.add("EV5", "03", ui("ag_ev5", cat=cat, env=env, v1=LOCAL_HOST_RE.search(cmd).group(0)))
+            f.add("EV5", "03", ui("ag_ev5", cat=cat, env=env, v1=LOCAL_HOST_RE.search(cmd).group(0))
+                  + ui("ag_ev5_way_out", cat=cat))
 
         # EV4 — elérhetőségi probe
         if is_empty_cell(pre):
@@ -4984,6 +4985,75 @@ def check_build_consumers(plan_text, conventions_path, repo_root, f):
             if tok.lower() not in seen_text:
                 f.add("BC1", "03", ui("ag_bc1_not_built", cmd=cmd, src=src, tok=tok, v1=sec("new_dependencies")))
 
+# ── the dry gate run of the planned categories (`--plan-categories`, the start of `03b`) ──
+def parse_plan_categories(value):
+    """`unit:local,e2e-dev:remote` → [(category, scope)]; None on a malformed value."""
+    out = []
+    for part in (value or "").split(","):
+        cat, _, scope = part.strip().rpartition(":")
+        if not cat or scope not in ("local", "remote"):
+            return None
+        out.append((cat.strip().strip("`"), scope))
+    return out or None
+
+
+def next_request_path(repo_root):
+    """The next free `.alespec-requests/conventions-NN.md`."""
+    nums = [int(m.group(1)) for p in Path(repo_root).glob(".alespec-requests/conventions-*.md")
+            if (m := re.fullmatch(r"conventions-(\d+)\.md", p.name))]
+    return f".alespec-requests/conventions-{max(nums, default=0) + 1:02d}.md"
+
+
+def check_planned_categories(planned, plan_text, conventions_path, f):
+    """KT2, EV5, EV10 on the planned categories, before the machine table exists: the dictionary contains them; a
+    planned remote category does not run a command of `conventions.md` pointing to a local host; a cycle with a
+    non-local target has a remote category. Returns the categories missing from the dictionary."""
+    from doc_parsers import parse_matrix
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        conv_text = ""
+    declared = declared_test_categories(conv_text) if conv_text else None
+    unknown = [c for c, _ in planned if declared is not None and c.lower() not in declared]
+    for cat in unknown:
+        f.add("KT2", "03b", ui("ag_pc_kt2", v1=cat, v2=fld("f_test_categories")))
+    rows = {(r.get("kategoria") or "").strip().strip("`").lower(): r
+            for r in parse_matrix(conv_text, section=sec("cv_test_execution"))} if conv_text else {}
+    for cat, scope in planned:
+        row = rows.get(cat.lower())
+        hit = LOCAL_HOST_RE.search(row.get("parancs") or "") if row and scope == "remote" else None
+        if hit:
+            f.add("EV5", "03b", ui("ag_pc_ev5", cat=cat, v1=hit.group(0)))
+    target, local_only = _target_env(plan_text)
+    if target and not local_only and not any(scope == "remote" for _, scope in planned):
+        f.add("EV10", "03b", ui("ag_pc_ev10", target=target))
+    return unknown
+
+
+def run_plan_categories(cycle, value, conventions_path, repo_root):
+    """`--plan-categories`: the dry run; on a KT2 finding the request-file proposal with the exact command."""
+    planned = parse_plan_categories(value)
+    if planned is None:
+        print(ui("ag_pc_usage", v1=value), file=sys.stderr)
+        return 2
+    plan_path = cycle / "plan.md"
+    plan_text = read(plan_path) if plan_path.is_file() else ""
+    f = Findings()
+    unknown = check_planned_categories(planned, plan_text, conventions_path, f)
+    if not f.items:
+        print(ui("ag_pc_ok", v1=", ".join(f"`{c}:{s}`" for c, s in planned)))
+        return 0
+    print(f"## {st('must_fix')}")
+    for code, phase, message in f.items:
+        print(ui("ag_item", code=code, phase=phase, message=message))
+    if unknown:
+        path = next_request_path(repo_root)
+        cats = ", ".join(f"`{c}`" for c in unknown)
+        print("\n" + ui("ag_pc_request_head", path=path, cmd=commands(ui("ag_pc_request_cmd", path=path))) + "\n")
+        print(ui("ag_pc_request_body", v1=sec("cv_test_execution"), v2=fld("f_test_categories"), cats=cats,
+                 cycle=cycle.name))
+    return 1
+
 def _load_input_from_next():
     """The `input-from-next.py` module (a hyphenated name: loaded by path)."""
     import importlib.util
@@ -5174,6 +5244,7 @@ def main():
         action="store_true",
         help=ui("ag_h_verbose"),
     )
+    parser.add_argument("--plan-categories", metavar="CAT:local|remote,…", help=ui("ag_h_plan_categories"))
     args = parser.parse_args()
 
     # A `--plan-code-only` a `--plan-only` SZŰKEBB esete: örökli a szemantikáját
@@ -5199,6 +5270,8 @@ def main():
         print(ui("ag_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
+    if args.plan_categories is not None:
+        return run_plan_categories(cycle, args.plan_categories, Path(args.conventions), Path(args.repo_root))
     if args.rerun_check:
         return rerun_check(cycle)
     if args.archive_run:

@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from lang_keys import fld, sec, st, ui
+from lang_keys import commands, fld, sec, st, ui
 from doc_parsers import UNDECIDED, flag_on, is_undecided, read_review_and_merge as _read_review_and_merge
 from doc_parsers import open_send_back_items, send_back_command
 import round_report as rr
@@ -41,6 +41,8 @@ INDIRECT = "DONE*"
 IN_PROGRESS = "IN_PROGRESS"
 NOT_RUN = "NOT_RUN"
 NOT_APPLICABLE = "N/A"
+# An open planning phase whose closing gate is already green: rerunning the phase closes it.
+GATE_GREEN = "GATE_GREEN"
 MTP_PLANNED_STATE = "PLANNED"
 MTP_AS_BUILT_STATE = "AS_BUILT"
 
@@ -53,6 +55,7 @@ def _s_label(state):
         IN_PROGRESS: ui("s_in_progress"),
         NOT_RUN: ui("s_not_run"),
         NOT_APPLICABLE: ui("s_not_applicable"),
+        GATE_GREEN: ui("s_gate_green"),
         MTP_PLANNED_STATE: ui("s_planned"),
         MTP_AS_BUILT_STATE: ui("s_as_built"),
     }.get(state, state)
@@ -330,7 +333,46 @@ def pr_round_state(cycle_path):
     return NOT_RUN, ""
 
 
-def analyze_cycle(cycle_path):
+# The open planning phases: the mode of their closing gate and their command.
+PLANNING_GATES = (("ph_code_plan", ("--plan-code-only",), "/as-write-code-plan"),
+                  ("ph_test_plan", ("--plan-only",), "/as-write-test-plan"),
+                  ("ph_tasks", (), "/as-write-tasks"))
+
+
+def gate_green(cycle_path, mode_args):
+    """Is the closing gate of the phase green? Read only (`--verbose`: no gate stamp is written)."""
+    try:
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "analyze-gate-check.py"),
+                            *mode_args, "--verbose", str(cycle_path)], capture_output=True, text=True,
+                           timeout=120, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
+
+
+def mark_green_gates(cycle_path, phases):
+    """The first open planning phase becomes `GATE_GREEN` if its closing gate passes; [(label, command)]."""
+    out = []
+    for i, (name, state) in enumerate(phases):
+        if state != IN_PROGRESS:
+            continue
+        spec_ = next((g for g in PLANNING_GATES if ui(g[0]) == name), None)
+        if spec_ is None:
+            continue
+        if gate_green(cycle_path, spec_[1]):
+            phases[i] = (name, GATE_GREEN)
+            out.append((name, commands(f"{spec_[2]} {cycle_path.name}")))
+        break
+    return out
+
+
+def next_cmd(name, cycle_path):
+    """The command of a planning phase, for the GATE GREEN line."""
+    spec_ = next((g for g in PLANNING_GATES if ui(g[0]) == name), None)
+    return commands(f"{spec_[2]} {Path(cycle_path).name}") if spec_ else "—"
+
+
+def analyze_cycle(cycle_path, with_gate=False):
     # Ellenőrizzük a flow típusát
     plan_file = cycle_path / "plan.md"
     # A `plan.md` csak a 03a-ban jön létre: előtte (01, 02) a teljes flow ciklusát
@@ -607,10 +649,12 @@ def analyze_cycle(cycle_path):
     elif is_undecided(rm.get("pr submission")):
         phases.append((ui("ph_pr_validate"), UNDECIDED))
 
+    if with_gate and is_full_flow:
+        mark_green_gates(cycle_path, phases)
     # Ciklus szintű összesített státusz meghatározása (az N/A — a fázis abban a
     # ciklusban még nem létezett — nem hátralévő munka)
     all_done = all(p[1] in (DONE, INDIRECT, NOT_APPLICABLE) for p in phases)
-    any_started = any(p[1] in (DONE, INDIRECT, IN_PROGRESS) for p in phases)
+    any_started = any(p[1] in (DONE, INDIRECT, IN_PROGRESS, GATE_GREEN) for p in phases)
     
     overall_status = DONE if all_done else (IN_PROGRESS if any_started else NOT_RUN)
     
@@ -1093,7 +1137,7 @@ def stamp_version(cycle_path):
 def print_cycle_phases(cycle_path):
     name = cycle_path.name
     desc = get_cycle_title_and_desc(cycle_path)
-    is_full_flow, phases, overall = analyze_cycle(cycle_path)
+    is_full_flow, phases, overall = analyze_cycle(cycle_path, with_gate=True)
     
     flow_str = ui("cs_flow_full") if is_full_flow else ui("cs_flow_light")
     print(f"\n{BOLD}{CYAN}=== {ui('cs_title')}: {name} ==={RESET}")
@@ -1140,11 +1184,13 @@ def print_cycle_phases(cycle_path):
             p_color = GREEN
         elif p_status == INDIRECT:
             p_color = GREEN + DIM
-        elif p_status == IN_PROGRESS:
+        elif p_status in (IN_PROGRESS, GATE_GREEN):
             p_color = YELLOW
         else:
             p_color = DIM
         print(f"  {p_color}● {phase_name:<35} → {_s_label(p_status)}{RESET}")
+        if p_status == GATE_GREEN:
+            print(f"    {GREEN}{ui('cs_gate_green_next', phase=phase_name, cmd=next_cmd(phase_name, cycle_path))}{RESET}")
     if is_full_flow:
         # vizuálisan elkülönített sor (`·`, DIM), hogy ne tűnjön fázisnak
         mtp = get_manual_test_plan_state(cycle_path)

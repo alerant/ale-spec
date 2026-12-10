@@ -51,7 +51,7 @@
   - [ ] elfogadási próba: `E29`
 - [x] `P17` — `#22`: az építő ciklus build-fogyasztói leltára, `BC1`
   - [ ] elfogadási próba: `E30`
-- [ ] `P18` — `#20`: a `03b` száraz kapu-futása, a kérésfájl, „KAPU ZÖLD”
+- [x] `P18` — `#20`: a `03b` száraz kapu-futása, a kérésfájl, „KAPU ZÖLD”
   - [ ] elfogadási próba: `E31`
 - [ ] `P19` — `#16`: a `cycle-status` tud a ciklus ágáról
   - [ ] elfogadási próba: `E32`

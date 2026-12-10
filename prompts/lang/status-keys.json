@@ -3797,7 +3797,19 @@
       "ag_bc1_inventory_missing": "A terv fejléce `**{v1}:** igen`, de a build-szakaszban (`[P-BUILD]`) nincs `**{v2}:**` leltár: soronként egy parancs, amelyet a tervezett buildnek futtatnia kell (a `conventions.md` `planned` sorai, a ciklus végéig futó horgonyra kötött plugin-példányok, a tesztkeret), és ami futtathatóvá teszi — vagy `nem ebben a ciklusban — <ok>`.",
       "ag_bc1_not_built": "A tervezett build nem futtatja a `{cmd}` parancsot ({src}): a `{tok}` nem szerepel a build-szakaszban (`[P-BUILD]`), a leltárban és a `{v1}` alatt sem — tervezd meg a függőséget vagy a build-plugint, vagy írd a leltárba: `nem ebben a ciklusban — <ok>`.",
       "ag_bc1_src_plugin": "a `.alespec-plugins/{name}` példány, `{point}` horgony",
-      "ag_bc1_src_planned": "a `conventions.md` tervezett sora: {row}"
+      "ag_bc1_src_planned": "a `conventions.md` tervezett sora: {row}",
+      "s_gate_green": "KAPU ZÖLD — a fázis újrafuttatása zárja",
+      "cs_gate_green_next": "A(z) {phase} kapuja zöld, a státusza még nyitott: a következő lépés `{cmd}` — az újrafuttatás lezárja.",
+      "ag_h_plan_categories": "száraz kapu-futás a tervezett kategóriákra (`<kategória>:<local|remote>,…`): KT2, EV5, EV10 — a `03b` az első kérdése előtt hívja",
+      "ag_pc_usage": "a `--plan-categories` értéke `<kategória>:<local|remote>` párok vesszővel elválasztva; hibás: `{v1}`",
+      "ag_pc_kt2": "a tervezett `{v1}` kategória nincs a `conventions.md` `{v2}` szótárában (KT2) — a `conventions.md`-t a `03b` nem írja: a kérést megírja (lent a javaslat), és a parancsot kiírja",
+      "ag_pc_ev5": "a tervezett távoli `{cat}` kategória `conventions.md`-beli parancsa lokális címre mutat (`{v1}`) (EV5) — a kiút: külön távoli kategória (például `{cat}-remote`) a távoli címmel; a lokális `{cat}` marad",
+      "ag_pc_ev10": "a ciklus cél-környezete `{target}`, de egyik tervezett kategória sem távoli (EV10) — a távoli forgatókönyvhöz kell egy nem lokális kategória",
+      "ag_pc_request_head": "Kérésfájl-javaslat — írd ide: `{path}`, majd add ki a parancsot: `{cmd}`",
+      "ag_pc_request_cmd": "/as-project-setup kérés: {path}",
+      "ag_pc_request_body": "# Kérés: új teszt-kategóriák\n\n## {v1}\n\n- A `**{v2}:**` szótár bővül: {cats}\n- Kategóriánként egy új sor a projekt-szintű futtatási táblába ({cats}); amíg a parancs nincs meg: `planned — <a tervezett parancs>`\n\nOk: a `{cycle}` ciklus teszt-terve ezeket a kategóriákat tervezi.",
+      "ag_pc_ok": "a tervezett kategóriák rendben (KT2, EV5, EV10): {v1}",
+      "ag_ev5_way_out": " A kiút: a lokális hívás külön lokális kategóriába kerül, a távoli kategória (például `{cat}-remote`) a távoli címet hívja."
     }
   },
   "en": {
@@ -7598,7 +7610,19 @@
       "ag_bc1_inventory_missing": "The plan header says `**{v1}:** yes`, but the build section (`[P-BUILD]`) has no `**{v2}:**` inventory: one line per command the planned build has to run (the `planned` rows of `conventions.md`, the plugin instances bound to an anchor that runs until the end of the cycle, the test framework), with what makes it runnable — or `not in this cycle — <reason>`.",
       "ag_bc1_not_built": "The planned build does not run the `{cmd}` command ({src}): `{tok}` is neither in the build section (`[P-BUILD]`), nor in the inventory, nor under `{v1}` — plan the dependency or the build plugin, or write it into the inventory: `not in this cycle — <reason>`.",
       "ag_bc1_src_plugin": "the `.alespec-plugins/{name}` instance, anchor `{point}`",
-      "ag_bc1_src_planned": "a planned row of `conventions.md`: {row}"
+      "ag_bc1_src_planned": "a planned row of `conventions.md`: {row}",
+      "s_gate_green": "GATE GREEN — rerunning the phase closes it",
+      "cs_gate_green_next": "The gate of {phase} is green, its status is still open: the next step is `{cmd}` — rerunning it closes it.",
+      "ag_h_plan_categories": "a dry gate run for the planned categories (`<category>:<local|remote>,…`): KT2, EV5, EV10 — `03b` calls it before its first question",
+      "ag_pc_usage": "the value of `--plan-categories` is `<category>:<local|remote>` pairs separated by commas; invalid: `{v1}`",
+      "ag_pc_kt2": "the planned `{v1}` category is not in the `{v2}` dictionary of `conventions.md` (KT2) — `03b` does not write `conventions.md`: it writes the request (the proposal below), and prints the command",
+      "ag_pc_ev5": "the command of the planned remote `{cat}` category in `conventions.md` points to a local address (`{v1}`) (EV5) — the way out: a separate remote category (for example `{cat}-remote`) with the remote address; the local `{cat}` stays",
+      "ag_pc_ev10": "the target environment of the cycle is `{target}`, but none of the planned categories is remote (EV10) — a remote scenario needs a non-local category",
+      "ag_pc_request_head": "Request file proposal — write it here: `{path}`, then give the command: `{cmd}`",
+      "ag_pc_request_cmd": "/as-project-setup request: {path}",
+      "ag_pc_request_body": "# Request: new test categories\n\n## {v1}\n\n- The `**{v2}:**` dictionary grows: {cats}\n- One new row per category in the project-level run table ({cats}); while the command does not exist: `planned — <the planned command>`\n\nReason: the test plan of the `{cycle}` cycle plans these categories.",
+      "ag_pc_ok": "the planned categories are fine (KT2, EV5, EV10): {v1}",
+      "ag_ev5_way_out": " The way out: the local call goes into a separate local category, the remote category (for example `{cat}-remote`) calls the remote address."
     }
   }
 }

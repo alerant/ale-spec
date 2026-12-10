@@ -1013,6 +1013,27 @@ skip_exemptions: []
   szójegyzék) — hu, en; `ale-spec-directory-structure.md`. Referencia-jegyzék elfogadva. Célzott futás
   `20261209T235021Z-targeted`: 1066 pass, 15,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
   zöld.
+- 2026-12-10 — `P18` kész (`#20`): az `analyze-gate-check.py` új `--plan-categories <kategória>:<local|remote>,…`
+  módja (önálló ág, csak a `plan.md` cél-környezetét és a `conventions.md`-t olvassa): `KT2` a szótáron kívüli
+  kategóriára, `EV5` a tervezett távoli kategóriára, amelynek `conventions.md`-beli parancsa lokális címet hív (a
+  kiút megnevezve: `<kategória>-remote`), `EV10` a nem lokális cél-környezetnél, ha nincs távoli kategória; `KT2`
+  esetén a kimenet a kérésfájl javaslata a következő szabad `.alespec-requests/conventions-NN.md` helyével és a
+  pontos `/as-project-setup kérés: …` paranccsal. A rendes `EV5` üzenete is megnevezi a kiutat (`ag_ev5_way_out`). A
+  rendes `03b` (hu, en): a száraz futás az első kérdés előtt; `KT2`-nél a `03b` maga írja a kérést, kérdés nélkül, a
+  `conventions.md`-hez nem nyúl. Eltérés (mért): a gyakorló `03b` nem kapta meg — ott nincs kötelező első kérdés,
+  és a gépi tábla kapuja a végén ugyanígy blokkol. A `cycle-status.py`: új `KAPU ZÖLD` állapot — egy nyitott
+  tervezési fázisnál (`03a` `--plan-code-only`, `03b` `--plan-only`, `04` teljes mód) a fázis záró kapuját
+  olvasva futtatja (`--verbose`: bélyeget nem ír), és ha zöld, a sor `KAPU ZÖLD — a fázis újrafuttatása zárja`,
+  alatta a fázis parancsa. Eltérés (mért): csak a kiírt nézetben; a generált `cycle-status.md` (`--write`, minden
+  fázis-záró commitnál) a státuszok pillanatképe marad, így a commit nem futtat kaput. 12 új `ui` kulcs (hu, en).
+  Pontosítás a `P17` sorához: a `BC1` a `P10`-ben került a `TRAINING_BLOCKING` halmazba. Teszt: új
+  `analyze-gate-check/plan-categories` (`E31`: `KT2` a kérés-javaslattal és a `conventions-02.md` hellyel, `EV5` a
+  kiúttal, zöld, `exit 2` hibás értékre, a `03b` szöveg-sorrendje hu/en, a `cycle-status` `KAPU ZÖLD` sora egy
+  nyitott `03b`-n). Doksi: `full-flow.md`, `installation.md`, `quality-gates.md` (új bekezdés), `troubleshooting.md`
+  (új sor), `skills-and-agents.md` (`/as-cycle-status`) — hu, en; `ale-spec-directory-structure.md`; az
+  `alespec-sdlc.md` sora a `P19`-cel együtt. Referencia-jegyzék elfogadva. Célzott futás
+  `20261210T000954Z-targeted`: 1067 pass, 15,6 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
+  zöld.
 
 ## 8. Végrehajtási utasítás
 

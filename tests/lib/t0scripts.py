@@ -9343,6 +9343,47 @@ def _ag_build_consumers(ctx):
             problems.append(f"skills-{lang_}/03a-write-code-plan.md: no build consumer inventory")
     return done(ctx, problems)
 
+def _ag_plan_categories(ctx):
+    """E31 — `#20`: `--plan-categories` gives `KT2` for a category outside the dictionary, with a ready request-file
+    proposal (the next free `conventions-NN.md`, the exact `/as-project-setup` command); `EV5` for a planned remote
+    category whose command in `conventions.md` points to a local host, naming the way out; a well-formed, known
+    plan is green; a malformed value is `exit 2`; in the `03b` text (hu, en) the dry run stands before the first
+    question; `cycle-status` writes `GATE GREEN` for an open `03b` whose gate is green."""
+    problems = []
+    root, c = _nx_state(ctx)
+    conv = root / "conventions.md"
+    text = conv.read_text(encoding="utf-8")
+    text = text.replace("**Teszt-kategóriák:** unit", "**Teszt-kategóriák:** unit, e2e")
+    text = text.replace("| exit | — | lokális | — | — |\n",
+                        "| exit | — | lokális | — | — |\n| e2e | lassú | — | `curl -sf http://localhost:8080/health` | — | exit "
+                        "| — | dev01 | — | — |\n", 1)
+    conv.write_text(text, encoding="utf-8")
+    (root / ".alespec-requests").mkdir()
+    (root / ".alespec-requests" / "conventions-01.md").write_text("# régi kérés\n", encoding="utf-8")
+    r = script(ctx, "analyze-gate-check.py", "--plan-categories", "unit:local,api:remote", c, cwd=root)
+    expect(r, 1, "[KT2]", "`api`", ".alespec-requests/conventions-02.md", "/as-project-setup kérés:", problems=problems,
+           label="KT2")
+    r = script(ctx, "analyze-gate-check.py", "--plan-categories", "e2e:remote", c, cwd=root)
+    expect(r, 1, "[EV5]", "localhost", "e2e-remote", problems=problems, label="EV5")
+    if "conventions-0" in (r.stdout or ""):
+        problems.append("EV5 alone printed a request proposal")
+    r = script(ctx, "analyze-gate-check.py", "--plan-categories", "unit:local", c, cwd=root)
+    expect(r, 0, "unit:local", problems=problems, label="green")
+    r = script(ctx, "analyze-gate-check.py", "--plan-categories", "unit", c, cwd=root)
+    expect(r, 2, problems=problems, label="usage")
+    for lang_, first in (("hu", "> **🔴 KÖTELEZŐ ELSŐ KÉRDÉS"), ("en", "> **🔴 THE MANDATORY FIRST QUESTION")):
+        body = (ROOT / "prompts" / f"skills-{lang_}" / "03b-write-test-plan.md").read_text(encoding="utf-8")
+        if not (0 <= body.find("--plan-categories") < body.find(first)):
+            problems.append(f"skills-{lang_}/03b-write-test-plan.md: the dry run is not before the first question")
+    keys = json.loads((ROOT / "prompts" / "lang" / "status-keys.json").read_text(encoding="utf-8"))["hu"]
+    plan = root / c / "plan.md"
+    plan.write_text(plan.read_text(encoding="utf-8").replace(
+        f"`{keys['status']['ready_for_tasks']}`", f"`{keys['status']['ready_for_test_plan']}`", 1), encoding="utf-8")
+    r = script(ctx, "cycle-status.py", c, cwd=root)
+    expect(r, 0, keys["ui"]["s_gate_green"], "/as-write-test-plan cycle-01-slugify", problems=problems,
+           label="cycle-status")
+    return done(ctx, problems)
+
 EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
            "## {testing_strategy}\n\n### {plan_test_scenarios}\n\n#### TS-01 {tag}— Bejelentkezés mockkal\n\n"
            "| # | Lépés | Hívás | Elvárt |\n|---|---|---|---|\n| 1 | hívás | `curl https://localhost:8443/login` | 200 |\n")
@@ -12443,6 +12484,7 @@ CASES += [
     ("input-from-next/03b-entry-gate", _03b_entry_gate_texts),
     ("analyze-gate-check/tls-sources", _ag_tls_sources),
     ("analyze-gate-check/build-consumers", _ag_build_consumers),
+    ("analyze-gate-check/plan-categories", _ag_plan_categories),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),
