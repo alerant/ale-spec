@@ -38,15 +38,11 @@ A feladat átvétele után **először döntsd el a flow-t**, és röviden indok
 
 A flow-váltás döntése mindig a Felhasználóé; te javasolsz és indokolsz, de nem váltasz önkényesen.
 
----
-
 ## Belépő — mit kaphatsz hívásként
 
 `/as-quick-flow` paraméter nélkül → a céltól indulsz. · `/as-quick-flow input: <egy mondat>` vagy `input: @specs/<mappa>/cycle-design-input.md` (az előrevett ciklusé, a `/as-add-cycle-before-current` után: a mappa a ciklusé) → ez a kiindulópont. · **Nyitott bemenet** (`input: @…/failed-validation-NN.md`, vagy a ciklusban álló `<status:bugfix_recorded>` hibajegy / `<status:fv_open>` hibaleírás): nyisd újra a hiba helye szerinti dokumentumot (spec- vagy terv-hiba: `spec-plan.md` → `<status:draft>`; task- vagy kód-hiba: `tasks.md` → `<status:draft>`, a javítás új taskként), vidd át bele, és a bemenet státuszát a fázis-záró commitban írd át (`<status:bugfix_incorporated> (cycle-NN, quick-flow)` · `<status:fv_incorporated> (quick-flow)`). · **Hiba hibajegy nélkül:** állj meg, és a `/as-report-bug`-ot ajánld (brainstormból: `/as-report-bug brainstorm: NN`).
 
 **Brainstorm-átvétel (QF16)** (`/as-quick-flow brainstorm: NN`): `ls -1 .as-brainstorm/brainstorm-NN-*.md`, majd a `<sec:bs_goal_question>`, `<sec:bs_facts>`, `<sec:bs_decisions>` és `<sec:bs_open_questions>` szekció. A cél, a tények és a döntések kész bemenetek; a nyitott kérdéseket te döntöd el. Ha a `<sec:bs_cycle_split>` több ciklus-jelöltet sorol, vagy a `/as-report-bug`-ot nevezi, állj meg.
-
----
 
 ## 1. Alapelvek és könyvtárszerkezet
 
@@ -66,8 +62,6 @@ A flow-váltás döntése mindig a Felhasználóé; te javasolsz és indokolsz, 
 
 > **Ebben a flow-ban (GC1):** a `conventions.md` érintett szekciójának új tartalmát a technikai vázlat rögzíti, a frissítés külön task, és a 3. fázis tesztje már a frissített fájllal fut.
 
----
-
 ## 2. Új fejlesztési ciklus indítása
 
 1. **Git (QF1):** a paraméterek a `conventions.md` `## <sec:cv_git_conventions>` szekciójából jönnek. No-VCS projektben minden git-művelet kimarad, a fázisok a státusz-mező átírásával zárulnak. Különben `python3 <platform-scripts-mappa>/git-preflight.py --json` — `dirty` → kérdezd meg, commitoljuk-e előbb; `pull` → `python3 <platform-scripts-mappa>/git-preflight.py --pull`; `foreign-cycle` → kérdezd meg, abban a ciklusban folytatod-e; `resume` → maradsz. A commit-üzenet a `conventions.md` szerinti (a `cycle-NN: <fázis-tag>` alakot itt nem használjuk).
@@ -79,8 +73,6 @@ A flow-váltás döntése mindig a Felhasználóé; te javasolsz és indokolsz, 
    <!-- INCLUDE:lang/quick-flow.md#BS-roadmap-sor -->
 
    Ha a `specs/roadmap.md` nem létezik, ne hozd létre; a záró üzenet egy sorban jelzi.
-
----
 
 ## 3. Az SDD munkafolyamat — négy fázis egy menetben
 
@@ -133,8 +125,6 @@ A fázisok között nincs előreugrás; a fázishatárt a **commitolt státusz-m
 *   **A futás záró üzenete — egyszer:** a döntéseid táblája (1–2. fázis), utána az alábbi blokk záró üzenete.
 
 <!-- INCLUDE:shared/training-qf-validate.md -->
-
----
 
 ## 4. Megállási szabályok — és a kimondott ellenpár (IM1)
 

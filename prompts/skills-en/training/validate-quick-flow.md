@@ -9,9 +9,10 @@ output:
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/code-review.md — the review of the round (Must fix / Suggested / Nice to have)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failure-counter.json — the run log (a machine file, written by failure-counter.py)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failed-validation-NN.md — a failure description, if the validation stopped for a non-fixable reason"
-  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/training-accept.json — the training acceptance, if an item stayed open after the round limit"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/training-accept.json — the training acceptance, if an item stayed open after the round"
   - "On PASS: tasks.md status: <status:done>"
 prev: as-quick-flow
+subagents:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/validate-gate-check.py — the entry (statuses, the categories of the validation) and the gates of the round (tasks, review, round block, RUN1)"
@@ -20,10 +21,8 @@ scripts:
   - "scripts/plugin-run.py — the plugin instances of the three validation anchors (before_validate, validate_scan, after_validate)"
   - "scripts/failure-counter.py — run log"
   - "scripts/failed-validation.py — the number and the closing of the failure description"
-  - "scripts/write-scope-check.py — the write-scope gate around the fix (VD3a)"
-  - "scripts/contract-guard.py — the contract-integrity gate after the fix (VD3a)"
-  - "scripts/training-accept.py — the training acceptance after the round limit"
-  - "scripts/training-round.py — the round runner of the training validation (run · close · fix-begin · fix-end · accept)"
+  - "scripts/training-accept.py — the training acceptance after the round, and the closing of a stopped validation (--stopped)"
+  - "scripts/training-round.py — the round runner of the training validation (run · close · accept)"
 shared:
   - "shared/training-stop-accept.md"
   - "shared/review-checklist.md"

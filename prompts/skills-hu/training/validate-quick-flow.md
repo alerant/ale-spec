@@ -9,9 +9,10 @@ output:
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/round-NN/code-review.md — a kör review-ja (Must fix / Suggested / Nice to have)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failure-counter.json — a futás-napló (gépi fájl, a failure-counter.py írja)"
   - "specs/cycle-NN_quick-flow_<name>/test-report/validate/failed-validation-NN.md — hibaleírás, ha a validálás nem javítható okból megállt"
-  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/training-accept.json — a gyakorló elfogadás, ha a körkorlát után nyitott tétel maradt"
+  - "specs/cycle-NN_quick-flow_<name>/test-report/validate/training-accept.json — a gyakorló elfogadás, ha a kör után nyitott tétel maradt"
   - "PASS esetén: tasks.md státusz: <status:done>"
 prev: as-quick-flow
+subagents:
 scripts:
   - "scripts/phase-commit.py"
   - "scripts/validate-gate-check.py — a belépő (státuszok, a validálás kategóriái) és a kör kapui (tasks, review, kör-blokk, RUN1)"
@@ -20,10 +21,8 @@ scripts:
   - "scripts/plugin-run.py — a validálás három pontjának (before_validate, validate_scan, after_validate) plugin-példányai"
   - "scripts/failure-counter.py — futás-napló"
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
-  - "scripts/write-scope-check.py — az írás-hatókör kapu a javítás körül (VD3a)"
-  - "scripts/contract-guard.py — a szerződés-integritás kapu a javítás után (VD3a)"
-  - "scripts/training-accept.py — a gyakorló elfogadás a körkorlát után"
-  - "scripts/training-round.py — a gyakorló validálás kör-futtatója (run · close · fix-begin · fix-end · accept)"
+  - "scripts/training-accept.py — a gyakorló elfogadás a kör után, és a megállt validálás lezárása (--stopped)"
+  - "scripts/training-round.py — a gyakorló validálás kör-futtatója (run · close · accept)"
 shared:
   - "shared/training-stop-accept.md"
   - "shared/review-checklist.md"

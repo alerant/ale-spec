@@ -1056,6 +1056,21 @@ def training_content_problems(stem, text, src_text, normal=None):
                      "--report-only", "phase-commit.py --phase 05"):
             if need not in text and need.replace("<platform-scripts-mappa>", "") not in text:
                 p.append(f"missing: `{need}`")
+    elif stem == "validate-quick-flow":
+        # one round without a fix (`shared/training-qf-validate.md`): the agent's own short review instead of
+        # `as-reviewer`, no fixer and no second round; open items go by a training acceptance
+        for bad_agent in ("as-reviewer", "as-test-reviewer", "as-implement-fixer", "as-review-fixer"):
+            if bad_agent in agents:
+                p.append(f"on the subagent list: `{bad_agent}` (the training quick-flow validation is one round)")
+        for bad in ("training-round.py fix-begin", "training-round.py fix-end"):
+            if bad in src_text:
+                p.append(f"left in: `{bad}` (the training quick-flow validation does not fix)")
+        for n in ("training-round.py run", "--type full", "--flow quick-flow", "training-round.py close",
+                  "training-round.py accept", "failed-validation.py next", "--result stop",
+                  "phase-commit.py --phase validate-quick-flow"):
+            if n not in text:
+                p.append(f"missing: `{n}`")
+        return p
     else:
         # the short fix loop (at most three rounds): the two fixer agents and the two gates are there,
         # the test review and the confirming full round are not; after the round limit, training acceptance

@@ -38,15 +38,11 @@ After taking on the task, **first decide on the flow**, and give a short reason.
 
 Switching the flow is always the User's decision; you recommend and give reasons, but you do not switch on your own.
 
----
-
 ## Entry point — the call forms you may receive
 
 `/as-quick-flow` without a parameter → you start from the goal. · `/as-quick-flow input: <one sentence>` or `input: @specs/<folder>/cycle-design-input.md` (of the cycle brought forward, after `/as-add-cycle-before-current`: the folder is the cycle's) → this is the starting point. · **An open input** (`input: @…/failed-validation-NN.md`, or a `<status:bugfix_recorded>` bug report / `<status:fv_open>` failure description in the cycle): reopen the document where the failure lies (a spec or plan failure: `spec-plan.md` → `<status:draft>`; a task or code failure: `tasks.md` → `<status:draft>`, the fix as a new task), carry it in, and rewrite the input's status in the phase-closing commit (`<status:bugfix_incorporated> (cycle-NN, quick-flow)` · `<status:fv_incorporated> (quick-flow)`). · **A bug without a bug report:** stop, and recommend `/as-report-bug` (from a brainstorm: `/as-report-bug brainstorm: NN`).
 
 **Taking over a brainstorm (QF16)** (`/as-quick-flow brainstorm: NN`): `ls -1 .as-brainstorm/brainstorm-NN-*.md`, then the `<sec:bs_goal_question>`, `<sec:bs_facts>`, `<sec:bs_decisions>` and `<sec:bs_open_questions>` sections. The goal, the facts and the decisions are ready inputs; you decide the open questions. If `<sec:bs_cycle_split>` lists several cycle candidates, or names `/as-report-bug`, stop.
-
----
 
 ## 1. Principles and directory structure
 
@@ -66,8 +62,6 @@ Switching the flow is always the User's decision; you recommend and give reasons
 
 > **In this flow (GC1):** the technical sketch records the new content of the affected section of `conventions.md`, the update is a separate task, and the Phase 3 test already runs with the updated file.
 
----
-
 ## 2. Starting a new development cycle
 
 1. **Git (QF1):** the parameters come from the `## <sec:cv_git_conventions>` section of `conventions.md`. In a No-VCS project every git operation is skipped, the phases close by rewriting the status field. Otherwise `python3 <platform-scripts-mappa>/git-preflight.py --json` — `dirty` → ask whether to commit first; `pull` → `python3 <platform-scripts-mappa>/git-preflight.py --pull`; `foreign-cycle` → ask whether you continue in that cycle; `resume` → you stay. The commit message follows `conventions.md` (the `cycle-NN: <phase-tag>` form is not used here).
@@ -79,8 +73,6 @@ Switching the flow is always the User's decision; you recommend and give reasons
    <!-- INCLUDE:lang/quick-flow.md#BS-roadmap-sor -->
 
    If `specs/roadmap.md` does not exist, do not create it; the closing message reports it in one line.
-
----
 
 ## 3. The SDD Workflow — four phases in one run
 
@@ -133,8 +125,6 @@ There is no jumping ahead between the phases; the phase boundary is marked by th
 *   **The closing message of the run — once:** the table of your decisions (phases 1–2), then the closing message of the block below.
 
 <!-- INCLUDE:shared/training-qf-validate.md -->
-
----
 
 ## 4. Stopping rules — and the stated counterpart (IM1)
 
