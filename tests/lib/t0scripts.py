@@ -9384,6 +9384,50 @@ def _ag_plan_categories(ctx):
            label="cycle-status")
     return done(ctx, problems)
 
+def _cs_branch_aware(ctx):
+    """E32 — `#16`: in a git repository the cycle lives on a `feature/` branch, on the main branch its folder holds
+    only an ignored remnant → `cycle-status` warns and names the branch, without "NOT YET RUN"; the list without a
+    cycle shows the branch; on the cycle's branch the output has no warning; `main-ahead-check.py` on the main
+    branch lists the open cycle branches for the status call; the `as-cycle-status` text (hu, en) checks the branch
+    before interpreting the output."""
+    problems = []
+    keys = json.loads((ROOT / "prompts" / "lang" / "status-keys.json").read_text(encoding="utf-8"))["hu"]["ui"]
+    root = ctx.workdir / "proj"
+    root.mkdir()
+    (root / "conventions.md").write_text(conventions(), encoding="utf-8")
+    (root / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    (root / "specs").mkdir()
+    (root / "specs" / "roadmap.md").write_text("# Roadmap\n", encoding="utf-8")
+    git(root, "init", "-q", "-b", "main")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "init")
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x")
+    c = root / "specs" / "cycle-01-x"
+    c.mkdir()
+    (c / "spec.md").write_text("# Spec\n\n**Státusz:** `Tervezésre kész`\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: spec")
+    r = script(ctx, "cycle-status.py", "specs/cycle-01-x", cwd=root)
+    text = (r.stdout or "") + (r.stderr or "")
+    if "feature/cycle-01-x" in text and ("⚠" in text and "git switch" in text):
+        problems.append(f"on the cycle's branch: a warning — {text.strip()[-300:]}")
+    git(root, "switch", "-q", "main")
+    (c / "run.log").parent.mkdir(parents=True, exist_ok=True)
+    (c / "run.log").write_text("remnant\n", encoding="utf-8")
+    r = script(ctx, "cycle-status.py", "specs/cycle-01-x", cwd=root)
+    expect(r, 0, "git switch feature/cycle-01-x", problems=problems, label="wrong branch")
+    if keys["s_not_run"] in (r.stdout or ""):
+        problems.append(f"wrong branch: '{keys['s_not_run']}' in the output")
+    r = script(ctx, "cycle-status.py", cwd=root)
+    expect(r, 0, "cycle-01-x", "feature/cycle-01-x", problems=problems, label="list")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
+    expect(r, 0, "feature/cycle-01-x", problems=problems, label="main-ahead-check")
+    for lang_, needle in (("hu", "git rev-parse --abbrev-ref HEAD"), ("en", "git rev-parse --abbrev-ref HEAD")):
+        body = (ROOT / "prompts" / f"skills-{lang_}" / "cycle-status.md").read_text(encoding="utf-8")
+        if needle not in body:
+            problems.append(f"skills-{lang_}/cycle-status.md: no branch check")
+    return done(ctx, problems)
+
 EV_PLAN = ("## {environment_coords}\n\n**{f_target_env}:** dev01 (remote)\n\n"
            "## {testing_strategy}\n\n### {plan_test_scenarios}\n\n#### TS-01 {tag}— Bejelentkezés mockkal\n\n"
            "| # | Lépés | Hívás | Elvárt |\n|---|---|---|---|\n| 1 | hívás | `curl https://localhost:8443/login` | 200 |\n")
@@ -12485,6 +12529,7 @@ CASES += [
     ("analyze-gate-check/tls-sources", _ag_tls_sources),
     ("analyze-gate-check/build-consumers", _ag_build_consumers),
     ("analyze-gate-check/plan-categories", _ag_plan_categories),
+    ("cycle-status/branch-aware", _cs_branch_aware),
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/escalation", _trr_escalation),

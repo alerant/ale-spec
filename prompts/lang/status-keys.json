@@ -3809,7 +3809,13 @@
       "ag_pc_request_cmd": "/as-project-setup kérés: {path}",
       "ag_pc_request_body": "# Kérés: új teszt-kategóriák\n\n## {v1}\n\n- A `**{v2}:**` szótár bővül: {cats}\n- Kategóriánként egy új sor a projekt-szintű futtatási táblába ({cats}); amíg a parancs nincs meg: `planned — <a tervezett parancs>`\n\nOk: a `{cycle}` ciklus teszt-terve ezeket a kategóriákat tervezi.",
       "ag_pc_ok": "a tervezett kategóriák rendben (KT2, EV5, EV10): {v1}",
-      "ag_ev5_way_out": " A kiút: a lokális hívás külön lokális kategóriába kerül, a távoli kategória (például `{cat}-remote`) a távoli címet hívja."
+      "ag_ev5_way_out": " A kiút: a lokális hívás külön lokális kategóriába kerül, a távoli kategória (például `{cat}-remote`) a távoli címet hívja.",
+      "cs_wrong_branch": "⚠ Nem a ciklus ágán állsz (`{branch}`); az alábbi állapot nem megbízható — `git switch {branch}`. A fázis-állapotokat itt nem ítélem meg.",
+      "cs_stub_folder": "⚠ Csonka mappa: a `{folder}` mappában nincs követett fájl (csak ignorált maradvány), fázis-állapotot nem kap.",
+      "cs_stub_branch": " A ciklus ága: `{branch}` — `git switch {branch}`.",
+      "cs_open_branches": "Nyitott ciklus-ágak (a fő ágba még nem olvadtak be):",
+      "cs_open_branch_item": "  ● {folder:<25} | ág: `{branch}`",
+      "mac_open_branches": "A nyitott ciklus-ágak — a ciklus állapotát az ágán nézd: {v1}"
     }
   },
   "en": {
@@ -7622,7 +7628,13 @@
       "ag_pc_request_cmd": "/as-project-setup request: {path}",
       "ag_pc_request_body": "# Request: new test categories\n\n## {v1}\n\n- The `**{v2}:**` dictionary grows: {cats}\n- One new row per category in the project-level run table ({cats}); while the command does not exist: `planned — <the planned command>`\n\nReason: the test plan of the `{cycle}` cycle plans these categories.",
       "ag_pc_ok": "the planned categories are fine (KT2, EV5, EV10): {v1}",
-      "ag_ev5_way_out": " The way out: the local call goes into a separate local category, the remote category (for example `{cat}-remote`) calls the remote address."
+      "ag_ev5_way_out": " The way out: the local call goes into a separate local category, the remote category (for example `{cat}-remote`) calls the remote address.",
+      "cs_wrong_branch": "⚠ You are not on the cycle's branch (`{branch}`); the status below is not reliable — `git switch {branch}`. I do not judge the phase states here.",
+      "cs_stub_folder": "⚠ Stub folder: the `{folder}` folder has no tracked file (only an ignored remnant), it gets no phase state.",
+      "cs_stub_branch": " The cycle's branch: `{branch}` — `git switch {branch}`.",
+      "cs_open_branches": "Open cycle branches (not yet merged into the main branch):",
+      "cs_open_branch_item": "  ● {folder:<25} | branch: `{branch}`",
+      "mac_open_branches": "The open cycle branches — look at a cycle's status on its branch: {v1}"
     }
   }
 }

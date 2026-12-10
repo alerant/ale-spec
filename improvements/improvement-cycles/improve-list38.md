@@ -1034,6 +1034,24 @@ skip_exemptions: []
   `alespec-sdlc.md` sora a `P19`-cel együtt. Referencia-jegyzék elfogadva. Célzott futás
   `20261210T000954Z-targeted`: 1067 pass, 15,6 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
   zöld.
+- 2026-12-10 — `P19` kész (`#16`): a `cycle-status.py` a `cycle-open.py` `list_open` adataival tud a ciklus
+  ágáról (a modult útvonalról tölti; git nélkül vagy hibánál csendben kimarad). (a) Ha a kért ciklusnak nyitott ága
+  van, és nem azon állsz, a kiírt nézet tetején `⚠ Nem a ciklus ágán állsz (…) — git switch <ág>`, és a fázisokat
+  nem ítéli meg; (b) csonka mappa: minden fájlja ignorált (nincs követett, és nincs nem ignorált követetlen fájl) →
+  állapot nélkül, az ág nevével; (c) a ciklus nélküli hívás listája (nem interaktív kimenet, és ha helyben nincs
+  valódi ciklus-mappa) a nyitott ágak ciklusait is mutatja, az ág nevével; (d) a `main-ahead-check.py` a fő ágon a
+  `cycle-status` hívásnál kiírja a nyitott ciklus-ágakat; (e) az `as-cycle-status` (hu, en) 3. lépése: az ág
+  ellenőrzése a kimenet értelmezése előtt, és a `KAPU ZÖLD` jelentése. A ciklus saját ágán a kimenet változatlan.
+  Eltérés (mért): a figyelmeztetés csak a kiírt nézetben áll, a generált `cycle-status.md` (`--write`, a ciklus
+  ágán fut) változatlan. Közben talált hiba, javítva: az első változat a még nem commitolt ciklus-mappát is
+  csonkának vette (`training-accept/stopped`, `training-round/flow` piros a `20261210T002847Z-targeted`
+  futásban); a mérés most a `git ls-files --cached --others --exclude-standard`. 6 új `ui` kulcs (hu, en). Teszt:
+  új `cycle-status/branch-aware` (`E32`). Doksi: `alespec-sdlc.md` (a `P18` `KAPU ZÖLD` mondatával együtt),
+  `skills-and-agents.md` (`/as-cycle-status` sora, a `main-ahead-check.py` bekezdése), `troubleshooting.md` (új sor)
+  — hu, en; `ale-spec-directory-structure.md` (a `cycle-status.py` és a `main-ahead-check.py` sora), a meta-prompt
+  `cycle-status.md` sora. Referencia-jegyzék elfogadva (a javítás után újra). Célzott futás
+  `20261210T010342Z-targeted`: 1068 pass, 15,7 perc; `lang-parity` (alap, `--strict`), `product-text`, `docs-tree`
+  zöld.
 
 ## 8. Végrehajtási utasítás
 

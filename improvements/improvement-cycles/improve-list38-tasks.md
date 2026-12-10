@@ -53,7 +53,7 @@
   - [ ] elfogadási próba: `E30`
 - [x] `P18` — `#20`: a `03b` száraz kapu-futása, a kérésfájl, „KAPU ZÖLD”
   - [ ] elfogadási próba: `E31`
-- [ ] `P19` — `#16`: a `cycle-status` tud a ciklus ágáról
+- [x] `P19` — `#16`: a `cycle-status` tud a ciklus ágáról
   - [ ] elfogadási próba: `E32`
 - [ ] `P20` — kötelező dokumentáció: `doc-check`, `can-implement`, `can-merge`
   - [ ] elfogadási próba: `E33`

@@ -85,6 +85,51 @@ def deleted_cycle_names():
     return out
 
 
+def _cycle_open():
+    """The `cycle-open.py` module (a hyphenated name: loaded by path)."""
+    import importlib.util
+    spec_ = importlib.util.spec_from_file_location("cycle_open", Path(__file__).resolve().parent / "cycle-open.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return mod
+
+
+def open_cycle_branches():
+    """(the current branch, the open cycle branches of `cycle-open.py list_open`) — ([], None) outside git or on
+    any error: the branch awareness only warns, it never stops the output."""
+    try:
+        co = _cycle_open()
+        top = co.out(["rev-parse", "--show-toplevel"])
+        if not top:
+            return None, []
+        root = Path(top.strip())
+        text = co.conv_text(root / "conventions.md")
+        if co.is_no_vcs(text):
+            return None, []
+        current = (co.out(["rev-parse", "--abbrev-ref", "HEAD"], root) or "").strip() or None
+        return current, co.list_open(root, text, True)[1]
+    except Exception:  # noqa: BLE001 — a warning aid, never a stop
+        return None, []
+
+
+def branch_of(cycle_path, opens):
+    """The open branch record of the cycle folder, or None."""
+    rel = f"specs/{Path(cycle_path).name}"
+    return next((o for o in opens if o.get("folder") == rel), None)
+
+
+def is_stub_folder(cycle_path):
+    """A folder in a git work tree whose every file is ignored (no tracked file, no untracked one that counts)."""
+    if not Path(cycle_path).is_dir():
+        return False
+    # tracked files, and untracked files that are not ignored (a cycle not committed yet is not a stub)
+    r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", str(cycle_path)],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return False
+    return not r.stdout.strip() and any(Path(cycle_path).iterdir())
+
+
 def get_cycles():
     specs_dir = Path("specs")
     if not specs_dir.exists() or not specs_dir.is_dir():
@@ -1134,8 +1179,41 @@ def stamp_version(cycle_path):
     mod.stamp(cycle_path, phase)
 
 
+def branch_warning(cycle_path):
+    """The lines that replace the phase table when the status cannot be judged here: the cycle has an open branch
+    that is not the current one, or the folder is a stub. None on the cycle's own branch (unchanged output)."""
+    current, opens = open_cycle_branches()
+    entry = branch_of(cycle_path, opens)
+    if entry and entry["branch"] != current:
+        return [ui("cs_wrong_branch", branch=entry["branch"])]
+    if is_stub_folder(cycle_path):
+        return [ui("cs_stub_folder", folder=f"specs/{cycle_path.name}")
+                + (ui("cs_stub_branch", branch=entry["branch"]) if entry else "")]
+    return None
+
+
+def print_open_branches(local_names):
+    """The cycles of the open branches that have no real folder here, with the branch name."""
+    _current, opens = open_cycle_branches()
+    rows = [o for o in opens if o.get("folder") and (o["folder"].split("/", 1)[-1] not in local_names
+                                                     or is_stub_folder(Path(o["folder"])))]
+    if rows:
+        print(f"{BOLD}{ui('cs_open_branches')}{RESET}")
+        for o in rows:
+            print(ui("cs_open_branch_item", folder=o["folder"].split("/", 1)[-1], branch=o["branch"]))
+        print("")
+    return rows
+
+
 def print_cycle_phases(cycle_path):
     name = cycle_path.name
+    warning = branch_warning(cycle_path)
+    if warning:
+        print(f"\n{BOLD}{CYAN}=== {ui('cs_title')}: {name} ==={RESET}")
+        for line in warning:
+            print(f"{YELLOW}{line}{RESET}")
+        print("")
+        return
     desc = get_cycle_title_and_desc(cycle_path)
     is_full_flow, phases, overall = analyze_cycle(cycle_path, with_gate=True)
     
@@ -1386,6 +1464,12 @@ def main():
         sys.exit(2)
 
     cycles = get_cycles()
+    stubs = {c.name for c in cycles if is_stub_folder(c)}
+    cycles = [c for c in cycles if c.name not in stubs]
+    if not sys.stdout.isatty() or not cycles:
+        shown = print_open_branches({c.name for c in cycles})
+        if not cycles and shown:
+            sys.exit(0)
     if not cycles:
         print(ui("cst_no_cycle_dirs", RED=RED, RESET=RESET))
         print(ui("cst_check_specs", DIM=DIM, RESET=RESET))

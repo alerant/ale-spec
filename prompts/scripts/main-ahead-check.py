@@ -676,6 +676,22 @@ def known_cycle(explicit, root):
     return None if rel.endswith(ui("mac_cycle_placeholder")) else rel
 
 
+def open_branches(root):
+    """On the main branch the status call lists the open cycle branches (`cycle-open.py --list-open`)."""
+    import importlib.util
+    try:
+        spec_ = importlib.util.spec_from_file_location("cycle_open", Path(__file__).resolve().parent / "cycle-open.py")
+        co = importlib.util.module_from_spec(spec_)
+        spec_.loader.exec_module(co)
+        text = co.conv_text(Path(root) / "conventions.md")
+        opens = co.list_open(Path(root), text, not co.is_no_vcs(text))[1]
+    except Exception:  # noqa: BLE001 — an aid, never a stop
+        return
+    if opens:
+        print(ui("mac_open_branches", v1=", ".join(f"`{o['branch']}` ({(o.get('folder') or '—').split('/', 1)[-1]})"
+                                                    for o in opens)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=ui("mah_h084"))
     ap.add_argument("--skill", help=ui("mah_h085"))
@@ -785,6 +801,8 @@ def main():
     main_short = ref.split("/", 1)[1] if ref.startswith("origin/") else ref
     if branch == main_short:
         print(ui("mac_on_main", main=main_short))
+        if skill in WARN_ONLY:
+            open_branches(root)
         return 0
 
     count = out(["rev-list", "--count", f"HEAD..{ref}"], root)
