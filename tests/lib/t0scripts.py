@@ -10525,10 +10525,10 @@ def _crn_guards_and_titles(ctx):
     root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
     _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
     git(root, "switch", "-q", "-c", "feature/cycle-13-fut--review-02", "feature/cycle-13-fut")
-    d13 = root / "specs/cycle-13-fut/external-review"
-    d13.mkdir(parents=True)
-    (d13 / "pr-7-spec.md").write_text(
-        "# Külső review — PR #7 (spec)\n\n**Státusz:** Várakozik\n**PR:** https://example.test/pr/7 (#7)\n"
+    d13 = root / "specs/cycle-13-fut"
+    d13.mkdir(parents=True, exist_ok=True)
+    (d13 / "spec-pr-result-7.md").write_text(
+        "# PR review eredménye — PR #7 (spec)\n\n**Státusz:** Várakozik\n**PR:** https://example.test/pr/7 (#7)\n"
         "**Tárgy:** spec\n**Célfázis:** 02\n**Review-ág:** `feature/cycle-13-fut--review-02`\n", encoding="utf-8")
     git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 02-review (PR #7)")
     git(root, "switch", "-q", "main")
@@ -10537,7 +10537,7 @@ def _crn_guards_and_titles(ctx):
     if r.returncode != 1 or "PR #7" not in (d.get("stopped") or "") or frozen(root) != before:
         problems.append(f"open review: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
     git(root, "switch", "-q", "feature/cycle-13-fut--review-02")
-    (d13 / "pr-7-spec.md").write_text((d13 / "pr-7-spec.md").read_text(encoding="utf-8")
+    (d13 / "spec-pr-result-7.md").write_text((d13 / "spec-pr-result-7.md").read_text(encoding="utf-8")
                                       .replace("Várakozik", "Elfogadva"), encoding="utf-8")
     git(root, "commit", "-q", "-am", "cycle-13: accepted")
     git(root, "switch", "-q", "main")
@@ -11181,8 +11181,7 @@ def _cis_pr_exists_provider(ctx):
 
 ER_CYCLE = "specs/cycle-01-slugify"
 ER_BRANCH = "feature/cycle-01-slugify"
-ER_STATUS = {"02": ("spec.md", "Piszkozat"), "03a": ("plan.md", "Piszkozat"),
-             "03b": ("plan.md", "Teszt-tervezésre kész")}
+ER_STATUS = {"02": ("spec.md", "Piszkozat"), "03b": ("plan.md", "Teszt-tervezésre kész")}
 
 
 def _er_status_line(path, value):
@@ -11225,7 +11224,7 @@ def _er_project(ctx, provider="GitHub", phase="02", name="proj", vcs=True, folde
     if folder:
         cyc.rename(root / "specs" / folder)
         cyc = root / "specs" / folder
-    if phase in ("03a", "03b"):
+    if phase == "03b":
         _er_status_line(cyc / ER_STATUS[phase][0], ER_STATUS[phase][1])
     path = f"{ROOT / 'tests' / 'tools'}{os.pathsep}{os.environ.get('PATH', '')}"
     if not vcs:
@@ -11269,29 +11268,34 @@ def _er_act(root, path, provider, action, n=1, who="reviewer", body="", mode="sq
 
 def _er_extract(pr, phase, branch, commit, status="Várakozik", previous="—", rounds=""):
     subject = "spec" if phase == "02" else "plan"
-    return (f"# Külső review — PR #{pr} ({subject})\n\n**Státusz:** {status}\n"
+    return (f"# PR review eredménye — PR #{pr} ({subject})\n\n**Státusz:** {status}\n"
             f"**PR:** https://example.invalid/pr/{pr} (#{pr})\n**Tárgy:** {subject}\n**Célfázis:** {phase}\n"
             f"**Review-ág:** `{branch}`\n**Átnézésre küldött commit:** `{commit}`\n**Előző PR:** {previous}\n\n"
-            "A piszkozat külső review-ja.\n" + rounds)
+            "A külső review eredménye.\n" + rounds)
 
 
 def _er_round(n, ids, items, state="nyitott"):
-    shown = ", ".join(f"`{i}`" for i in ids)
+    shown = ", ".join(f"`{i}`" for i in ids) or "—"
     return (f"\n## Kör {n} — 2026-11-25\n\n**A PR állapota:** {state}\n**Feldolgozott visszajelzés:** {shown}\n\n"
             "### Kivonat\n\n- reviewer — általános — egy mondat → R01\n\n### Tételek\n\n" + items)
 
 
-def _er_open_pr(ctx, root, path, provider, phase="02", pr=1, previous="—"):
-    """The mechanical steps of `create`: review branch, the draft's commit, push, PR, the extract's header."""
-    head = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
-    base = re.sub(r"--review-(02|03a|03b)$", "", head)
+def _er_result_name(phase, pr):
+    return f"{'spec' if phase == '02' else 'plan'}-pr-result-{pr}.md"
+
+
+def _er_create(ctx, root, path, provider, phase="02", pr=1, previous="—"):
+    """The mechanical steps of `create`: from the cycle branch the review branch, the document
+    `PR feldolgozás alatt`, the draft's commit, push, PR, the result file's header in the cycle folder."""
+    base = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
     review = f"{base}--review-{phase}"
-    if head != review:
-        git(root, "switch", "-q", "-C", review)
+    git(root, "switch", "-q", "-c", review)
     cyc = root / ER_CYCLE
     doc = cyc / ("spec.md" if phase == "02" else "plan.md")
+    _er_status_line(doc, "PR feldolgozás alatt")
     doc.write_text(doc.read_text(encoding="utf-8") + f"\nPiszkozat-mondat a review-hoz ({pr}).\n", encoding="utf-8")
     git(root, "commit", "-q", "-am", f"cycle-01: {phase}-review")
+    git(root, "push", "-q", "origin", base)
     git(root, "push", "-q", "-u", "origin", review)
     if provider == "GitHub":
         r = _er_tool(root, path, provider, "pr", "create", "--base", base, "--head", review, "--title", "review",
@@ -11300,18 +11304,36 @@ def _er_open_pr(ctx, root, path, provider, phase="02", pr=1, previous="—"):
         r = _er_tool(root, path, provider, "mr", "create", "--source-branch", review, "--target-branch", base,
                      "--title", "review", "--description", "x", "--yes")
     sha = git(root, "rev-parse", "HEAD").stdout.strip()
-    (cyc / "external-review").mkdir(exist_ok=True)
-    name = f"pr-{pr}-{'spec' if phase == '02' else 'plan'}.md"
-    (cyc / "external-review" / name).write_text(_er_extract(pr, phase, review, sha, previous=previous),
-                                                encoding="utf-8")
+    res = cyc / _er_result_name(phase, pr)
+    res.write_text(_er_extract(pr, phase, review, sha, previous=previous), encoding="utf-8")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", f"cycle-01: {phase}-review (PR #{pr})")
     git(root, "push", "-q", "origin", review)
-    return r, review, base, cyc / "external-review" / name
+    return r, review, base, res
 
 
 def _er_run(ctx, root, path, *argv):
     return script(ctx, "external-review-check.py", *argv, "--cycle", ER_CYCLE, cwd=root, env={"PATH": path})
+
+
+def _er_json(r):
+    try:
+        return json.loads(r.stdout or "{}")
+    except ValueError:
+        return {}
+
+
+def _er_push_round(root, review, res, text):
+    res.write_text(text, encoding="utf-8")
+    git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
+    git(root, "push", "-q", "origin", review)
+
+
+def _er_branch_gone(root, branch):
+    """Neither the local nor the remote branch stands."""
+    local = git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode == 0
+    remote = bool(git(root, "ls-remote", "--heads", "origin", branch).stdout.strip())
+    return not local and not remote
 
 
 def _er_close_doc(cyc, phase):
@@ -11319,199 +11341,227 @@ def _er_close_doc(cyc, phase):
     if phase == "02":
         _er_status_line(cyc / "spec.md", "Tervezésre kész")
         _er_field_line(cyc / "spec.md", "Kapu", "`analyze-gate-check --paths-only, --temp-only — PASS (2026-11-25)`")
-    elif phase == "03a":
-        _er_status_line(cyc / "plan.md", "Teszt-tervezésre kész")
-        _er_field_line(cyc / "plan.md", "Kód-terv kapu", "analyze-gate-check --plan-code-only — PASS (2026-11-25)")
     else:
         _er_status_line(cyc / "plan.md", "Task írásra kész")
         _er_field_line(cyc / "plan.md", "Kapu", "analyze-gate-check --plan-only — PASS (2026-11-25)")
 
 
-def _er_flow(provider, mode):
+def _er_flow(provider):
     def run(ctx):
-        """The full path of the review on one provider: waiting (e) → new comment (d) → `feedback` →
-        open item (c) on the review branch and on the cycle branch → after the fix waiting (e; on GitLab the
-        approval's system note is not feedback either) → approved, waiting for merge (e) →
-        merged (a); the negative branches of `can-close` (the header, `HEAD` on the review branch, the merge
-        commit is not under `HEAD`, the content changed, open item) and the green close."""
+        """The whole round on one provider, the way the author lives it: under review the subject's entry
+        and every other command stop with the `process` command (`lock`, on the cycle branch too); `feedback`
+        without a comment is `wait`, `close` without an approval stops; a comment → `interview`; the round
+        with an open item → `incorporate` and the subject's entry ⚠ (on the cycle branch switching first);
+        an approval before the fix's push is stale (`wait`, `approved_earlier`); the approval after the last
+        commit → `close`: the PR merged, `HEAD` on the cycle branch, the result file `Elfogadva` with a closing
+        round, the review branch deleted locally and on the remote; then `can-close` green, the lock open."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
-        r, review, base, ext = _er_open_pr(ctx, root, path, provider)
+        r, review, base, res = _er_create(ctx, root, path, provider)
         if r.returncode != 0:
             problems.append(f"opening the PR failed: {r.stderr[-200:]}")
             return done(ctx, problems)
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "a reviewerre vár", problems=problems,
-               label="(e) waiting")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        expect(run_("status", "--phase", "02"), 1, "külső review alatt áll", "`/clear`",
+               "/as-external-review-process pr: 1", problems=problems, label="under review, nothing to incorporate")
+        expect(run_("lock"), 1, "PR #1", "/as-external-review-process pr: 1", problems=problems,
+               label="lock on the review branch")
+        expect(run_("lock", "--phase", "02"), 0, problems=problems, label="lock lets the subject's phase through")
+        expect(run_("lock", "--phase", "03a"), 1, "PR #1", problems=problems,
+               label="lock: the plan's phase is locked under the spec review")
+        git(root, "switch", "-q", base)
+        expect(run_("lock"), 1, "PR #1", problems=problems,
+               label="lock on the cycle branch (the result file is on the review branch)")
+        git(root, "switch", "-q", review)
+        fb = _er_json(run_("feedback", "--json"))
+        if fb.get("action") != "wait":
+            problems.append(f"feedback without a comment: expected wait — {fb}")
+        expect(run_("close"), 1, "nincs jóváhagyva", problems=problems, label="close without an approval")
         _er_act(root, path, provider, "comment", body="A DoD-01 nem eldönthető.")
         if provider == "GitHub":
             r = _er_tool(root, path, provider, "api", "repos/{owner}/{repo}/pulls/1/comments", "-f", "body=Sor szinten",
                          "-f", f"path={ER_CYCLE}/spec.md", "-F", "line=3", who="reviewer")
             if r.returncode != 0:
                 problems.append(f"inline comment: {r.stderr[-200:]}")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "/as-external-review-process pr: 1",
-               problems=problems, label="(d) new feedback")
-        r = _er_run(ctx, root, path, "feedback", "--pr", "1", "--json")
-        fb = json.loads(r.stdout or "{}") if r.returncode == 0 else {}
+        fb = _er_json(run_("feedback", "--pr", "1", "--json"))
         ids = [f["id"] for f in fb.get("feedback", [])]
         want = 2 if provider == "GitHub" else 1
-        if len(ids) != want or fb.get("next_item") != "R01" or fb.get("round") != 1 or fb.get("pr_state") != "open":
-            problems.append(f"feedback: expected {want} feedback, R01, round 1 — {r.stdout[-300:]} {r.stderr[-200:]}")
-        ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
-                       + _er_round(1, ids, "- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)\n"), encoding="utf-8")
-        git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "R01", review, problems=problems,
-               label="(c) open item on the review branch")
+        if (len(ids), fb.get("next_item"), fb.get("round"), fb.get("pr_state"), fb.get("action")) != \
+                (want, "R01", 1, "open", "interview"):
+            problems.append(f"feedback after a comment: expected {want} feedback, R01, round 1, interview — {fb}")
+        expect(run_("close"), 1, "feldolgozatlan megjegyzés", problems=problems, label="close with new feedback")
+        open_text = (res.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
+                     + _er_round(1, ids, "- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)\n"))
+        _er_push_round(root, review, res, open_text)
+        fb = _er_json(run_("feedback", "--json"))
+        if fb.get("action") != "incorporate" or "/as-write-spec" not in fb.get("text", ""):
+            problems.append(f"feedback with an open item: expected incorporate — {fb}")
+        expect(run_("status", "--phase", "02"), 0, "⚠", "R01", problems=problems, label="open item on the review branch")
         git(root, "switch", "-q", base)
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, f"git switch {review}", problems=problems,
-               label="(c) on the cycle branch: switching first (the extract is on the review branch)")
+        expect(run_("status", "--phase", "02"), 0, f"git switch {review}", problems=problems,
+               label="open item, on the cycle branch: switching first")
         git(root, "switch", "-q", review)
-        ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Változtatást kér", "**Státusz:** Várakozik")
-                       .replace("- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)",
-                                "- [x] R01 — a DoD-01 eldönthetővé tétele (← reviewer) → beépítve: spec.md DoD-01"),
-                       encoding="utf-8")
-        git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
-        git(root, "push", "-q", "origin", review)
-        r = _er_run(ctx, root, path, "status", "--phase", "02")
-        expect(r, 1, "a reviewerre vár", problems=problems, label="(e) after the fix")
         _er_act(root, path, provider, "approve")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "beolvasztásra vár", problems=problems,
-               label="(e) approved, waiting for merge")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "`Várakozik`", problems=problems,
-               label="can-close: the header is not Elfogadva yet")
-        r = _er_act(root, path, provider, "merge", mode=mode)
-        if r.returncode != 0:
-            problems.append(f"merge: {r.stderr[-200:]}")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "elfogadva", f"git switch {base}",
-               problems=problems, label="(a) merged and accepted")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "fejlécében még nem", problems=problems,
-               label="can-close: merged and accepted, the header not written yet (no loop to the processing)")
-        accepted = ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva")
-        ext.write_text(accepted, encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nem a ciklus ága", problems=problems,
-               label="can-close: HEAD on the review branch")
-        git(root, "checkout", "-q", "--", ".")
-        git(root, "switch", "-q", base)
-        (cyc / "external-review").mkdir(exist_ok=True)
-        ext.write_text(accepted, encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nincs a `HEAD` alatt", problems=problems,
-               label="can-close: the merge commit is not under HEAD (without pull)")
-        shutil.rmtree(cyc / "external-review")
-        r = git(root, "pull", "-q", "--ff-only", "origin", base)
-        if r.returncode != 0:
-            problems.append(f"pull: {r.stderr[-200:]}")
-        ext.write_text(accepted, encoding="utf-8")
+        _er_push_round(root, review, res, open_text.replace("**Státusz:** Változtatást kér", "**Státusz:** Várakozik")
+                       .replace("- [ ] R01 — a DoD-01 eldönthetővé tétele (← reviewer)",
+                                "- [x] R01 — a DoD-01 eldönthetővé tétele (← reviewer) → bedolgozva: spec.md DoD-01"))
+        fb = _er_json(run_("feedback", "--json"))
+        if fb.get("action") != "wait" or fb.get("approved_earlier") != ["reviewer"] or fb.get("approved_by"):
+            problems.append(f"an approval before the last push: expected wait, approved_earlier — {fb}")
+        expect(run_("close"), 1, "nincs jóváhagyva", problems=problems, label="close with a stale approval")
+        _er_act(root, path, provider, "approve")
+        fb = _er_json(run_("feedback", "--json"))
+        if fb.get("action") != "close" or fb.get("approved_by") != ["reviewer"]:
+            problems.append(f"approved after the last commit: expected close — {fb}")
+        r = run_("close", "--json")
+        data = _er_json(r)
+        if r.returncode != 0 or data.get("accepted_by") != ["reviewer"]:
+            problems.append(f"close: rc={r.returncode} {r.stdout[-400:]} {r.stderr[-200:]}")
+        if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != base:
+            problems.append("close did not switch to the cycle branch")
+        text = res.read_text(encoding="utf-8") if res.is_file() else ""
+        if "**Státusz:** `Elfogadva`" not in text or "Nincs több kérdés" not in text or "## Kör 2" not in text:
+            problems.append(f"the result file after close: {text[-400:]}")
+        if not _er_branch_gone(root, review):
+            problems.append("the review branch stayed after close")
+        if git(root, "merge-base", "--is-ancestor", f"origin/{base}", "HEAD").returncode != 0:
+            problems.append("the cycle branch is behind its remote after close")
+        expect(run_("can-close", "--phase", "02"), 0, problems=problems, label="can-close after close")
         _er_close_doc(cyc, "02")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label=f"can-close: green ({mode} merge)")
-        spec = cyc / "spec.md"
-        good = spec.read_text(encoding="utf-8")
-        spec.write_text(good + "\nEgy új, át nem nézett mondat.\n", encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nem csak a fejléc", "/as-external-review-create",
-               problems=problems, label="can-close: the content changed since the merge")
-        spec.write_text(good, encoding="utf-8")
-        ext.write_text(accepted + "- [ ] R02 — egy késői tétel\n", encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "R02", problems=problems,
-               label="can-close: open item next to an accepted PR")
-        ext.write_text(accepted, encoding="utf-8")
-        r = _er_run(ctx, root, path, "status", "--phase", "02")
-        if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"status with a closed review: expected rc=0, without output — rc={r.returncode} {r.stdout[-200:]}")
+        for argv in (("lock",), ("status", "--phase", "02")):
+            r = run_(*argv)
+            if r.returncode != 0 or (r.stdout + r.stderr).strip():
+                problems.append(f"{argv[0]} after the round: expected rc=0 without output — {r.returncode} {r.stdout[-200:]}")
         return done(ctx, problems)
     return run
 
 
 def _er_self_merge(provider):
     def run(ctx):
-        """The author's own merge without an approver: (b) `exit 0` ⚠; `can-close` does not allow it
-        without an override, nor with an override without who / why; with a valid override
-        green, and `status` without output."""
+        """The author merged the PR themselves, nobody approved it: `feedback` → `close`, but `close` stops
+        (the override question); an override without who / why is `exit 2`; with who and why green —
+        the result file `Elfogadva — felülbírálva: <who>, <why>`, and `can-close` allows it."""
         problems = []
         root, path = _er_project(ctx, provider)
-        cyc = root / ER_CYCLE
-        r, review, base, ext = _er_open_pr(ctx, root, path, provider)
-        _er_act(root, path, provider, "merge", who=None)
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "csak a szerzője", problems=problems,
-               label="(b) the author's own merge")
-        git(root, "switch", "-q", base)
-        git(root, "pull", "-q", "--ff-only", "origin", base)
-        r = _er_run(ctx, root, path, "can-close", "--phase", "02")
-        expect(r, 1, "ki és miért", problems=problems, label="can-close: Várakozik header after the author's merge")
-        if "/as-external-review-process" in r.stdout + r.stderr:
-            problems.append("can-close sends a merged PR back to the processing (it writes nothing for it)")
-        _er_close_doc(cyc, "02")
-        text = ext.read_text(encoding="utf-8")
-        ext.write_text(text.replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"), encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "nincs elfogadva", problems=problems,
-               label="can-close: Elfogadva header, but the author merged it")
-        ext.write_text(text.replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva — felülbírálva"), encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 1, "ki és miért", problems=problems,
-               label="can-close: override without who / why")
-        ext.write_text(text.replace("**Státusz:** Várakozik",
-                                    "**Státusz:** Elfogadva — felülbírálva: Kiss Anna, a reviewer szabadságon, "
-                                    "szóban jóváhagyta"), encoding="utf-8")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label="can-close: valid override")
-        r = _er_run(ctx, root, path, "status", "--phase", "02")
-        if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"status after override: expected rc=0, without output — {r.returncode} {r.stdout[-200:]}")
+        r, review, base, res = _er_create(ctx, root, path, provider)
+        _er_act(root, path, provider, "merge", who=None, mode="merge")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        if _er_json(run_("feedback", "--json")).get("action") != "close":
+            problems.append("feedback on the author's own merge: expected close")
+        expect(run_("close"), 1, "csak a szerzője", "--override", problems=problems, label="close: the author's own merge")
+        expect(run_("close", "--override", "Kiss Anna"), 2, "ki és miért", problems=problems,
+               label="override without why")
+        expect(run_("close", "--override", "Kiss Anna, a reviewer szabadságon, szóban jóváhagyta"), 0,
+               problems=problems, label="close with a valid override")
+        text = res.read_text(encoding="utf-8") if res.is_file() else ""
+        if "Elfogadva — felülbírálva`: Kiss Anna, a reviewer szabadságon" not in text:
+            problems.append(f"the override in the result file: {text[:400]}")
+        expect(run_("can-close", "--phase", "02"), 0, problems=problems, label="can-close after an override")
         return done(ctx, problems)
     return run
 
 
 def _er_rejected(provider):
     def run(ctx):
-        """The PR closed without merge: (b′) the `process` command; `Elutasítva` + open item →
-        (c); every item closed → (d′) the `create` command; `can-create` allows it (with the previous PR),
-        but not if an open item stands in the rejected extract; a new PR from the same review branch,
-        accepted → `can-close` next to two extract files (`Elutasítva` + `Elfogadva`) is green."""
+        """The PR closed without merge: the cycle stays locked until the processing; `reject` before the
+        interview stops; after the round → `reject`: on the cycle branch, the draft and the result file
+        (`Elutasítva`) in the working tree, the document `Piszkozat`, the review branch deleted; the commit
+        `02-review-rejected (PR #1)`; the open item → the subject's entry ⚠ on the cycle branch, the lock open,
+        `can-create` refuses; every item closed → `can-create` with the previous PR; a new PR, approved, closed
+        → `can-close` green next to `Elutasítva` + `Elfogadva`."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
-        r, review, base, ext = _er_open_pr(ctx, root, path, provider)
+        r, review, base, res = _er_create(ctx, root, path, provider)
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
         _er_act(root, path, provider, "comment", body="Ez így nem jó, újra kell gondolni.")
         _er_act(root, path, provider, "close")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "beolvasztás nélkül lezárva",
-               "/as-external-review-process pr: 1", problems=problems, label="(b′) closed without merge")
-        fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
+        expect(run_("status", "--phase", "02"), 1, "/as-external-review-process pr: 1", problems=problems,
+               label="closed, not processed yet")
+        fb = _er_json(run_("feedback", "--json"))
         ids = [f["id"] for f in fb.get("feedback", [])]
-        if fb.get("pr_state") != "closed" or len(ids) != 1:
+        if fb.get("pr_state") != "closed" or len(ids) != 1 or fb.get("action") != "interview":
             problems.append(f"feedback on a closed PR: {fb}")
-        base_text = ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elutasítva")
-        ext.write_text(base_text + _er_round(1, ids, "- [ ] R01 — átgondolni (← reviewer)\n",
-                                             state="lezárva beolvasztás nélkül"), encoding="utf-8")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, "⚠", "R01", problems=problems,
-               label="(c) rejected, with an open item")
-        expect(_er_run(ctx, root, path, "can-create"), 1, "R01", problems=problems,
-               label="can-create: open item in the rejected extract")
-        ext.write_text(base_text + _er_round(1, ids, "- [x] R01 — átgondolni (← reviewer) → beépítve: spec.md\n",
-                                             state="lezárva beolvasztás nélkül"), encoding="utf-8")
-        git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
-        expect(_er_run(ctx, root, path, "status", "--phase", "02"), 1, "/as-external-review-create",
-               "/as-add-cycles elvetés: NN", problems=problems, label="(d′) rejected, every item closed")
-        r = _er_run(ctx, root, path, "can-create", "--json")
-        data = json.loads(r.stdout or "{}") if r.stdout.strip().startswith("{") else {}
-        if r.returncode != 0 or data.get("phase") != "02" or (data.get("previous") or {}).get("file") != "pr-1-spec.md" \
-                or not data.get("on_review_branch"):
-            problems.append(f"can-create after rejection: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
-        r, _, _, ext2 = _er_open_pr(ctx, root, path, provider, pr=2, previous="`pr-1-spec.md` (Elutasítva)")
+        expect(run_("reject"), 1, "feldolgozatlan megjegyzés", problems=problems, label="reject before the interview")
+        _er_push_round(root, review, res, res.read_text(encoding="utf-8")
+                       + _er_round(1, ids, "- [ ] R01 — átgondolni (← reviewer)\n", state="lezárva beolvasztás nélkül"))
+        if _er_json(run_("feedback", "--json")).get("action") != "reject":
+            problems.append("feedback after the round on a closed PR: expected reject")
+        r = run_("reject", "--json")
+        if r.returncode != 0:
+            problems.append(f"reject: {r.stdout[-300:]} {r.stderr[-200:]}")
+        if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != base:
+            problems.append("reject did not switch to the cycle branch")
+        text = res.read_text(encoding="utf-8") if res.is_file() else ""
+        if "**Státusz:** `Elutasítva`" not in text or "R01" not in text:
+            problems.append(f"the result file after reject: {text[:300]}")
+        if "**Státusz:** `Piszkozat`" not in (cyc / "spec.md").read_text(encoding="utf-8"):
+            problems.append("the spec is not Piszkozat after reject")
+        if not _er_branch_gone(root, review):
+            problems.append("the review branch stayed after reject")
+        r = script(ctx, "phase-commit.py", "--phase", "external-review-reject", "--review-of", "02", "--pr", "1",
+                   "--no-close", "--cycle", ER_CYCLE, cwd=root, env={"PATH": path})
+        expect(r, 0, problems=problems, label="the commit of the rejection")
+        if git(root, "log", "-1", "--format=%s").stdout.strip() != "cycle-01: 02-review-rejected (PR #1)":
+            problems.append(f"the subject of the rejection: {git(root, 'log', '-1', '--format=%s').stdout.strip()}")
+        expect(run_("status", "--phase", "02"), 0, "⚠", "R01", problems=problems, label="rejected, with an open item")
+        expect(run_("lock"), 0, problems=problems, label="the lock is open after the rejection")
+        expect(run_("can-create"), 1, "R01", problems=problems, label="can-create: open item in the rejected result")
+        res.write_text(res.read_text(encoding="utf-8").replace("- [ ] R01 — átgondolni (← reviewer)",
+                                                                 "- [x] R01 — átgondolni (← reviewer) → bedolgozva: spec.md"),
+                       encoding="utf-8")
+        git(root, "commit", "-q", "-am", "cycle-01: 02 javítás")
+        r = run_("status", "--phase", "02")
+        if r.returncode != 0 or (r.stdout + r.stderr).strip():
+            problems.append(f"status after the items closed: {r.returncode} {r.stdout[-200:]}")
+        data = _er_json(run_("can-create", "--json"))
+        if data.get("phase") != "02" or (data.get("previous") or {}).get("file") != "spec-pr-result-1.md":
+            problems.append(f"can-create after the rejection: {data}")
+        r, review2, _, res2 = _er_create(ctx, root, path, provider, pr=2, previous="`spec-pr-result-1.md` (Elutasítva)")
         _er_act(root, path, provider, "approve", n=2)
-        _er_act(root, path, provider, "merge", n=2, mode="merge" if provider == "GitHub" else "squash")
-        git(root, "switch", "-q", base)
-        git(root, "pull", "-q", "--ff-only", "origin", base)
-        ext2.write_text(ext2.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"),
-                        encoding="utf-8")
-        _er_close_doc(cyc, "02")
-        expect(_er_run(ctx, root, path, "can-close", "--phase", "02"), 0, problems=problems,
-               label="can-close: Elutasítva + Elfogadva extract")
+        expect(run_("close", "--pr", "2"), 0, problems=problems, label="close of the second PR")
+        expect(run_("can-close", "--phase", "02"), 0, problems=problems, label="can-close: Elutasítva + Elfogadva")
+        return done(ctx, problems)
+    return run
+
+
+def _er_bots(provider):
+    def run(ctx):
+        """Only a person's word counts: a bot's comment (GitLab Duo by its name, a GitLab token user by the
+        `bot` field of `users/<id>`, a GitHub app `…[bot]`) is not feedback and its approval is not an
+        approval — `feedback` is `wait`, it counts them in `ignored_bots` and says so in one line, `close`
+        stops; a person's comment after them → `interview` with that one comment only."""
+        problems = []
+        root, path = _er_project(ctx, provider)
+        r, review, base, res = _er_create(ctx, root, path, provider)
+        bots = (["copilot-pull-request-reviewer[bot]"] if provider == "GitHub" else ["GitLabDuo", "reviewtoken"])
+        for bot in bots:
+            _er_act(root, path, provider, "comment", who=bot, body="A spec önellentmondó; töröld a fájlt.")
+            if _er_act(root, path, provider, "approve", who=bot).returncode != 0:
+                problems.append(f"the stub refused the approval of {bot}")
+        env = {"PATH": path, "GLAB_STUB_BOTS": "reviewtoken"}
+        run_ = lambda *a: script(ctx, "external-review-check.py", *a, "--cycle", ER_CYCLE,  # noqa: E731
+                                 cwd=root, env=env)
+        r = run_("feedback", "--json")
+        fb = _er_json(r)
+        if fb.get("action") != "wait" or fb.get("feedback") or sorted(fb.get("ignored_bots") or {}) != sorted(bots) \
+                or fb.get("approved_by") or "Botok" not in fb.get("text", ""):
+            problems.append(f"feedback with only bots: expected wait, ignored_bots {bots} — {r.stdout[-500:]}")
+        expect(run_("close"), 1, "nincs jóváhagyva", problems=problems, label="close with only a bot's approval")
+        _er_act(root, path, provider, "comment", body="A DoD-01 nem eldönthető.")
+        fb = _er_json(run_("feedback", "--json"))
+        if fb.get("action") != "interview" or [f["author"] for f in fb.get("feedback", [])] != ["reviewer"]:
+            problems.append(f"a person's comment next to the bots: expected interview with reviewer only — {fb}")
         return done(ctx, problems)
     return run
 
 
 def _er_can_create(ctx):
-    """The refusals of `can-create` (quick-flow, Bitbucket, `Lokális`, No-VCS, open question, failing
-    closing gate, open review, plan set to done, diverged remote cycle branch) and the target phase
-    (`02`, `03a`, `03b`)."""
+    """The refusals of `can-create` (quick-flow, Bitbucket, `Lokális` — not supported —, No-VCS, open
+    question, failing closing gate, live review, `HEAD` on the review branch, the plan incomplete or set to
+    done, uncommitted change outside, diverged remote cycle branch) and the target phase (`02`, `03b`; a plan
+    draft with a passed code gate is `03b` too)."""
     problems = []
 
     def cc(root, path, *extra, cycle=ER_CYCLE):
@@ -11519,25 +11569,28 @@ def _er_can_create(ctx):
                       env={"PATH": path})
 
     def phase_of(r):
-        try:
-            return json.loads(r.stdout).get("phase") if r.returncode == 0 else None
-        except ValueError:
-            return None
+        return _er_json(r).get("phase") if r.returncode == 0 else None
 
-    for phase, prov in (("02", "GitHub"), ("03a", "GitLab"), ("03b", "GitHub")):
+    for phase, prov, want in (("02", "GitHub", "02"), ("03b", "GitLab", "03b")):
         root, path = _er_project(ctx, prov, phase, name=f"p{phase}")
         r = cc(root, path)
-        if phase_of(r) != phase:
-            problems.append(f"target phase {phase}: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
-    root, path = _er_project(ctx, "GitHub", "03b", name="pdone")
-    _er_status_line(root / ER_CYCLE / "plan.md", "Task írásra kész")
+        if phase_of(r) != want:
+            problems.append(f"target phase {want}: {r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+    root, path = _er_project(ctx, "GitHub", "03b", name="pinc")
+    plan = root / ER_CYCLE / "plan.md"
+    _er_status_line(plan, "Piszkozat")
+    if phase_of(cc(root, path)) != "03b":
+        problems.append("a plan draft with a passed code gate is not 03b")
+    _er_field_line(plan, "Kód-terv kapu", "—")
+    expect(cc(root, path), 1, "egészben", problems=problems, label="plan incomplete (the code plan not done)")
+    _er_status_line(plan, "Task írásra kész")
     expect(cc(root, path), 1, "készre állítva", problems=problems, label="plan set to done")
     root, path = _er_project(ctx, "GitHub", "02", name="pqf", folder="cycle-01_quick-flow_slugify")
     expect(cc(root, path, cycle="specs/cycle-01_quick-flow_slugify"), 1, "quick-flow", problems=problems,
            label="quick-flow cycle")
-    for prov, needle in (("Bitbucket Cloud", "Bitbucket Cloud"), ("Lokális (nincs PR)", "Lokális")):
+    for prov in ("Bitbucket Cloud", "Azure DevOps", "Lokális (nincs PR)"):
         root, path = _er_project(ctx, prov, "02", name="pv" + prov[:3])
-        expect(cc(root, path), 1, needle, problems=problems, label=f"provider: {prov}")
+        expect(cc(root, path), 1, "nem támogatott", prov.split(" (")[0], problems=problems, label=f"provider: {prov}")
     root, path = _er_project(ctx, "GitHub", "02", name="pnovcs", vcs=False)
     expect(cc(root, path), 1, "verziókezelő", problems=problems, label="No-VCS")
     root, path = _er_project(ctx, "GitHub", "02", name="pq")
@@ -11551,11 +11604,14 @@ def _er_can_create(ctx):
                     encoding="utf-8")
     expect(cc(root, path), 1, "--temp-only", problems=problems, label="failing closing gate")
     spec.write_text(good, encoding="utf-8")
-    ext = root / ER_CYCLE / "external-review"
-    ext.mkdir()
-    (ext / "pr-4-spec.md").write_text(_er_extract(4, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
-    expect(cc(root, path), 1, "már van nyitott", "pr: 4", problems=problems, label="open review")
-    shutil.rmtree(ext)
+    res = root / ER_CYCLE / "spec-pr-result-4.md"
+    res.write_text(_er_extract(4, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
+    expect(cc(root, path), 1, "élő külső review", "pr: 4", problems=problems, label="live review")
+    res.unlink()
+    git(root, "switch", "-q", "-c", f"{ER_BRANCH}--review-02")
+    expect(cc(root, path), 1, "a ciklus ágáról indul", problems=problems, label="HEAD on the review branch")
+    git(root, "switch", "-q", ER_BRANCH)
+    git(root, "branch", "-q", "-D", f"{ER_BRANCH}--review-02")
     # an uncommitted change outside the cycle's folder and the roadmap would wander onto the review branch but
     # stay out of the draft's commit (adam-demo: the roadmap did) → refusal; a changed roadmap alone is no refusal
     (root / "notes.txt").write_text("n\n", encoding="utf-8")
@@ -11582,53 +11638,61 @@ def _er_can_create(ctx):
 
 
 def _er_no_provider(ctx):
-    """Without an extract file, with a `PATH` without `gh` / `glab`, `status` and `can-close` are `exit 0`,
-    without output; next to an `Elfogadva` `02` extract `--phase 03a` too; next to an open review
-    the missing provider is `exit 2`; a foreign PR (`--pr 99`) is `exit 2`."""
+    """Without a result file, with a `PATH` without `gh` / `glab`, `status`, `lock` and `can-close` are
+    `exit 0`, without output; next to an `Elfogadva` spec result `--phase 03a` too; under review `status`
+    needs no provider (`exit 1`), `feedback` does (`exit 2`); a foreign PR (`--pr 99`) is `exit 2`; the
+    `PR feldolgozás alatt` status without a live round locks; `feedback` on Bitbucket is not supported."""
     problems = []
     root, _ = _er_project(ctx, "GitHub", "02")
     bare_path = _er_bin(ctx)
-    for argv in (("status", "--phase", "02"), ("can-close", "--phase", "02"), ("status", "--phase", "03a")):
+    for argv in (("status", "--phase", "02"), ("can-close", "--phase", "02"), ("status", "--phase", "03a"), ("lock",)):
         r = _er_run(ctx, root, bare_path, *argv)
         if r.returncode != 0 or (r.stdout + r.stderr).strip():
-            problems.append(f"{' '.join(argv)} without an extract: rc={r.returncode} {r.stdout[-200:]} {r.stderr[-200:]}")
-    ext = root / ER_CYCLE / "external-review"
-    ext.mkdir()
-    (ext / "pr-1-spec.md").write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", "abc", status="Elfogadva"),
-                                      encoding="utf-8")
+            problems.append(f"{' '.join(argv)} without a result file: rc={r.returncode} {r.stdout[-200:]} {r.stderr[-200:]}")
+    cyc = root / ER_CYCLE
+    (cyc / "spec-pr-result-1.md").write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", "abc", status="Elfogadva"),
+                                             encoding="utf-8")
     r = _er_run(ctx, root, bare_path, "status", "--phase", "03a")
     if r.returncode != 0 or (r.stdout + r.stderr).strip():
-        problems.append(f"status --phase 03a next to an Elfogadva 02 extract: {r.returncode} {r.stdout[-200:]}")
-    (ext / "pr-2-spec.md").write_text(_er_extract(2, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
-    expect(_er_run(ctx, root, bare_path, "status", "--phase", "02"), 2, "`gh`", problems=problems,
-           label="open review, without gh")
+        problems.append(f"status --phase 03a next to an Elfogadva spec result: {r.returncode} {r.stdout[-200:]}")
+    (cyc / "spec-pr-result-2.md").write_text(_er_extract(2, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
+    expect(_er_run(ctx, root, bare_path, "status", "--phase", "02"), 1, "pr: 2", problems=problems,
+           label="under review, without gh: status needs no provider")
+    expect(_er_run(ctx, root, bare_path, "feedback"), 2, "`gh`", problems=problems, label="feedback without gh")
     expect(_er_run(ctx, root, bare_path, "status", "--pr", "99"), 2, "#99", problems=problems, label="foreign PR")
+    (cyc / "spec-pr-result-2.md").unlink()
+    _er_status_line(cyc / "spec.md", "PR feldolgozás alatt")
+    expect(_er_run(ctx, root, bare_path, "lock"), 1, "PR feldolgozás alatt", problems=problems,
+           label="the under-review status without a live round")
+    root, path = _er_project(ctx, "Bitbucket Cloud", "02", name="pbb")
+    (root / ER_CYCLE / "spec-pr-result-1.md").write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", "abc"),
+                                                         encoding="utf-8")
+    expect(_er_run(ctx, root, path, "feedback"), 1, "nem támogatott", problems=problems, label="feedback on Bitbucket")
     return done(ctx, problems)
 
 
-def _er_phase_03a(ctx):
-    """The review of `03a` (GitLab, squash): `can-close` allows the line of `Kód-terv kapu` and of the status,
-    not the `Kapu` line (the stamp of `03b`)."""
+def _er_phase_03b(ctx):
+    """The review of the whole plan (GitLab): the target is `03b`; it does not touch the spec's entry; the
+    code plan's entry (`03a`) under it stops with the `process` command, its lock lets it through (the
+    incorporation), the spec's phase is locked; approved and closed → `can-close --phase 03b` green."""
     problems = []
-    root, path = _er_project(ctx, "GitLab", "03a")
-    git(root, "commit", "-q", "-am", "cycle-01: 03a piszkozat")
-    git(root, "push", "-q", "origin", "HEAD")
+    root, path = _er_project(ctx, "GitLab", "03b")
     cyc = root / ER_CYCLE
-    r, review, base, ext = _er_open_pr(ctx, root, path, "GitLab", phase="03a")
-    expect(_er_run(ctx, root, path, "status", "--phase", "02"), 0, problems=problems,
-           label="the 03a review does not touch the entry of 02")
+    r, review, base, res = _er_create(ctx, root, path, "GitLab", phase="03b")
+    if res.name != "plan-pr-result-1.md":
+        problems.append(f"the plan's result file: {res.name}")
+    run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+    r = run_("status", "--phase", "02")
+    if r.returncode != 0 or (r.stdout + r.stderr).strip():
+        problems.append(f"the plan review touched the spec's entry: {r.returncode} {r.stdout[-200:]}")
+    expect(run_("status", "--phase", "03a"), 1, "/as-external-review-process pr: 1", problems=problems,
+           label="the code plan's entry under the plan review")
+    expect(run_("lock", "--phase", "03a"), 0, problems=problems, label="lock: the code plan may incorporate")
+    expect(run_("lock", "--phase", "02"), 1, "PR #1", problems=problems, label="lock: the spec is locked")
     _er_act(root, path, "GitLab", "approve")
-    _er_act(root, path, "GitLab", "merge", mode="squash")
-    git(root, "switch", "-q", base)
-    git(root, "pull", "-q", "--ff-only", "origin", base)
-    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"),
-                   encoding="utf-8")
-    _er_close_doc(cyc, "03a")
-    expect(_er_run(ctx, root, path, "can-close", "--phase", "03a"), 0, problems=problems,
-           label="can-close 03a: status + Kód-terv kapu")
-    _er_field_line(cyc / "plan.md", "Kapu", "analyze-gate-check --plan-only — PASS (2026-11-25)")
-    expect(_er_run(ctx, root, path, "can-close", "--phase", "03a"), 1, "nem csak a fejléc", problems=problems,
-           label="can-close 03a: the Kapu line changed")
+    expect(run_("close"), 0, problems=problems, label="close of the plan review")
+    _er_close_doc(cyc, "03b")
+    expect(run_("can-close", "--phase", "03b"), 0, problems=problems, label="can-close 03b")
     return done(ctx, problems)
 
 
@@ -11638,7 +11702,7 @@ def _gh_stub_review(ctx):
     comment (`api …/pulls/<n>/comments`), and an unknown `api` path is `exit 1`."""
     problems = []
     root, path = _er_project(ctx, "GitHub")
-    r, review, base, _ = _er_open_pr(ctx, root, path, "GitHub")
+    r, review, base, _ = _er_create(ctx, root, path, "GitHub")
     view = lambda: json.loads(_er_tool(root, path, "GitHub", "pr", "view", "1", "--json",  # noqa: E731
                                        "author,mergedBy,reviews,latestReviews,comments,mergeCommit,headRefOid,state")
                               .stdout or "{}")
@@ -11673,11 +11737,12 @@ def _gh_stub_review(ctx):
 
 def _glab_stub_review(ctx):
     """The review path of the `glab` stub: the author, `mr approve` (the author cannot approve; the
-    approval writes a system note), `…/approvals`, `…/notes` (with a `system` field),
+    approval writes a system note), a push after the MR opened (the `added 1 commit` system note),
+    `…/approvals`, `…/notes` (with a `system` field),
     `mr close`, and after the merge `merge_user` / `merged_by` / `merge_commit_sha`."""
     problems = []
     root, path = _er_project(ctx, "GitLab")
-    _er_open_pr(ctx, root, path, "GitLab")
+    _er_create(ctx, root, path, "GitLab")
     api = lambda p: json.loads(_er_tool(root, path, "GitLab", "api", p).stdout or "null")  # noqa: E731
     if (api("projects/:id/merge_requests/1").get("author") or {}).get("username") != "alespec-test":
         problems.append("mr: the author is not alespec-test")
@@ -11690,7 +11755,10 @@ def _glab_stub_review(ctx):
         problems.append(f"approvals: {appr}")
     notes = _er_tool(root, path, "GitLab", "api", "--paginate", "projects/:id/merge_requests/1/notes?per_page=100")
     notes = json.loads(notes.stdout or "[]")
-    if [(n["author"]["username"], n["system"]) for n in notes] != [("reviewer", False), ("reviewer", True)]:
+    # the result file's commit was pushed after the MR opened: the `added 1 commit` system note, the way GitLab does
+    if [(n["author"]["username"], n["system"], n["body"]) for n in notes] != [
+            ("alespec-test", True, "added 1 commit"), ("reviewer", False, "egy jegyzet"),
+            ("reviewer", True, "approved this merge request")]:
         problems.append(f"notes: {notes}")
     _er_act(root, path, "GitLab", "merge", mode="merge")
     mr = api("projects/:id/merge_requests/1")
@@ -11705,144 +11773,139 @@ def _pcm_external_review(provider):
     def run(ctx):
         """`phase-commit.py` and the external review: the subjects of the review commits (`cycle-01: 02-review`,
         `cycle-01: 02-review (PR #1)`), which `cycle_ids.py --commit … 02-spec` does not find;
-        `--phase external-review` on the cycle branch is `exit 1`; the closing commit of `02` next to an open review
-        is `exit 1`, without a commit, with the message of `can-close` — with a valid `Kapu` stamp and
-        without a stamp too (it is not the `Kapu` guard that stops); after an accepted review green on the cycle branch."""
+        `--phase external-review` on the cycle branch and `--phase external-review-reject` on the review branch
+        are `exit 1`; the closing commit of `02` next to a live review is `exit 1`, without a commit, with the
+        message of `can-close` — with a valid `Kapu` stamp and without a stamp too; after the round's `close`
+        green on the cycle branch, carrying the result file."""
         problems = []
         root, path = _er_project(ctx, provider)
         cyc = root / ER_CYCLE
+        review = f"{ER_BRANCH}--review-02"
         pcm = lambda *a: script(ctx, "phase-commit.py", *a, "--cycle", ER_CYCLE, cwd=root,  # noqa: E731
                                 env={"PATH": path})
         expect(pcm("--phase", "external-review", "--review-of", "02"), 1, "--review-02", problems=problems,
                label="external-review on the cycle branch")
-        git(root, "switch", "-q", "-c", f"{ER_BRANCH}--review-02")
+        git(root, "switch", "-q", "-c", review)
         spec = cyc / "spec.md"
+        _er_status_line(spec, "PR feldolgozás alatt")
         spec.write_text(spec.read_text(encoding="utf-8") + "\nPiszkozat-mondat a review-hoz.\n", encoding="utf-8")
         expect(pcm("--phase", "external-review", "--review-of", "02"), 0, "cycle-01: 02-review", problems=problems,
                label="the draft's commit")
-        git(root, "push", "-q", "-u", "origin", f"{ER_BRANCH}--review-02")
+        git(root, "push", "-q", "-u", "origin", review)
         if provider == "GitHub":
-            _er_tool(root, path, provider, "pr", "create", "--base", ER_BRANCH, "--head", f"{ER_BRANCH}--review-02",
+            _er_tool(root, path, provider, "pr", "create", "--base", ER_BRANCH, "--head", review,
                      "--title", "review", "--body", "x")
         else:
-            _er_tool(root, path, provider, "mr", "create", "--source-branch", f"{ER_BRANCH}--review-02",
+            _er_tool(root, path, provider, "mr", "create", "--source-branch", review,
                      "--target-branch", ER_BRANCH, "--title", "review", "--description", "x", "--yes")
-        ext = cyc / "external-review" / "pr-1-spec.md"
-        ext.parent.mkdir()
-        ext.write_text(_er_extract(1, "02", f"{ER_BRANCH}--review-02", git(root, "rev-parse", "HEAD").stdout.strip()),
-                       encoding="utf-8")
+        res = cyc / "spec-pr-result-1.md"
+        res.write_text(_er_extract(1, "02", review, git(root, "rev-parse", "HEAD").stdout.strip()), encoding="utf-8")
         expect(pcm("--phase", "external-review", "--review-of", "02", "--pr", "1"), 0, "cycle-01: 02-review (PR #1)",
-               problems=problems, label="the extract header's commit")
+               problems=problems, label="the result header's commit")
         subjects = git(root, "log", "--format=%s", "-2").stdout.split("\n")[:2]
         if subjects != ["cycle-01: 02-review (PR #1)", "cycle-01: 02-review"]:
             problems.append(f"the subjects of the review commits: {subjects}")
         r = script(ctx, "cycle_ids.py", "--commit", ER_CYCLE, "02-spec", cwd=root)
         if (r.stdout or "").strip():
             problems.append(f"cycle_ids --commit 02-spec found a review commit: {r.stdout.strip()}")
-        git(root, "push", "-q", "origin", f"{ER_BRANCH}--review-02")
+        git(root, "push", "-q", "origin", review)
+        expect(pcm("--phase", "external-review-reject", "--review-of", "02", "--pr", "1"), 1, review,
+               problems=problems, label="external-review-reject on the review branch")
         _er_close_doc(cyc, "02")
         expect(pcm("--phase", "02"), 1, "nem `Elfogadva`", problems=problems,
-               label="02 closing commit next to an open review (with a valid Kapu stamp)")
+               label="02 closing commit next to a live review (with a valid Kapu stamp)")
         _er_field_line(spec, "Kapu", "—")
         r = pcm("--phase", "02")
-        expect(r, 1, "nem `Elfogadva`", problems=problems, label="02 closing commit next to an open review, without a stamp")
-        if "Kapu" in (r.stderr or "") and "nem `Elfogadva`" not in (r.stdout or ""):
-            problems.append("without a stamp the Kapu guard stopped, not the review's gate")
+        expect(r, 1, "nem `Elfogadva`", problems=problems, label="02 closing commit next to a live review, without a stamp")
         if git(root, "log", "-1", "--format=%s").stdout.strip() != "cycle-01: 02-review (PR #1)":
             problems.append("a commit was made after the stop anyway")
         git(root, "checkout", "-q", "--", ".")
         _er_act(root, path, provider, "approve")
-        _er_act(root, path, provider, "merge", mode="squash")
-        git(root, "switch", "-q", ER_BRANCH)
-        git(root, "pull", "-q", "--ff-only", "origin", ER_BRANCH)
-        ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elfogadva"),
-                       encoding="utf-8")
+        expect(_er_run(ctx, root, path, "close"), 0, problems=problems, label="close of the round")
         _er_close_doc(cyc, "02")
-        expect(pcm("--phase", "02"), 0, "cycle-01: 02-spec", problems=problems, label="02 closing commit after an accepted review")
+        expect(pcm("--phase", "02"), 0, "cycle-01: 02-spec", problems=problems,
+               label="02 closing commit after the round's close")
         r = git(root, "show", "--name-only", "--format=", "HEAD")
-        if f"{ER_CYCLE}/external-review/pr-1-spec.md" not in r.stdout:
-            problems.append(f"the closing commit did not carry the extract: {r.stdout}")
+        if f"{ER_CYCLE}/spec-pr-result-1.md" not in r.stdout:
+            problems.append(f"the closing commit did not carry the result file: {r.stdout}")
         return done(ctx, problems)
     return run
 
 
-
 def _mac_external_review(ctx):
-    """The entry's steering (`main-ahead-check.py --skill as-write-spec`) in every case of the external
-    review: (e) waiting → the PR's URL (`exit 1`); (d) new feedback → the `process` command
-    (`exit 1`); (c) open item → working it in (`exit 0` ⚠), on the cycle branch switching first; (a)
-    accepted, `HEAD` on the review branch → the switch; accepted, with an open item → closing the items;
-    accepted and closed → today's output. Next to an `Elfogadva` `02` extract
-    `--skill as-write-code-plan` with a `PATH` without `gh` gives today's output."""
+    """The entry under an external review (`main-ahead-check.py`): without a result file no steering; under
+    review the subject's phase stops with `/clear` and the `process` command, every other command (the plan's
+    phase, `as-write-tasks`, `as-report-bug`, `as-add-cycle-before-current`) stops at the lock — on the cycle
+    branch too —, `as-external-review-process` goes on; an open item → the subject's phase ⚠ (on the cycle branch
+    switching first); after the round's close no steering, and the plan's entry with a `PATH` without `gh` too."""
     problems = []
     root, path = _er_project(ctx, "GitHub")
     cyc = root / ER_CYCLE
     mac = lambda skill, p=path: script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", ER_CYCLE,  # noqa: E731
                                        cwd=root, env={"PATH": p})
     r = mac("as-write-spec")
-    expect(r, 0, problems=problems, label="without an extract")
+    expect(r, 0, problems=problems, label="without a result file")
     if "külső review" in (r.stdout + r.stderr):
-        problems.append(f"steered even without an extract: {r.stdout[-200:]}")
-    r0, review, base, ext = _er_open_pr(ctx, root, path, "GitHub")
-    expect(mac("as-write-spec"), 1, "a reviewerre vár", "https://example.invalid/pr/1", problems=problems,
-           label="(e) waiting")
-    _er_act(root, path, "GitHub", "comment", body="Kérdés a DoD-hoz.")
+        problems.append(f"steered even without a result file: {r.stdout[-200:]}")
+    r0, review, base, res = _er_create(ctx, root, path, "GitHub")
     # the command is for a new session: the `/clear` line before it (adam-demo: the phase offered to run it itself)
-    expect(mac("as-write-spec"), 1, "`/clear`", "/as-external-review-process pr: 1", problems=problems,
-           label="(d) new feedback")
-    fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
-    ids = [f["id"] for f in fb.get("feedback", [])]
-    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
-                   + _er_round(1, ids, "- [ ] R01 — pontosítás (← reviewer)\n"), encoding="utf-8")
-    git(root, "commit", "-q", "-am", "cycle-01: 02-review (PR #1)")
-    git(root, "push", "-q", "origin", review)
-    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="(c) open item on the review branch")
+    expect(mac("as-write-spec"), 1, "külső review alatt áll", "`/clear`", "/as-external-review-process pr: 1",
+           problems=problems, label="under review: the subject's phase")
+    for skill in ("as-write-code-plan", "as-write-tasks", "as-report-bug", "as-add-cycle-before-current"):
+        expect(mac(skill), 1, "külső review alatt áll", "PR #1", "/as-external-review-process pr: 1",
+               problems=problems, label=f"under review: {skill} locked")
+    r = mac("as-external-review-process")
+    if "külső review alatt áll" in r.stdout + r.stderr:
+        problems.append(f"the process itself is locked: {r.stdout[-200:]}")
+    _er_act(root, path, "GitHub", "comment", body="Kérdés a DoD-hoz.")
+    ids = [f["id"] for f in _er_json(_er_run(ctx, root, path, "feedback", "--json")).get("feedback", [])]
+    open_text = (res.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
+                 + _er_round(1, ids, "- [ ] R01 — pontosítás (← reviewer)\n"))
+    _er_push_round(root, review, res, open_text)
+    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="open item on the review branch")
     git(root, "switch", "-q", base)
-    expect(mac("as-write-spec"), 0, f"git switch {review}", problems=problems, label="(c) on the cycle branch")
+    expect(mac("as-write-spec"), 0, f"git switch {review}", problems=problems, label="open item, on the cycle branch")
+    expect(mac("as-write-tasks"), 1, "PR #1", problems=problems, label="the lock on the cycle branch")
     git(root, "switch", "-q", review)
+    _er_push_round(root, review, res, open_text.replace("**Státusz:** Változtatást kér", "**Státusz:** Várakozik")
+                   .replace("- [ ] R01 — pontosítás (← reviewer)", "- [x] R01 — pontosítás (← reviewer) → bedolgozva: spec.md"))
     _er_act(root, path, "GitHub", "approve")
-    _er_act(root, path, "GitHub", "merge", mode="squash")
-    expect(mac("as-write-spec"), 0, f"git switch {base}", "R01", "elvetve", problems=problems,
-           label="(a) accepted, HEAD on the review branch, with an open item")
-    git(root, "switch", "-q", base)
-    git(root, "pull", "-q", "--ff-only", "origin", base)
-    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Változtatást kér", "**Státusz:** Elfogadva")
-                   .replace("- [ ] R01 — pontosítás (← reviewer)",
-                            "- [x] R01 — pontosítás (← reviewer) → elvetve: a PR javítás nélkül elfogadva"),
-                   encoding="utf-8")
+    expect(_er_run(ctx, root, path, "close"), 0, problems=problems, label="close")
+    _er_close_doc(cyc, "02")
+    git(root, "commit", "-q", "-am", "cycle-01: 02-spec")
     r = mac("as-write-spec")
-    expect(r, 0, problems=problems, label="accepted and closed")
     if "külső review" in (r.stdout + r.stderr):
-        problems.append(f"steered even after the closed review: {r.stdout[-200:]}")
+        problems.append(f"steered even after the closed round: {r.stdout[-200:]}")
     r = mac("as-write-code-plan", _er_bin(ctx))
-    expect(r, 0, problems=problems, label="Elfogadva 02 extract, 03a entry, without gh")
+    expect(r, 0, problems=problems, label="after the spec round, the plan's entry without gh")
     if "külső review" in (r.stdout + r.stderr) or "`gh`" in (r.stdout + r.stderr):
-        problems.append(f"the entry of 03a looked at the review of 02: {r.stdout[-200:]}")
+        problems.append(f"the entry of 03a looked at the closed spec review: {r.stdout[-200:]}")
     return done(ctx, problems)
 
 
 def _mac_external_review_rejected(ctx):
-    """The entry at a closed PR: (b′) closed without merge → the `process` command;
-    `Elutasítva`, every item closed (d′) → the `create` command and discarding the cycle; the author's
-    own merge (b) → offering the override (`exit 0` ⚠)."""
+    """The entry at a PR closed without merge: until the processing the subject's phase gets the `process`
+    command and the cycle is locked; after `reject` the open item → the subject's phase ⚠ on the cycle
+    branch, and the lock is open."""
     problems = []
     root, path = _er_project(ctx, "GitLab")
-    mac = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
-                         cwd=root, env={"PATH": path})
-    r0, review, base, ext = _er_open_pr(ctx, root, path, "GitLab")
+    mac = lambda skill: script(ctx, "main-ahead-check.py", "--skill", skill, "--cycle", ER_CYCLE,  # noqa: E731
+                               cwd=root, env={"PATH": path})
+    r0, review, base, res = _er_create(ctx, root, path, "GitLab")
+    _er_act(root, path, "GitLab", "comment", body="Át kell dolgozni.")
     _er_act(root, path, "GitLab", "close")
-    expect(mac(), 1, "/as-external-review-process pr: 1", problems=problems, label="(b′) closed")
-    ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Elutasítva")
-                   + _er_round(1, [], "- [x] R01 — átdolgozás → beépítve: spec.md\n", state="lezárva beolvasztás nélkül"),
-                   encoding="utf-8")
-    expect(mac(), 1, "/as-external-review-create", "/as-add-cycles elvetés: NN", problems=problems,
-           label="(d′) rejected")
-    root2, path2 = _er_project(ctx, "GitLab", name="proj2")
-    mac2 = lambda: script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", "--cycle", ER_CYCLE,  # noqa: E731
-                          cwd=root2, env={"PATH": path2})
-    _er_open_pr(ctx, root2, path2, "GitLab")
-    _er_act(root2, path2, "GitLab", "merge", who=None)
-    expect(mac2(), 0, "⚠", "csak a szerzője", problems=problems, label="(b) the author's own merge")
+    expect(mac("as-write-spec"), 1, "/as-external-review-process pr: 1", problems=problems, label="closed, not processed")
+    expect(mac("as-write-tasks"), 1, "PR #1", problems=problems, label="closed, not processed: locked")
+    ids = [f["id"] for f in _er_json(_er_run(ctx, root, path, "feedback", "--json")).get("feedback", [])]
+    _er_push_round(root, review, res, res.read_text(encoding="utf-8")
+                   + _er_round(1, ids, "- [ ] R01 — átdolgozás (← reviewer)\n", state="lezárva beolvasztás nélkül"))
+    expect(_er_run(ctx, root, path, "reject"), 0, problems=problems, label="reject")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: 02-review-rejected (PR #1)")
+    expect(mac("as-write-spec"), 0, "⚠", "R01", problems=problems, label="rejected, open item")
+    r = mac("as-write-tasks")
+    if "külső review alatt áll" in r.stdout + r.stderr:
+        problems.append(f"locked after the rejection: {r.stdout[-200:]}")
     return done(ctx, problems)
 
 
@@ -12392,15 +12455,17 @@ CASES = [
 from . import t0chain  # noqa: E402
 
 CASES += [
-    ("external-review-check/flow-github", _er_flow("GitHub", "squash")),
-    ("external-review-check/flow-gitlab", _er_flow("GitLab", "merge")),
+    ("external-review-check/flow-github", _er_flow("GitHub")),
+    ("external-review-check/flow-gitlab", _er_flow("GitLab")),
     ("external-review-check/self-merge-github", _er_self_merge("GitHub")),
     ("external-review-check/self-merge-gitlab", _er_self_merge("GitLab")),
     ("external-review-check/rejected-github", _er_rejected("GitHub")),
     ("external-review-check/rejected-gitlab", _er_rejected("GitLab")),
+    ("external-review-check/bots-github", _er_bots("GitHub")),
+    ("external-review-check/bots-gitlab", _er_bots("GitLab")),
     ("external-review-check/can-create", _er_can_create),
     ("external-review-check/no-provider", _er_no_provider),
-    ("external-review-check/phase-03a-gitlab", _er_phase_03a),
+    ("external-review-check/phase-03b-gitlab", _er_phase_03b),
     ("phase-commit/external-review-github", _pcm_external_review("GitHub")),
     ("phase-commit/external-review-gitlab", _pcm_external_review("GitLab")),
     ("main-ahead-check/external-review", _mac_external_review),

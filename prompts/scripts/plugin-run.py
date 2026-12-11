@@ -133,7 +133,7 @@ PHASE_DIRS = {"before_merge_deploy_test": "merge-deploy-test", "before_deploy": 
               "before_merge": "merge", "after_merge": "merge"}
 NINE_POINTS = tuple(PHASE_DIRS)
 # the review points and their phase (for the external review's summary file)
-REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_review": "03b"}
+REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03b", "plan_test_review": "03b"}   # the plan: reviewed whole
 # the source points (before the proposals of the second `00` run, the `01` roadmap block, the `02` / `03a` /
 # `03b` draft and the first `06` task): their output is the source of the document (the proposal table, the
 # roadmap block, the `implement-log`); both FAIL_FIXABLE and FAIL_FATAL are exit 1 — the phase asks (retry /

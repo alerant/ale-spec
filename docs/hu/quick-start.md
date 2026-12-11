@@ -92,7 +92,7 @@ A spec eldönthető állításokban írja le a viselkedést: példák (`"Hello, 
 
 **Keletkezik:** `spec.md` (`Tervezésre kész`), `spec-questions.md`.
 
-**Opcionális külső review:** a megerősítés helyett a kész piszkozatra PR-t (GitLabon MR-t) kérhetsz egy kollégától — `/as-external-review-create`; a fázis akkor az elfogadás után zár ([A ciklus fájljai](cycle-artifacts.md)). Ugyanez áll a terv két oldalára.
+**Opcionális külső review:** a megerősítés helyett a kész spec-re PR-t (GitLabon MR-t) kérhetsz egy kollégától — `/as-external-review-create`; amíg a kör tart, a ciklus zárva: a kolléga megjegyzéseit és jóváhagyását az `/as-external-review-process` dolgozza fel, és a jóváhagyás után ez olvasztja be a PR-t és zárja a fázist ([A ciklus fájljai](cycle-artifacts.md)). A tervre ugyanez egészben kérhető, a teszt-terv végén.
 
 ```text
 A spec kész. Folytathatjuk a 3. lépéssel (plan).

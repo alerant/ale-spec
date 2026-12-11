@@ -42,7 +42,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a kód-terv percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, a nem kellő táblák üresen, jelölve maradnak, és a fázis csak egyet kérdez: a záráskor, kész-e a kód-terv (vagy külső review-ra megy). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
+> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a kód-terv percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, a nem kellő táblák üresen, jelölve maradnak, és a fázis csak egyet kérdez: a záráskor, kész-e a kód-terv (külső review-ra csak a teljes terv mehet, a `03b` végén). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
@@ -58,7 +58,7 @@ Ez a folyamat **3a. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · **3a-k�
 5. **Bemenetek, ha léteznek:** a `cycle-design-input.md` technikai része (parancs, host, port, meglévő komponens — a fájlt nem írod át), a `plan-input-from-prev.md` (minden `[ ]` tétel beépítve vagy indokkal elvetve, kipipálva — IP1), a `specs/test-conventions.md` **0. blokkja** (a koordináták, szó szerint, `_(forrás: test-conventions.md)_` jelöléssel). A hiányzó fájl nem hiba: egy sor, és tovább.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a fázisod külső review-járól írt egy sort, vagy a ciklus mappájában `external-review/pr-*.md` kivonat áll (a piszkozat PR / MR-en van átnézésen) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a spec vagy a terv külső review-járól (PR / MR) írt egy sort, vagy a ciklus mappájában `spec-pr-result-*.md` / `plan-pr-result-*.md` eredményfájl áll -->
 
 ## Plugin-pontok
 

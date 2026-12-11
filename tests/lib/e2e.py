@@ -292,9 +292,10 @@ BRANCHES = [
                  commit(r"validat|validál"), CLEAN]),
     # 6. the spec's external review (PR / MR): from the state after `01`, with the GitHub provider (`review_mode`).
     # `02` stops at the confirmation question (the draft is ready, no closing) → `create` opens a PR onto the
-    # cycle's branch → in the stub another user requests changes (`review_changes`) → `process`
-    # writes a digest → `02` works it in on the review branch (fix commit and push, the phase does not close) → the other
-    # user approves and merges (`review_merge`) → `02` closes on the cycle's branch.
+    # cycle's branch, the spec `PR feldolgozás alatt`, the cycle locked → in the stub another user requests
+    # changes (`review_changes`) → `process` interviews and writes the round into `spec-pr-result-1.md` → `02`
+    # works it in on the review branch (fix commit and push, the phase does not close) → the other user approves
+    # (`review_approve`) → `process` merges the PR, goes back to the cycle's branch and closes `02` there.
     Step(skill="02-write-spec", variant="review", after="01-add-cycles", workspace="review",
          answers="02-write-spec-review", prepare="review_mode",
          checks=[fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
@@ -307,37 +308,41 @@ BRANCHES = [
                  cmd("gh", "pr", "view", "1", "--json", "headRefName", "--jq", ".headRefName",
                      stdout=r"--review-02$"),
                  cmd("gh", "pr", "view", "1", "--json", "body", "--jq", ".body",
-                     stdout=r"ne olvassza be|does not merge their own"),
-                 file("{cycle}/external-review/pr-1-spec.md"),
-                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_waiting"),
+                     stdout=r"ne olvaszd be|do not merge it"),
+                 file("{cycle}/spec-pr-result-1.md"),
+                 fld("{cycle}/spec-pr-result-1.md", "f_status", "er_waiting"),
+                 fld("{cycle}/spec.md", "f_status", "under_review"),
                  commit(r"02-review$"), commit(r"02-review \(PR #1\)$"),
                  cmd("bash", "-c", "python3 .claude/scripts/phase-commit.py --phase 02 --cycle {cycle} 2>&1 "
                      "| grep -qE 'nem zárhat|may not close'"),
+                 cmd("bash", "-c", "python3 .claude/scripts/main-ahead-check.py --skill as-write-tasks "
+                     "--cycle {cycle} 2>&1 | grep -qE 'külső review alatt áll|under external review'"),
                  cmd("git", "log", "-1", "--format=%s", stdout=r"02-review \(PR #1\)"),
                  branch(r".*--review-02"), CLEAN]),
     Step(skill="external-review-process", after="external-review-create", workspace="review", args="pr: 1",
          answers="external-review-process", prepare="review_changes",
-         checks=[grep("{cycle}/external-review/pr-1-spec.md", r"^##\s+{sec:round}\s+1\b"),
-                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+"),
-                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_changes_requested"),
-                 fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
+         checks=[grep("{cycle}/spec-pr-result-1.md", r"^##\s+{sec:round}\s+1\b"),
+                 grep("{cycle}/spec-pr-result-1.md", r"^\s*- \[ \] R\d+"),
+                 fld("{cycle}/spec-pr-result-1.md", "f_status", "er_changes_requested"),
+                 fld("{cycle}/spec.md", "f_status", "under_review"),
                  cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse @{u})\""),
                  CLEAN]),
     Step(skill="02-write-spec", variant="review-fix", after="external-review-process", workspace="review",
          answers="02-write-spec-review-fix",
-         checks=[grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+", present=False),
-                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[x\] R\d+.*(beépítve|incorporated)"),
-                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_waiting"),
-                 fld("{cycle}/spec.md", "f_status", ["draft", "open_questions"]),
+         checks=[grep("{cycle}/spec-pr-result-1.md", r"^\s*- \[ \] R\d+", present=False),
+                 grep("{cycle}/spec-pr-result-1.md", r"^\s*- \[x\] R\d+.*(bedolgozva|incorporated)"),
+                 fld("{cycle}/spec-pr-result-1.md", "f_status", "er_waiting"),
+                 fld("{cycle}/spec.md", "f_status", "under_review"),
                  branch(r".*--review-02"),
                  cmd("bash", "-c", "test \"$(git rev-parse HEAD)\" = \"$(git rev-parse @{u})\""),
                  cmd("bash", "-c", "test \"$(git log --format=%s @{u} | grep -c '02-review (PR #1)')\" -ge 2"),
                  CLEAN]),
-    Step(skill="02-write-spec", variant="review-close", after="02-write-spec.review-fix", workspace="review",
-         answers="02-write-spec-review-close", prepare="review_merge",
+    Step(skill="external-review-process", variant="close", after="02-write-spec.review-fix", workspace="review",
+         args="pr: 1", answers="external-review-process-close", prepare="review_approve",
          checks=[fld("{cycle}/spec.md", "f_status", "ready_for_plan"),
-                 fld("{cycle}/external-review/pr-1-spec.md", "f_status", "er_accepted"),
-                 grep("{cycle}/external-review/pr-1-spec.md", r"^\s*- \[ \] R\d+", present=False),
+                 fld("{cycle}/spec-pr-result-1.md", "f_status", "er_accepted"),
+                 grep("{cycle}/spec-pr-result-1.md", r"^\s*- \[ \] R\d+", present=False),
+                 cmd("gh", "pr", "view", "1", "--json", "state", "--jq", ".state", stdout=r"MERGED"),
                  cmd("git", "log", "-1", "--format=%s", stdout=r"02-spec$"),
                  branch(r"feature/cycle-01-[^-]\S*(?<!--review-02)"),
                  cmd("bash", "-c", "test -z \"$(git branch --list '*--review-02')\""),
@@ -807,14 +812,13 @@ def review_changes(ctx, proj, meta, lang):
     _gh_as(ctx, proj, "reviewer", "pr", "review", "1", "--request-changes", "--body", REVIEW_CHANGES[lang])
 
 
-def review_merge(ctx, proj, meta, lang):
-    """Before the closing `02`: the other user approves and (squash) merges the PR into the cycle's
-    branch."""
+def review_approve(ctx, proj, meta, lang):
+    """Before the closing `process`: the other user approves the PR after its last commit — the merge is
+    the process's."""
     _gh_as(ctx, proj, "reviewer", "pr", "review", "1", "--approve")
-    _gh_as(ctx, proj, "reviewer", "pr", "merge", "1", "--squash")
 
 
-PREPARE.update({"review_mode": review_mode, "review_changes": review_changes, "review_merge": review_merge})
+PREPARE.update({"review_mode": review_mode, "review_changes": review_changes, "review_approve": review_approve})
 
 
 SUPPORT_WHY = {"hu": "a teszteléshez írt mock-tár", "en": "the mock store written for testing"}

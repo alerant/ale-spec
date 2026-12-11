@@ -29,6 +29,8 @@ repository (`<origin>.gh-stub.json`). The framework calls this much:
 their own PRs) — so another user's review, comment and merge can be produced. `pr view --json`
 also returns the `author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `mergeCommit`,
 `headRefOid` fields (the open PR's head live from the remote branch, the merged one's recorded).
+A review records the remote head of the PR's branch at its time (`commit_id`, as GitHub does) — an
+approval before a later push is stale.
 
 `label create` fails with `HTTP 403` when `GH_STUB_DENY_LABEL_CREATE=1` (the token lacks the
 permission); the labels and the issues are under the `labels` and the `issues` key.
@@ -346,7 +348,8 @@ def cmd_pr(args):
             return 1
         body = opt(rest, "--body") or opt(rest, "-b") or ""
         pr.setdefault("reviews", []).append({"id": f"PRR_{next_id(st)}", "author": user(), "state": state,
-                                             "body": body, "submittedAt": "2026-11-25T10:00:00Z"})
+                                             "body": body, "submittedAt": "2026-11-25T10:00:00Z",
+                                             "commit_id": remote_head(pr["head"])})
         if state in ("APPROVED", "CHANGES_REQUESTED"):
             pr["reviewDecision"] = state
         save(st)

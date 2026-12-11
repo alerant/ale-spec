@@ -574,10 +574,8 @@ def _review_runs(ctx):
     expect(r, 1, problems=problems, label="second quality check")
     if "már lefutott" in r.stdout or not (base / "run-02/attempt-01/01-style/result.json").is_file():
         problems.append("the second call did not go into a new `run-02/`")
-    ext = root / CYCLE / "external-review"
-    ext.mkdir(parents=True, exist_ok=True)
-    (ext / "pr-1-spec.md").write_text(
-        "# Külső review — PR #1 (spec)\n\n**Státusz:** Elfogadva\n**PR:** https://example.invalid/pr/1 (#1)\n"
+    (root / CYCLE / "spec-pr-result-1.md").write_text(
+        "# PR review eredménye — PR #1 (spec)\n\n**Státusz:** Elfogadva\n**PR:** https://example.invalid/pr/1 (#1)\n"
         "**Tárgy:** spec\n**Célfázis:** 02\n**Review-ág:** `feature/cycle-01-x--review-02`\n"
         "**Átnézésre küldött commit:** `abc1234`\n**Előző PR:** —\n\nA piszkozat külső review-ja.\n",
         encoding="utf-8")

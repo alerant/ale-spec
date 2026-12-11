@@ -55,7 +55,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 5. **Branch:** a ciklus ágát a `01` nyitotta; ha nem azon állsz: `python3 <platform-scripts-mappa>/cycle-open.py --create <a ciklus mappájának neve> --json`. No-VCS projektben kimarad.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a fázisod külső review-járól írt egy sort, vagy a ciklus mappájában `external-review/pr-*.md` kivonat áll (a piszkozat PR / MR-en van átnézésen) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a spec vagy a terv külső review-járól (PR / MR) írt egy sort, vagy a ciklus mappájában `spec-pr-result-*.md` / `plan-pr-result-*.md` eredményfájl áll -->
 
 ## Plugin-pontok
 

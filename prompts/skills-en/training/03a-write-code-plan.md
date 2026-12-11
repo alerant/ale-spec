@@ -42,7 +42,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase asks only one question: at the closing, whether the code plan is done (or goes to an external review). It must not be used in a real project: a red warning at the top of the cycle files says so.
+> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase asks only one question: at the closing, whether the code plan is done (only the whole plan goes to an external review, at the end of `03b`). It must not be used in a real project: a red warning at the top of the cycle files says so.
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
 
@@ -58,7 +58,7 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 5. **Inputs, if they exist:** the technical part of `cycle-design-input.md` (a command, a host, a port, an existing component — you do not rewrite the file), `plan-input-from-prev.md` (every `[ ]` item built in or rejected with a reason, ticked — IP1), **block 0** of `specs/test-conventions.md` (the coordinates, verbatim, marked `_(source: test-conventions.md)_`). A missing file is not an error: one line, and go on.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ## Plugin anchors
 

@@ -45,14 +45,18 @@ LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
      → újrahívás `--keep <fájl>`-lal · az ágensé → visszaállítás az alapra). A mérés a
      `write-scope-check.py` tervezési módja (a fázis-commit szabálya); annak `exit 2`-je itt is
      `exit 2`. CI-ben elmarad, No-VCS-ben csak a `RESUME:` sor fut;
-  4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a fázis külső review-ja
-     (PR / MR) — `external-review-check.py status --phase <fázis>`: a fázis kivonat-fájlja
-     (`external-review/pr-<N>-*.md`) nélkül, vagy elfogadott, lezárt review mellett kimenet és
-     szolgáltató-hívás nélkül tovább; különben a terelés sora — `exit 1` (új visszajelzés,
-     lezárt PR, várakozás, elutasított review) → STOP a paranccsal; `exit 0` és ⚠ (elfogadva,
-     a szerző saját beolvasztása, nyitott tétel) → a fázis a saját szabálya szerint viszi
-     tovább; `exit 2` → STOP. CI-ben elmarad. Az `as-external-review-process` a fő ág
-     előresietését nem nézi (a review-ágon fut, a kivonat a PR-ről szól);
+  4a. a külső review alatt álló ciklus zárja — minden parancs belépőjén (a `LOCK_EXEMPT`
+     kivételével; az `as-report-bug`-én is; a tervezési fázis csak a saját tárgya review-jánál
+     megy át — `lock --phase`): élő review (eredményfájl, review-ág
+     vagy `PR feldolgozás alatt` státusz) → `exit 1` a PR-rel és a process parancsával
+     (`external-review-check.py lock`, szolgáltató-hívás nélkül). CI-ben elmarad;
+  4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a tárgy (spec · a teljes terv)
+     külső review-ja — `external-review-check.py status --phase <fázis>`, szolgáltató-hívás
+     nélkül: eredményfájl nélkül, vagy lezárt kör mellett kimenet nélkül tovább; élő review
+     nyitott tétellel `exit 0` és ⚠ (bedolgozás a review-ágon), anélkül `exit 1` → STOP a
+     process parancsával; elutasított kör nyitott tétellel `exit 0` és ⚠ (bedolgozás a ciklus
+     ágán); `exit 2` → STOP. CI-ben elmarad. Az `as-external-review-process` a fő ág
+     előresietését nem nézi (a review-ágon fut, az eredményfájl a PR-ről szól);
   5. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
      fő-ág-kilépéssel).
 
@@ -160,6 +164,10 @@ SUSPENSION_EXEMPT = {"synchronize", "report-bug", "add-cycle-before-current"}
 
 # A külső review terelése a tervezési fázisok belépőjén: a skill normalizált neve → a fázis.
 REVIEW_PHASE = {"write-spec": "02", "write-code-plan": "03a", "write-test-plan": "03b"}
+# The cycle under external review is locked: no other command runs in it (only processing the review, its
+# subject's phase for the incorporation — above —, and the commands that do not touch the cycle).
+LOCK_EXEMPT = {"external-review-process", "external-review-create", "help", "cycle-status", "brainstorm",
+               "add-cycles", "project-setup", "small-change", "export-doc", "run-tests"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -173,7 +181,7 @@ EXEMPT = {
     "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "add-cycle-before-current",             # a futó ciklus ágán indul, az elé szúrt ciklus a fő ágról
     "small-change",                         # cikluson kívül, a fő branch-ről indul
-    "external-review-process",              # a review-ágon is fut: a kivonat a PR-ről szól, nem a fő ágról
+    "external-review-process",              # a review-ágon is fut: az eredményfájl a PR-ről szól, nem a fő ágról
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
 
@@ -636,9 +644,36 @@ def quick_flow_gate(skill, args, root, conventions):
     return 2
 
 
+def lock_gate(skill, args, root, conventions):
+    """4a. lépés — a külső review alatt álló ciklus zárja (`external-review-check.py lock`): minden
+    parancs megáll, amely nem a review feldolgozása, nem a tárgy fázisa és nem a cikluson kívüli.
+    Szolgáltató-hívás nélkül. (kilépő kód | None)."""
+    if skill in LOCK_EXEMPT or in_ci(args.ci):
+        return None
+    cycle = known_cycle(args.cycle, root)
+    if not cycle or not (root / cycle).is_dir():
+        return None
+    script = Path(__file__).resolve().parent / "external-review-check.py"
+    if not script.is_file():
+        return None
+    # the subject's phase may run (the incorporation): `--phase` lets through only the live review's own
+    phase = ["--phase", REVIEW_PHASE[skill]] if skill in REVIEW_PHASE else []
+    r = subprocess.run([sys.executable or "python3", str(script), "lock", "--cycle", cycle, *phase,
+                        "--conventions", str(conventions)], cwd=root, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=120)
+    text = "\n".join(x for x in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if x)
+    if r.returncode == 1:
+        print(text)
+        return 1
+    if r.returncode != 0:
+        print(ui("mac_review_failed", error=text[-300:] or str(r.returncode)))
+        return 2
+    return None
+
+
 def review_gate(skill, args, root, conventions):
     """6. lépés — a `02` / `03a` / `03b` külső review-ja (`external-review-check.py status`). A fázis
-    kivonat-fájlja nélkül kimenet és szolgáltató-hívás nélkül megy tovább. (kilépő kód | None)."""
+    eredményfájlja nélkül kimenet és szolgáltató-hívás nélkül megy tovább. (kilépő kód | None)."""
     phase = REVIEW_PHASE.get(skill)
     if not phase or in_ci(args.ci):
         return None
@@ -727,6 +762,9 @@ def main():
     if rc:
         return rc
     rc = instance_lines_gate(skill, root)
+    if rc:
+        return rc
+    rc = lock_gate(skill, args, root, conventions)
     if rc:
         return rc
     if skill == "report-bug":

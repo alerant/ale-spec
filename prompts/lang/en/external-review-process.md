@@ -10,16 +10,18 @@
 <!-- ANCHOR:dontes-kerdes -->
 *"<who> wrote about <`file:line` | the whole PR>: <a one-sentence digest>. Why it matters: <one sentence — what it touches in the draft>. Options: (a) we change it — <how, in one sentence>; (b) we do not change it — <why that may be right too>. My recommendation: <a | b>, because <one sentence>. Which one?"*
 <!-- ANCHOR:zaro-uzenet -->
-*"The digest of the review is ready: `<the digest file>` — `## Round <N>`, <k> pieces of feedback, <t> items (<Rnn, …>), the state `<Changes requested | Rejected | unchanged>`; commit: `<sha>`, pushed to the review branch (`<the review branch>`).*
-
-*<With an open item:> The phase incorporates the items on the review branch, then pushes the fix to the same PR — the phase's one of <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> · <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan> · <doc-link:`/as-write-test-plan`|skills-and-agents#as-write-test-plan>. Run `/clear`, then:*
+*<After the interview, with an open PR:> "The round is ready: `<the result file>` — `## Round <N>`, <k> comments, <t> items (<Rnn, …>), the state `<status:er_changes_requested>`; commit: `<sha>`, pushed to the review branch (`<the review branch>`). The cycle stays locked. Next the items are incorporated on the review branch — the subject's phase: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> (spec) · <doc-link:`/as-write-test-plan`|skills-and-agents#as-write-test-plan> (plan; an item about the code plan: <doc-link:`/as-write-code-plan`|skills-and-agents#as-write-code-plan>). It pushes the fix into the same PR; then the colleague looks again, and when they have commented or approved, `/as-external-review-process pr: <N>` again. Run `/clear`, then:*
 
 ```
-</as-write-spec cycle-NN-<name> | /as-write-code-plan input: @specs/cycle-NN-<name> | /as-write-test-plan input: @specs/cycle-NN-<name>>
+</as-write-spec cycle-NN-<name> | /as-write-test-plan input: @specs/cycle-NN-<name>>
 ```
+*"*
 
-*<Without an item, with an open PR:> There is nothing to change: the PR (<URL>) waits for the reviewer; after new feedback again `/as-external-review-process pr: <N>`, after acceptance the command of the phase (above).*
+*<After the close:> the closing message of `phase-close.py` (the phase is closed, the next command) — verbatim, after one sentence: "PR #<N> is merged (accepted by <who>), the result file is `<status:er_accepted>`, the review branch is deleted; the <spec | plan> is `<status:ready_for_plan | ready_for_tasks>`."*
 
-*<With a merged PR:> The PR is merged — I did not touch the digest: the phase records the acceptance on the cycle branch, and closes there. `/clear`, then the command of the phase (above).*
+*<After the rejection:> "PR #<N> was closed without merging: the review is rejected. You are on the cycle branch (`<the cycle branch>`), the draft and the result file are committed there (`<sha>`), the status of `<spec.md | plan.md>` is `<status:draft>`, the review branch is deleted. Next the items (<Rnn, …>) are incorporated on the cycle branch — then the phase's usual closing question comes (done, or a new external review). Run `/clear`, then:*
 
-*<With a rejected review, without an item:> The review is rejected. A new PR from the same review branch: <doc-link:`/as-external-review-create`|skills-and-agents#as-external-review-create> → `/as-external-review-create`; or abandoning the cycle: `/as-add-cycles abandon: NN`."*
+```
+</as-write-spec cycle-NN-<name> | /as-write-test-plan input: @specs/cycle-NN-<name>>
+```
+*"*

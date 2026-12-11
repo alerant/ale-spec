@@ -120,7 +120,7 @@ _A note: if the spec is `<status:ready_for_plan>`, `specs/roadmap.md` is implici
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ---
 ---
@@ -206,7 +206,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 3. **Continuation:** only start writing plan sections if every question of `plan-questions.md` is in `[x]` status.
 
-4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
+4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.** **External review:** the code plan does not go to external review on its own — the plan is reviewed as a whole, at the end of `03b` (its closing question offers it). Here the usual way is the confirmation.
 
 5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s in one question round according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
 

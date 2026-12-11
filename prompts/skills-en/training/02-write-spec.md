@@ -55,7 +55,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 5. **Branch:** the cycle branch was opened by `01`; if you are not on it: `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json`. In a No-VCS project it is skipped.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ## Plugin anchors
 

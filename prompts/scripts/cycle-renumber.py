@@ -23,7 +23,7 @@ A menet:
      `NN-1.M` még nem olvadt be — előbb azt kell lezárni); a futó ciklus a ciklusvégen tart (van
      `08-doc-sync` commitja); egy eltolódó ciklus mappájában nem követett, nem a keret futási
      termékei közé tartozó fájl áll; egy eltolódó ciklusnak nyitott külső review-ja van (a
-     kivonat-fájl `Várakozik` / `Módosítást kér` állapotú — az ág átnevezése a PR célját
+     eredményfájl `Várakozik` / `Változtatást kér` állapotú — az ág átnevezése a PR célját
      törölné); `--flow quick-flow` mellett még nincs `docs-generated/system-overview.md` (a
      projekt első ciklusa csak teljes lehet — a `cycle-open.py` őre, az átszámozás ELŐTT);
   2. az eltolás: minden nyitott ciklus-ág, amelynek egész száma `NN` vagy nagyobb (a futó, a
@@ -227,9 +227,10 @@ OPEN_REVIEW_STATES = ("er_waiting", "er_changes_requested")
 
 def open_reviews(root, items):
     """The open external reviews (PR / MR) of the cycles that would move: renaming the cycle branch deletes
-    the target of the PR, and the review branch and the digest keep the old name. The digest is read from the
-    cycle branch and from its review branches (`<branch>--review-<phase>`, local and remote) — the
-    `/as-external-review-create` commits it on the review branch first."""
+    the target of the PR, and the review branch and the result file keep the old name. The result file
+    (`<spec|plan>-pr-result-<N>.md`, in the cycle's folder) is read from the cycle branch and from its review
+    branches (`<branch>--review-<phase>`, local and remote) — `/as-external-review-create` commits it on the
+    review branch."""
     erc = _load("_external_review_check", "external-review-check.py")
     found = []
     for i in items:
@@ -241,15 +242,14 @@ def open_reviews(root, items):
         refs += [r for r in listed.split() if r]
         seen = set()
         for ref in refs:
-            names = (out(["ls-tree", "-r", "--name-only", ref, "--", f"{i['folder']}/external-review/"], root)
-                     or "").split()
+            names = (out(["ls-tree", "--name-only", ref, "--", f"{i['folder']}/"], root) or "").split()
             for n in names:
                 p = Path(n)
                 if not erc.EXTRACT_RE.match(p.name):
                     continue
                 try:
                     x = erc.read_extract(p, text=out(["show", f"{ref}:{n}"], root) or "", shown=f"{ref}:{n}")
-                except Exception:  # noqa: BLE001 — a malformed digest is the review gate's job
+                except Exception:  # noqa: BLE001 — a malformed result file is the review gate's job
                     continue
                 if x["status"] in OPEN_REVIEW_STATES and x["pr"] not in seen:
                     seen.add(x["pr"])

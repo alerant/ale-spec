@@ -15,6 +15,7 @@ import round_report as rr
 _S_DONE = st("done").lower()
 _S_READY_PLAN = st("ready_for_plan").lower()
 _S_READY_TEST_PLAN = st("ready_for_test_plan").lower()
+_S_UNDER_REVIEW = st("under_review").lower()
 _S_READY_TASKS = st("ready_for_tasks").lower()
 _S_READY_IMPL = st("ready_for_implement").lower()
 _S_READY_VALIDATE = st("ready_for_validate").lower()
@@ -398,6 +399,9 @@ def gate_green(cycle_path, mode_args):
 def mark_green_gates(cycle_path, phases):
     """The first open planning phase becomes `GATE_GREEN` if its closing gate passes; [(label, command)]."""
     out = []
+    # under external review the cycle is locked: the next step is the review round, not the phase
+    if any(get_status_from_file(Path(cycle_path) / f) == _S_UNDER_REVIEW for f in ("spec.md", "plan.md")):
+        return out
     for i, (name, state) in enumerate(phases):
         if state != IN_PROGRESS:
             continue
@@ -478,7 +482,9 @@ def analyze_cycle(cycle_path, with_gate=False):
         # plan mindkettőt KÉSZ-re teszi, tehát az összesített ciklus-státusz
         # logikája nem sérül.
         plan_status = get_status_from_file(plan_file)
-        _CODE_PLAN_DONE = [_S_READY_TEST_PLAN, _S_READY_TASKS, _S_READY_IMPL,
+        # a teljes terv külső review alatt (`under_review`): a kód-terv kész, a
+        # teszt-terv a review lezárásáig folyamatban
+        _CODE_PLAN_DONE = [_S_READY_TEST_PLAN, _S_UNDER_REVIEW, _S_READY_TASKS, _S_READY_IMPL,
                            _S_READY_VALIDATE, _S_DONE]
         _TEST_PLAN_DONE = [_S_READY_TASKS, _S_READY_IMPL, _S_READY_VALIDATE, _S_DONE]
         if plan_status:
@@ -488,7 +494,7 @@ def analyze_cycle(cycle_path, with_gate=False):
                 phases.append((ui("ph_code_plan"), IN_PROGRESS))
             if plan_status in _TEST_PLAN_DONE:
                 phases.append((ui("ph_test_plan"), DONE))
-            elif plan_status == _S_READY_TEST_PLAN:
+            elif plan_status in (_S_READY_TEST_PLAN, _S_UNDER_REVIEW):
                 phases.append((ui("ph_test_plan"), IN_PROGRESS))
             else:
                 phases.append((ui("ph_test_plan"), NOT_RUN))
