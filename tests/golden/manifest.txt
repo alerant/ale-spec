@@ -42,7 +42,7 @@ antigravity-legacy/en-en/isolated	.agents/alespec-blocks/external-review-input.m
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/input-from-next.md	247f4c896cb398b9b14347fb78f9f1436898f457ab5556a07b53b4f5cfeace8c
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-antigravity-legacy/en-en/isolated	.agents/alespec-blocks/plugin-point.md	60901e5542172c9f1ce67b1eb6af2d9a2797f8019b01329babee3dd51209e55f
+antigravity-legacy/en-en/isolated	.agents/alespec-blocks/plugin-point.md	3e604672cfe8f29d76c0892a0e106830e8549a4c85d95de59d5123b63de24bd1
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/quality-check-plan-code.md	74da2478d0fc36510da1ef265842fb2862ac566ebae33ab8cf7bc0ab0aa53e7f
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/quality-check-plan-test.md	7dcab5295103d29fbf55a0571d5264a595c8808dfb8b95599a52765cf028eeb7
 antigravity-legacy/en-en/isolated	.agents/alespec-blocks/quality-check-spec.md	a5164b71aeb95098eab12032c84ac7e91a466ebe06b1477664589d51887f0dfe
@@ -163,7 +163,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c698
 antigravity-legacy/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity-legacy/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity-legacy/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity-legacy/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+antigravity-legacy/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 antigravity-legacy/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -244,7 +244,7 @@ antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/external-review-input.m
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/input-from-next.md	06814667402b6d46a9cf689b60ac5dca6820470b3de9377f8e910760f45fe50f
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/plugin-point.md	bad315dc893125a51c824e6a40eb83926e1e6e5b9337b70d0e890b2be2f0cbb5
+antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/plugin-point.md	de29a563bc110bd3af6cc181bec7c22f553db4891acd8734aa46954128af2cd7
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/quality-check-plan-code.md	7661574c140ebf394ed5acf5b2753c1f44ed7d5e7743a870e963f649962a9c08
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/quality-check-plan-test.md	e7c43be2aac722123ccfe19a059d4c8a11f24e1a637587e527985b4d17e5381b
 antigravity-legacy/en-hu/isolated	.agents/alespec-blocks/quality-check-spec.md	0aaa6c304f9fb27d38304a0b1215162c00225ddd7c97c46a73236803982f5025
@@ -365,7 +365,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0ac
 antigravity-legacy/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity-legacy/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity-legacy/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity-legacy/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+antigravity-legacy/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 antigravity-legacy/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -446,7 +446,7 @@ antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/external-review-input.m
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/input-from-next.md	9436a40204e7dc7c7a1efda96bd4a9cfb2815174e5396b21b177c518653d7a6c
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/plugin-point.md	03eb87182ab1a670fb9a230bd509cc7b916bcd889d1e3f5ccf09ee34620fdaab
+antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/plugin-point.md	5ac2804059f50f39612fbd42a8b31035e8a8d64f23eb978953b6a8dbf0973e0b
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/quality-check-plan-code.md	e0c38dc521eaa1eb9d55394425e0d73bf6b1f9e152614606b0841f0cfdf91e42
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/quality-check-plan-test.md	40d403f0b5573574feb9f2150d68a9535a5c7abeea3e05674868217bebaa689c
 antigravity-legacy/hu-en/isolated	.agents/alespec-blocks/quality-check-spec.md	e87bf785bae92d4cb42ef8ff34a48bc4099628c815c3a887151c39ad6e497fc2
@@ -567,7 +567,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c698
 antigravity-legacy/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity-legacy/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity-legacy/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity-legacy/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+antigravity-legacy/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 antigravity-legacy/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity-legacy/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -648,7 +648,7 @@ antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/external-review-input.m
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/input-from-next.md	159092e59d19f0657ac77de3129f581e69bd3c130ef75053ac587c25ebc9554c
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/plugin-point.md	a04e97a3ea63ecc0ed276f3ea7bc3f1e4e3af3d7bd63e6f69cd73c62e6d4dbf4
+antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/plugin-point.md	f0cf66e057fe4afd817192e1d8bf487804b65e2dc2ea70385c52d7bfe942558b
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/quality-check-plan-code.md	04f5122a611511b5f55f7d011cb7624255b0ad9d08db4451d22260e2908e97cb
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/quality-check-plan-test.md	23f8a7a41fb2d4cb2468c214497f227a53b1148d5ea5f0edac470a34f67e9baa
 antigravity-legacy/hu-hu/isolated	.agents/alespec-blocks/quality-check-spec.md	8822d9e0ab74d5caec4e8f7e2ece70423f39c827766c7041aad774f6c7e741da
@@ -769,7 +769,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0ac
 antigravity-legacy/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity-legacy/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity-legacy/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity-legacy/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+antigravity-legacy/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 antigravity-legacy/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -850,7 +850,7 @@ antigravity/en-en/isolated	.agents/alespec-blocks/external-review-input.md	e99d8
 antigravity/en-en/isolated	.agents/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 antigravity/en-en/isolated	.agents/alespec-blocks/input-from-next.md	247f4c896cb398b9b14347fb78f9f1436898f457ab5556a07b53b4f5cfeace8c
 antigravity/en-en/isolated	.agents/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-antigravity/en-en/isolated	.agents/alespec-blocks/plugin-point.md	60901e5542172c9f1ce67b1eb6af2d9a2797f8019b01329babee3dd51209e55f
+antigravity/en-en/isolated	.agents/alespec-blocks/plugin-point.md	3e604672cfe8f29d76c0892a0e106830e8549a4c85d95de59d5123b63de24bd1
 antigravity/en-en/isolated	.agents/alespec-blocks/quality-check-plan-code.md	74da2478d0fc36510da1ef265842fb2862ac566ebae33ab8cf7bc0ab0aa53e7f
 antigravity/en-en/isolated	.agents/alespec-blocks/quality-check-plan-test.md	7dcab5295103d29fbf55a0571d5264a595c8808dfb8b95599a52765cf028eeb7
 antigravity/en-en/isolated	.agents/alespec-blocks/quality-check-spec.md	a5164b71aeb95098eab12032c84ac7e91a466ebe06b1477664589d51887f0dfe
@@ -971,7 +971,7 @@ antigravity/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c
 antigravity/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+antigravity/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 antigravity/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1052,7 +1052,7 @@ antigravity/en-hu/isolated	.agents/alespec-blocks/external-review-input.md	aa0d4
 antigravity/en-hu/isolated	.agents/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 antigravity/en-hu/isolated	.agents/alespec-blocks/input-from-next.md	06814667402b6d46a9cf689b60ac5dca6820470b3de9377f8e910760f45fe50f
 antigravity/en-hu/isolated	.agents/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-antigravity/en-hu/isolated	.agents/alespec-blocks/plugin-point.md	bad315dc893125a51c824e6a40eb83926e1e6e5b9337b70d0e890b2be2f0cbb5
+antigravity/en-hu/isolated	.agents/alespec-blocks/plugin-point.md	de29a563bc110bd3af6cc181bec7c22f553db4891acd8734aa46954128af2cd7
 antigravity/en-hu/isolated	.agents/alespec-blocks/quality-check-plan-code.md	7661574c140ebf394ed5acf5b2753c1f44ed7d5e7743a870e963f649962a9c08
 antigravity/en-hu/isolated	.agents/alespec-blocks/quality-check-plan-test.md	e7c43be2aac722123ccfe19a059d4c8a11f24e1a637587e527985b4d17e5381b
 antigravity/en-hu/isolated	.agents/alespec-blocks/quality-check-spec.md	0aaa6c304f9fb27d38304a0b1215162c00225ddd7c97c46a73236803982f5025
@@ -1173,7 +1173,7 @@ antigravity/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25
 antigravity/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+antigravity/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 antigravity/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1254,7 +1254,7 @@ antigravity/hu-en/isolated	.agents/alespec-blocks/external-review-input.md	21f94
 antigravity/hu-en/isolated	.agents/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 antigravity/hu-en/isolated	.agents/alespec-blocks/input-from-next.md	9436a40204e7dc7c7a1efda96bd4a9cfb2815174e5396b21b177c518653d7a6c
 antigravity/hu-en/isolated	.agents/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-antigravity/hu-en/isolated	.agents/alespec-blocks/plugin-point.md	03eb87182ab1a670fb9a230bd509cc7b916bcd889d1e3f5ccf09ee34620fdaab
+antigravity/hu-en/isolated	.agents/alespec-blocks/plugin-point.md	5ac2804059f50f39612fbd42a8b31035e8a8d64f23eb978953b6a8dbf0973e0b
 antigravity/hu-en/isolated	.agents/alespec-blocks/quality-check-plan-code.md	e0c38dc521eaa1eb9d55394425e0d73bf6b1f9e152614606b0841f0cfdf91e42
 antigravity/hu-en/isolated	.agents/alespec-blocks/quality-check-plan-test.md	40d403f0b5573574feb9f2150d68a9535a5c7abeea3e05674868217bebaa689c
 antigravity/hu-en/isolated	.agents/alespec-blocks/quality-check-spec.md	e87bf785bae92d4cb42ef8ff34a48bc4099628c815c3a887151c39ad6e497fc2
@@ -1375,7 +1375,7 @@ antigravity/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c
 antigravity/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 antigravity/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 antigravity/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-antigravity/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+antigravity/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 antigravity/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 antigravity/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 antigravity/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1456,7 +1456,7 @@ antigravity/hu-hu/isolated	.agents/alespec-blocks/external-review-input.md	624c0
 antigravity/hu-hu/isolated	.agents/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 antigravity/hu-hu/isolated	.agents/alespec-blocks/input-from-next.md	159092e59d19f0657ac77de3129f581e69bd3c130ef75053ac587c25ebc9554c
 antigravity/hu-hu/isolated	.agents/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-antigravity/hu-hu/isolated	.agents/alespec-blocks/plugin-point.md	a04e97a3ea63ecc0ed276f3ea7bc3f1e4e3af3d7bd63e6f69cd73c62e6d4dbf4
+antigravity/hu-hu/isolated	.agents/alespec-blocks/plugin-point.md	f0cf66e057fe4afd817192e1d8bf487804b65e2dc2ea70385c52d7bfe942558b
 antigravity/hu-hu/isolated	.agents/alespec-blocks/quality-check-plan-code.md	04f5122a611511b5f55f7d011cb7624255b0ad9d08db4451d22260e2908e97cb
 antigravity/hu-hu/isolated	.agents/alespec-blocks/quality-check-plan-test.md	23f8a7a41fb2d4cb2468c214497f227a53b1148d5ea5f0edac470a34f67e9baa
 antigravity/hu-hu/isolated	.agents/alespec-blocks/quality-check-spec.md	8822d9e0ab74d5caec4e8f7e2ece70423f39c827766c7041aad774f6c7e741da
@@ -1577,7 +1577,7 @@ antigravity/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25
 antigravity/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 antigravity/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 antigravity/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-antigravity/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+antigravity/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 antigravity/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 antigravity/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1652,7 +1652,7 @@ claude/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 claude/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 claude/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 claude/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-claude/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+claude/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 claude/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 claude/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -1710,7 +1710,7 @@ claude/en-en/isolated	.claude/alespec-blocks/external-review-input.md	d7ebecc1a0
 claude/en-en/isolated	.claude/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 claude/en-en/isolated	.claude/alespec-blocks/input-from-next.md	069d514887e4c160f8be44f7161323c0779cb6766d21ccc7bdfd5a57084e7806
 claude/en-en/isolated	.claude/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-claude/en-en/isolated	.claude/alespec-blocks/plugin-point.md	1214b2b2d4edb420d4b3575053934c2e3e14bfad24a2a758a36f58af69bc6ed1
+claude/en-en/isolated	.claude/alespec-blocks/plugin-point.md	71707b6b6e0da105e3bc6e8f00d887cb77679962f27754f7ace93803629c65d3
 claude/en-en/isolated	.claude/alespec-blocks/quality-check-plan-code.md	5b545d1a23b4b8772f8b5edc9e73e5c5a551f8bb1b9dd5de05f043523b57f8da
 claude/en-en/isolated	.claude/alespec-blocks/quality-check-plan-test.md	3fc207e6ea1217ec39befa3ac6cc4755c0bd4165c454bf7469b5539384c1294b
 claude/en-en/isolated	.claude/alespec-blocks/quality-check-spec.md	4ba838757db1fdf4d3561f09f9afd13d7cf6912465268ca1657dbc8704a10f4d
@@ -1855,7 +1855,7 @@ claude/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 claude/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 claude/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 claude/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-claude/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+claude/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 claude/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 claude/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -1913,7 +1913,7 @@ claude/en-hu/isolated	.claude/alespec-blocks/external-review-input.md	1e19ebf081
 claude/en-hu/isolated	.claude/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 claude/en-hu/isolated	.claude/alespec-blocks/input-from-next.md	5cd83680e9dad57e075b2d266852e49bda338bfec20408b1c2d116a71404b862
 claude/en-hu/isolated	.claude/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-claude/en-hu/isolated	.claude/alespec-blocks/plugin-point.md	fbe8f0bc7029d70586019be8dab98f03891326c689d2f387607d1f7511f1dc0d
+claude/en-hu/isolated	.claude/alespec-blocks/plugin-point.md	9957dbb612238a5756824614bb8cee35b2402e98d6410870503bbd1cda730ba2
 claude/en-hu/isolated	.claude/alespec-blocks/quality-check-plan-code.md	67bed279d39b60b80df264da473f4d5dfd5151bf2dd1993c5af677eae8512a71
 claude/en-hu/isolated	.claude/alespec-blocks/quality-check-plan-test.md	07541589266218bc4a90bf79a0eda394e9d0bd3d4eacd77249d6b19d3abc8c00
 claude/en-hu/isolated	.claude/alespec-blocks/quality-check-spec.md	307c178e6db618dfe3f07199928494a72158c812f2df85b5792956609ce9bf09
@@ -2058,7 +2058,7 @@ claude/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 claude/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 claude/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 claude/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-claude/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+claude/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 claude/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 claude/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 claude/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -2116,7 +2116,7 @@ claude/hu-en/isolated	.claude/alespec-blocks/external-review-input.md	2fa910b69a
 claude/hu-en/isolated	.claude/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 claude/hu-en/isolated	.claude/alespec-blocks/input-from-next.md	c87a74142cbc8793ce994768892589389d92e50044ee9362beced074c5aa27e3
 claude/hu-en/isolated	.claude/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-claude/hu-en/isolated	.claude/alespec-blocks/plugin-point.md	8224cd36918f0d3be72bc598f222853e05a15aeca43180960f5da981b12753cf
+claude/hu-en/isolated	.claude/alespec-blocks/plugin-point.md	29f35a83f9785f8ae6e19d1fa5b2c3b4d4a7db5a7375ec5e4d9379d2dd56841e
 claude/hu-en/isolated	.claude/alespec-blocks/quality-check-plan-code.md	20f128e6416b479573df3d0d040072c33da7b35db7de3da5ceca27890bbbb470
 claude/hu-en/isolated	.claude/alespec-blocks/quality-check-plan-test.md	7a3f41948fa8f5036f7b696d1b50e633924575ffe94135f2a28812c6ead0f086
 claude/hu-en/isolated	.claude/alespec-blocks/quality-check-spec.md	97c4fe31fcfdeeb157391bea941e832b1f8382602c9e0a7c3af8fc246d9bbe7b
@@ -2261,7 +2261,7 @@ claude/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 claude/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 claude/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 claude/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-claude/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+claude/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 claude/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 claude/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 claude/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -2319,7 +2319,7 @@ claude/hu-hu/isolated	.claude/alespec-blocks/external-review-input.md	b39fffd6d4
 claude/hu-hu/isolated	.claude/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 claude/hu-hu/isolated	.claude/alespec-blocks/input-from-next.md	bbf7b0c66b055f2b5384bfc4ff804cc9a113f137045386c4639394ebd9bcfd81
 claude/hu-hu/isolated	.claude/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-claude/hu-hu/isolated	.claude/alespec-blocks/plugin-point.md	82e49522ad8e0cd6d731df4e3a21a7247eec65ab1a8c7caf7b02416fc8408e27
+claude/hu-hu/isolated	.claude/alespec-blocks/plugin-point.md	9a6138717ae2367a8b5dec00bd5e84385b55b95ab61aebe7902c06ddc534551b
 claude/hu-hu/isolated	.claude/alespec-blocks/quality-check-plan-code.md	7eb2f06c6eb1d1b1d8d843574faa91b03aaf09014e9606f1b4c549c9e7fa614d
 claude/hu-hu/isolated	.claude/alespec-blocks/quality-check-plan-test.md	3900363dcf8afb2ac9897b40ebc7a44dde02886c23261735c5f5b38df6b8dc3e
 claude/hu-hu/isolated	.claude/alespec-blocks/quality-check-spec.md	4f239949c435f6c628e93070e998da90d8d4fc621f31ff6f4408d42cdcbed62d
@@ -2494,7 +2494,7 @@ codex/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2dc
 codex/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 codex/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 codex/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-codex/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+codex/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 codex/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 codex/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -2552,7 +2552,7 @@ codex/en-en/isolated	.codex/alespec-blocks/external-review-input.md	63c0efb5eaeb
 codex/en-en/isolated	.codex/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 codex/en-en/isolated	.codex/alespec-blocks/input-from-next.md	9e7db1c409572abd5889edb6dcbc461b513693bcf2932c534ce7c027e3d15693
 codex/en-en/isolated	.codex/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-codex/en-en/isolated	.codex/alespec-blocks/plugin-point.md	8ad31dd609a73382c98cbcd3a8e3d6c5ac45de97a48ab50ea7714abea1f80b3e
+codex/en-en/isolated	.codex/alespec-blocks/plugin-point.md	d2dc9547ba52784f72b42ae6e393236db727bc62e0bbe1d51648ff7eda37a7cf
 codex/en-en/isolated	.codex/alespec-blocks/quality-check-plan-code.md	e23d1a00f226fd9f1eed66881ea7746dbbeea6946ea98ddbb1b75e446755efc0
 codex/en-en/isolated	.codex/alespec-blocks/quality-check-plan-test.md	1f49e35d203cf944d42dbe63e3b5456d63d56cc391ca87b4777379391013ed12
 codex/en-en/isolated	.codex/alespec-blocks/quality-check-spec.md	b4090813f69c969070c9d9c84b285246d4e3f8953bdd6a54ae13bb93b16c3b07
@@ -2696,7 +2696,7 @@ codex/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e8
 codex/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 codex/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 codex/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-codex/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+codex/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 codex/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 codex/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -2754,7 +2754,7 @@ codex/en-hu/isolated	.codex/alespec-blocks/external-review-input.md	63e194d0a833
 codex/en-hu/isolated	.codex/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 codex/en-hu/isolated	.codex/alespec-blocks/input-from-next.md	cffa2f020bf284e509f8d839e2f356904984a101521a4e184e32ef38be9c3692
 codex/en-hu/isolated	.codex/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-codex/en-hu/isolated	.codex/alespec-blocks/plugin-point.md	2989d7e331f81842612c037522f877c2aece90744213ff0b9ffcaf5b19b6d699
+codex/en-hu/isolated	.codex/alespec-blocks/plugin-point.md	3c559cee5945103664d1a1506079201b7594faa18ba109616846a1e4586dc475
 codex/en-hu/isolated	.codex/alespec-blocks/quality-check-plan-code.md	2c989f78f52c3594bc43d0290be46430d86eb32ac0cd5bc4ffe3637900cf612b
 codex/en-hu/isolated	.codex/alespec-blocks/quality-check-plan-test.md	4902d2bbb1a806bba51dfe2d00e89fd2c80030e15ed784c6632fe4bea3a9a1e9
 codex/en-hu/isolated	.codex/alespec-blocks/quality-check-spec.md	3e93b5265008b3af34d088fc4fc0f450133bd5a93243c7d35c5a8756cd9242ed
@@ -2898,7 +2898,7 @@ codex/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2dc
 codex/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 codex/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 codex/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-codex/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+codex/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 codex/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 codex/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 codex/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -2956,7 +2956,7 @@ codex/hu-en/isolated	.codex/alespec-blocks/external-review-input.md	5c375e870060
 codex/hu-en/isolated	.codex/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 codex/hu-en/isolated	.codex/alespec-blocks/input-from-next.md	c504b8a5df943e8ec2920c699e76d016c5f0db1c28856dae06818eec3ebba5eb
 codex/hu-en/isolated	.codex/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-codex/hu-en/isolated	.codex/alespec-blocks/plugin-point.md	cd698b63989b92e78fd56d53bd2bdf4c26d69e2bf809a22cd8db41c3cd7f459a
+codex/hu-en/isolated	.codex/alespec-blocks/plugin-point.md	4554dec967fb042ea3673825fae4857ec8211ec5192bdff7cc4731540f1d8022
 codex/hu-en/isolated	.codex/alespec-blocks/quality-check-plan-code.md	db75cc9b3a51280718b46722ba0b009558da0d7e97833da8a1b7f1f88b7c67b9
 codex/hu-en/isolated	.codex/alespec-blocks/quality-check-plan-test.md	3c870adc7f58ebcc7b733b550eb69ecab719a9cec37b98873ba8c09ac3fc857c
 codex/hu-en/isolated	.codex/alespec-blocks/quality-check-spec.md	e58a204d92edca2db7de0c6bfb93f59a52807dc5b9d34c499fc94268160feeb9
@@ -3100,7 +3100,7 @@ codex/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e8
 codex/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 codex/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 codex/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-codex/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+codex/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 codex/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 codex/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 codex/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -3158,7 +3158,7 @@ codex/hu-hu/isolated	.codex/alespec-blocks/external-review-input.md	17466c51cd01
 codex/hu-hu/isolated	.codex/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 codex/hu-hu/isolated	.codex/alespec-blocks/input-from-next.md	51eb459506986c28f493cb429d76327aadb3900635025aebec9fee35a806e495
 codex/hu-hu/isolated	.codex/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-codex/hu-hu/isolated	.codex/alespec-blocks/plugin-point.md	5da30a855c388d2ede1d9d25d9e6ff47d2ee7953ca898559f01b50b8875f1564
+codex/hu-hu/isolated	.codex/alespec-blocks/plugin-point.md	5021af2b4dcf1c0995dec6b921a22d842f7198dceb87e324f2a6e69f1a67103b
 codex/hu-hu/isolated	.codex/alespec-blocks/quality-check-plan-code.md	00d1b8d2ae8ef214bd58ea8a6268f3344abd7fb671f282f8cba68d807780f7fc
 codex/hu-hu/isolated	.codex/alespec-blocks/quality-check-plan-test.md	fc23a2cd3c42cf75eec57bc831d302e0d841f113748020396926f35b1f70ab25
 codex/hu-hu/isolated	.codex/alespec-blocks/quality-check-spec.md	37e817729d3fd03954a52f2bd594c6203610c26155b3d368528d44e6da8746c8
@@ -3272,7 +3272,7 @@ copilot/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2
 copilot/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 copilot/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 copilot/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-copilot/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+copilot/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 copilot/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 copilot/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -3330,7 +3330,7 @@ copilot/en-en/isolated	.github/alespec-blocks/external-review-input.md	2775f288a
 copilot/en-en/isolated	.github/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 copilot/en-en/isolated	.github/alespec-blocks/input-from-next.md	f3f7375cac6f37153496cf93fd7d1da360eafd3ea9240e488dd2299e03bd8d6d
 copilot/en-en/isolated	.github/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-copilot/en-en/isolated	.github/alespec-blocks/plugin-point.md	d4772d4ebe8b9e985dac1a422452a863983fcc7093119828972b936aa3e3dc38
+copilot/en-en/isolated	.github/alespec-blocks/plugin-point.md	33b99dc6251d68d2aa43ff2579da4e3bf8f9d23cac53fc5ff48dac70e58ba4b8
 copilot/en-en/isolated	.github/alespec-blocks/quality-check-plan-code.md	d685027f9b128658c55bc9e9299ed1373ffaba309b6962c3434bdccf50fdb638
 copilot/en-en/isolated	.github/alespec-blocks/quality-check-plan-test.md	f6155a13450898dd4c8679e6a88936059428f1fd5e4e4f0601db61aafc1b490f
 copilot/en-en/isolated	.github/alespec-blocks/quality-check-spec.md	f7352377232c2b6d844d27957c3fb1143bca9a6bf71b7a5e6fbdd26cbf47d423
@@ -3476,7 +3476,7 @@ copilot/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505
 copilot/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 copilot/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 copilot/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-copilot/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+copilot/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 copilot/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 copilot/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -3534,7 +3534,7 @@ copilot/en-hu/isolated	.github/alespec-blocks/external-review-input.md	c83974dba
 copilot/en-hu/isolated	.github/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 copilot/en-hu/isolated	.github/alespec-blocks/input-from-next.md	cb7f8c2258dc4d2cd979dc2f9bc74f765bff6ebe996d9e311dd0df0eb2bc1dbe
 copilot/en-hu/isolated	.github/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-copilot/en-hu/isolated	.github/alespec-blocks/plugin-point.md	0d649381bfb365c1d85c176332bc4dc44d4c6babb2c7843e23badc49195122be
+copilot/en-hu/isolated	.github/alespec-blocks/plugin-point.md	e5f592b6f3b56ce6770ee713f2ed66f7cb09e28dcf24f5ddff0d5371c989a8be
 copilot/en-hu/isolated	.github/alespec-blocks/quality-check-plan-code.md	8d0f86a7b1ffbd22557069bbc507f53fcab5ab3f9f3fc94e3edd45df5d9d58ee
 copilot/en-hu/isolated	.github/alespec-blocks/quality-check-plan-test.md	2211038262a548433c1be7647eab66bee7299608aa52413c9b916f4821e37c80
 copilot/en-hu/isolated	.github/alespec-blocks/quality-check-spec.md	b1219e2d357f829daa94460443fe360b7a163354961c2c6e7fe7a6dbb4cac7bd
@@ -3680,7 +3680,7 @@ copilot/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2
 copilot/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 copilot/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 copilot/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-copilot/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+copilot/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 copilot/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 copilot/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 copilot/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -3738,7 +3738,7 @@ copilot/hu-en/isolated	.github/alespec-blocks/external-review-input.md	d1af9b33e
 copilot/hu-en/isolated	.github/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 copilot/hu-en/isolated	.github/alespec-blocks/input-from-next.md	469d453b60f4911ac330ec304868add173e558388a69ad5cf540288d4e015ae0
 copilot/hu-en/isolated	.github/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-copilot/hu-en/isolated	.github/alespec-blocks/plugin-point.md	28c2288fb9a24165cc2a23a909f6f2a624c196307f962ba27f39cdbf92584c08
+copilot/hu-en/isolated	.github/alespec-blocks/plugin-point.md	0764a68ba33ed6e0c016bb8b71d563027aaeec4593ab4652495b1cc3cd1507a0
 copilot/hu-en/isolated	.github/alespec-blocks/quality-check-plan-code.md	9dd8665da6d557eccfdc12cbe23b5fd4972e1f03b38d5bdf95260d2a16f4f0e8
 copilot/hu-en/isolated	.github/alespec-blocks/quality-check-plan-test.md	6be2b8b36b5515952c6474a0b45111d877ca50de2e693d06915897be6583de70
 copilot/hu-en/isolated	.github/alespec-blocks/quality-check-spec.md	aa0a05b9601b837247dc5830226aec14f0f904610c56dd24fc775b4ce0a6787e
@@ -3884,7 +3884,7 @@ copilot/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505
 copilot/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 copilot/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 copilot/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-copilot/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+copilot/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 copilot/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 copilot/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 copilot/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -3942,7 +3942,7 @@ copilot/hu-hu/isolated	.github/alespec-blocks/external-review-input.md	f19d8372c
 copilot/hu-hu/isolated	.github/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 copilot/hu-hu/isolated	.github/alespec-blocks/input-from-next.md	81e370988a743140eda233e1ef9f9248666fadb557789051ae578c575370c0d2
 copilot/hu-hu/isolated	.github/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-copilot/hu-hu/isolated	.github/alespec-blocks/plugin-point.md	90e70a4f87cfe946b838b491b996de0924a464d7a24faa3dd46e87c4c1283ad7
+copilot/hu-hu/isolated	.github/alespec-blocks/plugin-point.md	65759c965766aa5d686aaacb4a8b106a997ecefcd45efed9302abcd9fe92872b
 copilot/hu-hu/isolated	.github/alespec-blocks/quality-check-plan-code.md	1e8d1d2856c2fd89a76c04dd942f48ed7ef5bdf9fc63714acd4981cbb62c5a85
 copilot/hu-hu/isolated	.github/alespec-blocks/quality-check-plan-test.md	63be74ee350f431fa7c450ff601b90cf6bc305ed09b760eba849b6302b3f57a2
 copilot/hu-hu/isolated	.github/alespec-blocks/quality-check-spec.md	9f378553189d73425f16e028bb32d2316aa277961cb94d00c53b60806396d15f
@@ -4088,7 +4088,7 @@ cursor/en-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 cursor/en-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 cursor/en-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 cursor/en-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-cursor/en-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+cursor/en-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 cursor/en-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 cursor/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -4146,7 +4146,7 @@ cursor/en-en/isolated	.cursor/alespec-blocks/external-review-input.md	f87de09df2
 cursor/en-en/isolated	.cursor/alespec-blocks/fix-mode-spec.md	96663bc300c2529ac451c4c1796638f31250c728440d55a6820a26652dfd02cf
 cursor/en-en/isolated	.cursor/alespec-blocks/input-from-next.md	42ceba26fa4d168fce6357b46f60bbc94b80db47940a7f86317e6fa239025395
 cursor/en-en/isolated	.cursor/alespec-blocks/input-from-prev.md	f4ef8980b2356bba21ab8e587a1fb99fa9d7137181acfef958bcb2e747ccc552
-cursor/en-en/isolated	.cursor/alespec-blocks/plugin-point.md	812c159c7b8cb1852f9cc83284c10427a54f2c83763e715693023d4492d6411d
+cursor/en-en/isolated	.cursor/alespec-blocks/plugin-point.md	290d5e1402a86f338a3fe0af90c1cbfb49c60117fba169670403961bb3c0486c
 cursor/en-en/isolated	.cursor/alespec-blocks/quality-check-plan-code.md	3e2708246a03c5ecc917f84d0e22b0eb62fad8f46f41587d5b55aa8bb2e77ab4
 cursor/en-en/isolated	.cursor/alespec-blocks/quality-check-plan-test.md	62f249879338eb3b042e8ffcca44ab60deca90450adc4acc284fe4d7e2bbb47d
 cursor/en-en/isolated	.cursor/alespec-blocks/quality-check-spec.md	b51441089aee02c5ffca0a485a20caae1234146c217933369d5ca34f4e262f7e
@@ -4290,7 +4290,7 @@ cursor/en-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 cursor/en-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 cursor/en-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 cursor/en-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-cursor/en-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+cursor/en-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 cursor/en-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 cursor/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -4348,7 +4348,7 @@ cursor/en-hu/isolated	.cursor/alespec-blocks/external-review-input.md	a2dbd7ac83
 cursor/en-hu/isolated	.cursor/alespec-blocks/fix-mode-spec.md	595b238cafba9a8c92131dd2e7d4e43267047747e81d8c524ed4c268946f9c88
 cursor/en-hu/isolated	.cursor/alespec-blocks/input-from-next.md	f80d5ac15076f6a7f6874f63255d983f81777fe5221a37f78f75392a6543e13c
 cursor/en-hu/isolated	.cursor/alespec-blocks/input-from-prev.md	9ac0350cfb141c206faea2a43e9d6961449b2e5bd2732186d6269c8fccdc535a
-cursor/en-hu/isolated	.cursor/alespec-blocks/plugin-point.md	2c6e9c7483777d6a68214a721c46a2f98d450fec7782f3426559b91057106b73
+cursor/en-hu/isolated	.cursor/alespec-blocks/plugin-point.md	7b179023fc1bac674e31cdb938987b9e6a7bf79c87d1f900f58325fcaa905709
 cursor/en-hu/isolated	.cursor/alespec-blocks/quality-check-plan-code.md	4389e60007f49dc149271ea1428a08b52f5d1b683932301fb902d8435ef4e504
 cursor/en-hu/isolated	.cursor/alespec-blocks/quality-check-plan-test.md	e2a2af083a24881fb246e8557ed8d2880f35d6ffebe37d3880dd287f482f6209
 cursor/en-hu/isolated	.cursor/alespec-blocks/quality-check-spec.md	f008a1f7eea7b220903030bdcf625abc7674e34ec628cf94df522336f0a17059
@@ -4492,7 +4492,7 @@ cursor/hu-en/isolated	.alespec-docs/lightweight-flow.md	a480f284c6988332e2c12c2d
 cursor/hu-en/isolated	.alespec-docs/living-docs.md	f828846b1fecba380ee82af4d77bb1aea9af0f55f7a13de013a940d721aac975
 cursor/hu-en/isolated	.alespec-docs/model-selection.md	b0e9523543a40152d7ecc9ace08f594318bfe3b3c8348be2bdb0f776e66619c8
 cursor/hu-en/isolated	.alespec-docs/platform-integration.md	c61453b6b1fc7ef97fcf0cd1007e4ef238f1a85f5ae6b8655fa7199f22ebdeed
-cursor/hu-en/isolated	.alespec-docs/plugins.md	5d653da265de3a2b6fe10b9e3a16ef5545c025028c15603049750cb7afe83661
+cursor/hu-en/isolated	.alespec-docs/plugins.md	0c0c7739997a76621a2d7d92ce2c36118e765b5d8c8aa0dabe4651a9c9b187dd
 cursor/hu-en/isolated	.alespec-docs/process-diagram.md	25894acb7823d75b9752a05a85395c00485b2cae6bea350653d52f5de177ebbe
 cursor/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4bee2a088b9384b03fbc194133db74db622561a
 cursor/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
@@ -4550,7 +4550,7 @@ cursor/hu-en/isolated	.cursor/alespec-blocks/external-review-input.md	784d618f2c
 cursor/hu-en/isolated	.cursor/alespec-blocks/fix-mode-spec.md	95936243ba5ad17c988d2d54ed12544e7ebb56c9520d560efe37d5df6cd5f799
 cursor/hu-en/isolated	.cursor/alespec-blocks/input-from-next.md	29dd923bb3910f2445c39ecd77ccfe94bebded9ef41bd1cb260e0acee22c2607
 cursor/hu-en/isolated	.cursor/alespec-blocks/input-from-prev.md	a9d95f2fecc5a2712bc571747f60c696a983d8fe72159c039242c6d19914efcf
-cursor/hu-en/isolated	.cursor/alespec-blocks/plugin-point.md	5935a619b3b348f2e74f8dcec033a47390652efd4a9ce87fd90bd93212a62935
+cursor/hu-en/isolated	.cursor/alespec-blocks/plugin-point.md	624294d0817a5e9ee3f726b479c296f83748131e5380917406503615b4851d0b
 cursor/hu-en/isolated	.cursor/alespec-blocks/quality-check-plan-code.md	c54d64a3edf33fe74bc3f7999eb5d29dbd39d593ede8863326dbb88454b429f6
 cursor/hu-en/isolated	.cursor/alespec-blocks/quality-check-plan-test.md	0e3c50fec7c40c35b3cb8138d6571ae073eb6c6717535e8238520450dac64a50
 cursor/hu-en/isolated	.cursor/alespec-blocks/quality-check-spec.md	9e54144403eb68742ee78ba7192dc40b14f750e8e89b31579e8c7e5fa5564740
@@ -4694,7 +4694,7 @@ cursor/hu-hu/isolated	.alespec-docs/lightweight-flow.md	cdb1a30ee0acd0dec25c505e
 cursor/hu-hu/isolated	.alespec-docs/living-docs.md	e5263bda1e131848806f0f5d429a75b9f916fad4d1a6bd6b02b540ea3d87712f
 cursor/hu-hu/isolated	.alespec-docs/model-selection.md	b3a1aff9e59998680c994869c7329c7219c4c69918fa98def265f69342a6a5af
 cursor/hu-hu/isolated	.alespec-docs/platform-integration.md	46ba24cdaaf982067b36a0e268904a81877aef1ce421df337616bb9a6a987f3f
-cursor/hu-hu/isolated	.alespec-docs/plugins.md	2cbc12e9d4c997a519d520f74dc896bcbe435c0d9b2a435a05eea1bc89d9274b
+cursor/hu-hu/isolated	.alespec-docs/plugins.md	1dd099550ef1ab524884f86df54df749555a7b3f114586d9d5308dcbd9f6c66f
 cursor/hu-hu/isolated	.alespec-docs/process-diagram.md	e06f086cfa65d94ad1e79adc459f6c786b8641f045268db1810cc413d9bcc59c
 cursor/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1acd199758762d171e6dd1439e260023c2ae8e
 cursor/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
@@ -4752,7 +4752,7 @@ cursor/hu-hu/isolated	.cursor/alespec-blocks/external-review-input.md	d405533b87
 cursor/hu-hu/isolated	.cursor/alespec-blocks/fix-mode-spec.md	b4a238e2a8fff86bd254134b1aa1c419a6299e671bc8f835f91aa7f57418f489
 cursor/hu-hu/isolated	.cursor/alespec-blocks/input-from-next.md	85b8f45c926c2714a46b1daf68c9e2371236f72627ee17021f10db7001547f1e
 cursor/hu-hu/isolated	.cursor/alespec-blocks/input-from-prev.md	145f0d579e03dad2bc9f076ebc2fb9b6756b9e7e0b5291f073d3959bcd1e398c
-cursor/hu-hu/isolated	.cursor/alespec-blocks/plugin-point.md	ea5c83265dfdc791c1a05305e7f9e31a8041862432d4d54134c0cf2b7c3eea17
+cursor/hu-hu/isolated	.cursor/alespec-blocks/plugin-point.md	a7a83bd416b35de751f864e7305542ebba1b48222d0ea5b363c2f4d95bf87612
 cursor/hu-hu/isolated	.cursor/alespec-blocks/quality-check-plan-code.md	cd358771efa4a85ddacb5f993d98118a29e98d2c07d225486584370b5ff5514e
 cursor/hu-hu/isolated	.cursor/alespec-blocks/quality-check-plan-test.md	e3c1a9a1980bd32450d622786f00e85c38facee3a0f7815a819d50f6c39a2fc4
 cursor/hu-hu/isolated	.cursor/alespec-blocks/quality-check-spec.md	f92002d1e3ead1e4b7e4f279903d6ccb7f4db888e2e87921c28e035a8835aaf0
