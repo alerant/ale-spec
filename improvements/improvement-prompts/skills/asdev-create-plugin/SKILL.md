@@ -90,6 +90,14 @@ answers go among the decisions:
      group>"}` or `"value": "<fixed value>"}]` — the first hit wins;
    - the defaults' order on a new instance: an earlier instance of the same plugin (same role first),
      then `default`, then `detect`;
+   - **a project reference line** (an address the whole project names in `conventions.md`, not a setting of
+     the instance): a `conventions:<kind>` question — the kinds are fixed: `lld` · `hld` · `knowledge_base` ·
+     `publish` (`plugin_conventions.KINDS`); its answer goes into the instance's `to-conventions.json`, and the
+     framework writes the line (`plugin_conventions.sync`: the project setup's `render`, `plugin setup |
+     update | unset`, `plugin conventions`). The plugin **never writes `conventions.md`** and reads the line
+     with `ctx.references("<kind>")` (without the line it gets the instance's own value). A new kind is a
+     framework change (the kind, its label in both languages, the reference question of the setup engine),
+     not part of the plugin — the list names it as a separate decision;
    - a **`fanout`** makes several instances on different points: the engine warns at the start and
      keeps them together as a **group** (`.alespec-plugins/groups.json`) — `update`, `delete`, `check`,
      `enable`, `disable` take the whole group with `--group`; you do not write anything for this;
