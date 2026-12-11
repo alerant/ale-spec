@@ -3,18 +3,19 @@ phase: 09a
 name: as-create-pr
 description: "(descriptions.json)"
 prerequisites:
-  - "specs/cycle-NN-<name>/tasks.md státusz: <status:done>"
-  - "specs/cycle-NN-<name>/plan.md státusz: <status:done>"
-  - "specs/cycle-NN-<name>/spec.md státusz: <status:done>"
+  - "teljes flow: specs/cycle-NN-<name>/tasks.md, plan.md, spec.md státusz: <status:done>, és a doc-sync (08) kész"
+  - "quick-flow: specs/cycle-NN-<name>/tasks.md, spec-plan.md státusz: <status:done>, és a szűk doc-sync (a validálás PASS-ága) kész — 08 nincs"
+  - "mindkettőt egy hívás méri: validate-gate-check.py <ciklus> --pr-ready"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — az utolsó lezárt kör táblájában nincs nyitott Must fix (a 07 review-kapuja)"
   - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
 output:
   - "Felküldött ciklus-branch + megnyitott PR a conventions.md szolgáltatójánál"
   - "specs/cycle-NN-<name>/cycle-status.md — generált ciklus-státusz, a push előtt commitolva"
   - "specs/roadmap.md — a ciklus lezárva (✅) a ciklus ágán, a PR része"
-prev: as-doc-sync
+prev: as-doc-sync (teljes flow) · as-validate-quick-flow (quick-flow)
 next: as-merge
 scripts:
+  - "scripts/validate-gate-check.py — a belépő kapu (--pr-ready, flow-szerint)"
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a push előtt, a ciklus ágán"
   - "scripts/cycle-status.py — a generált cycle-status.md (--write)"
   - "scripts/plugin-run.py — a fázis plugin-pontjai (before_create_pr, after_create_pr)"
@@ -82,12 +83,13 @@ Ha a parancs **ciklus nélkül** jön (`/as-create-pr`, `input:` nélkül), és 
 
 2. **Munkafa-ellenőrzés:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> Itt **nem** váltunk branch-et: a ciklus saját ágán maradunk, azt küldjük fel.
 
-3. **Státusz-kapu:** `tasks.md` / `plan.md` / `spec.md` státusza `<status:done>`, és a `tasks.md`-n **nincs `[validate-loop]` marker**. Ha bármelyik nem teljesül, térj vissza a `07` fázishoz.
+3. **A PR-nyitás kapuja — egyetlen hívás:**
 
-4. **Review-kapu (RV1):** a `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` `exit 0`-t ad: a validálási riport utolsó lezárt köre teljes kör, a review-ja megvan (`test-report/validate/round-NN/code-review.md`), és a kör „<sec:round_findings>” táblájában nincs nyitott `<status:must_fix>`. Ha nem így van, **STOP**, vissza a `07`-re — a PR leírása a kör review-jából készül, egy nyitott Must fix-szel nyitott PR a review-t hitelteleníti.
+   ```bash
+   python3 <platform-scripts-mappa>/validate-gate-check.py specs/cycle-NN-<cycle-name> --pr-ready
+   ```
 
-5. **Doc-sync kapu:** a `doc-sync-plan.md` létezik, nincs benne elvégzetlen `[ ]` tétel, nincs nyitott `doc-sync-questions.md` kérdés, a DS22 kapu zöld (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — a generált dokumentáció mappájára, nem a ciklus mappájára). Ha nem, vissza a `08`-ra.
-
+   A script a fájlokból tudja a ciklus flow-ját (`plan.md` → teljes; `spec-plan.md` `plan.md` nélkül → quick-flow), és flow-szerint méri: a dokumentumok `<status:done>`-e (teljes: `spec.md`, `plan.md`, `tasks.md`; quick-flow: `spec-plan.md`, `tasks.md`), nincs `[validate-loop]` jelző, a review-kapu (RV1 — a PR leírása a kör review-jából készül, nyitott Must fix-szel nyitott PR a review-t hitelteleníti), a doc-sync (teljes: `doc-sync-plan.md` elvégzetlen tétel és nyitott kérdés nélkül, zöld DS22; quick-flow: a szűk doc-sync DS22-je a ciklus jelzőjével — `doc-sync-plan.md`-t és `08`-at nem kér), és a DS23.2-t (lent, 1. szakasz). `exit 0` → tovább. `exit 1` → **STOP**: a ✗ sorokat szó szerint add tovább — mindegyik a pótló parancsot is megnevezi (teljes flow-ban `/as-validate` vagy `/as-doc-sync`, quick-flow-ban `/as-validate-quick-flow`). `exit 2` → **STOP**: a kiírt ok.
 ---
 
 ## Plugin-pontok
@@ -109,7 +111,7 @@ A fázis két pontján a projekt plugin-példányai futnak (`.alespec-plugins/`;
 
 ## Feladatod
 
-1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` óta.
+1. **Merge előtti doc-sync ellenőrzés** (DS23.2) — változott-e kód a `08` (quick-flow-ban az utolsó zöld validálási kör) óta: a belépő kapu (`--pr-ready`) méri.
 2. **Integrációs frissítés:** a fő branch behozása a ciklus ágába (W2) — hogy a PR-t ne egy elavult alapra nyissuk.
 3. **A PR megnyitása egyetlen push-sal:** a roadmap lezárása és a generált ciklus-státusz commitja, a ciklus ágának felküldése és a PR létrehozása. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 4. **Átadás:** izolált úton az `as-merge`-nek, központosított úton a CI-nek; ha a PR-t a szolgáltató felületén olvasztják be, a beolvasztás után az `as-finish-pr` zár.
@@ -122,14 +124,12 @@ Ebben a fázisban **nincs önjavító hurok és nincs subagent**.
 
 ## 1. Merge előtti doc-sync ellenőrzés (DS23.2)
 
-1. **Változott-e kód a `08-doc-sync` lezáró commitja óta?**
-   ```bash
-   BASE=$(python3 <platform-scripts-mappa>/cycle_ids.py --commit specs/cycle-NN-<cycle-name> 08-doc-sync)
-   git diff --name-only "$BASE" HEAD
-   ```
-   - Ha **nem** (üres lista, vagy csak `specs/` alatti útvonalak), nincs teendő.
-   - Ha **igen**, indítsd újra a `08-doc-sync`-et a végső kódra: `/as-doc-sync input: @specs/cycle-NN-<cycle-name>`
-2. Csak zöld DS22 kapu után folytasd.
+A belépő kapu (`validate-gate-check.py --pr-ready`) már megmérte, a `DS23.2` sorában:
+
+- **teljes flow:** változott-e kód a ciklus utolsó `08-doc-sync` commitja óta — ha igen, a teendő a `/as-doc-sync input: @specs/cycle-NN-<cycle-name>` (a végső kódra);
+- **quick-flow:** változott-e kód az utolsó zöld validálási kör óta (a kör commitja és kód-ujjlenyomata szerint — a quick-flow-ban nincs `08`, a generált dokumentációt a validálás PASS-ága frissíti a szűk doc-synccel) — ha igen, a teendő a `/as-validate-quick-flow input: @specs/cycle-NN-<cycle-name>`, amely a szűk doc-syncet is újrafuttatja; `/as-doc-sync`-et ilyenkor **nem** ajánlasz.
+
+Csak zöld kapu után folytasd.
 
 ---
 
@@ -144,8 +144,8 @@ _A `main` helyére a `conventions.md` `## <sec:cv_git_conventions>` **<field:f_m
 
 - **Üres lista** → folytasd a PR nyitásával.
 - **Nem üres** → hozd be a fő branch-et a ciklus ágába (`git rebase origin/main`, ha az ág még nincs felküldve; `git merge origin/main`, ha már igen), majd nézd meg, mi jött be (`git diff --name-only "$PRE" HEAD`):
-  - **forráskód vagy teszt változott** → az `as-merge` validálása úgyis lefut rá; ha a behozott változás a ciklus hatókörét érinti, **STOP**, vissza a `07`-re.
-  - **csak `docs-generated/` / `conventions.md` / `specs/test-conventions.md`** → **STOP**, vissza a `08`-ra.
+  - **forráskód vagy teszt változott** → az `as-merge` validálása úgyis lefut rá; ha a behozott változás a ciklus hatókörét érinti, **STOP**, vissza a validálásra (teljes flow: `07`, `/as-validate`; quick-flow: `/as-validate-quick-flow`).
+  - **csak `docs-generated/` / `conventions.md` / `specs/test-conventions.md`** → **STOP**, vissza a doc-syncre (teljes flow: `08`, `/as-doc-sync`; quick-flow: `/as-validate-quick-flow` — a szűk doc-sync a validálás része).
   - **csak más ciklusok `specs/cycle-MM-*/` mappái** → nincs teendő.
 
 Ütközésnél az `as-merge-deploy-test` *Merge conflict kezelése* szabályai érvényesek: ne találd ki a feloldást, nem egyértelmű esetben STOP + kérdés.

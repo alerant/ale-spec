@@ -35,8 +35,8 @@
   - [x] elfogadási próba: `E9`
 - [x] `P4` — `training-round.py` (a flow a ciklusból), a gyakorló validálás szövege, T0 esetek, doksi
   - [x] elfogadási próba: `E10`, `E14`
-- [ ] `P5` — `validate-gate-check.py --pr-ready` (a DS23.2 is flow-szerint), a `09a` 1–2. szakasza és 3–5. kapuja, T0 esetek, doksi
-  - [ ] elfogadási próba: `E11`, `E12`
+- [x] `P5` — `validate-gate-check.py --pr-ready` (a DS23.2 is flow-szerint), a `09a` 1–2. szakasza és 3–5. kapuja, T0 esetek, doksi
+  - [x] elfogadási próba: `E11`, `E12`
 - [ ] `P6` — a régi fogalmak söprése (a 9. szakasz mérése újra), statikus kapuk
   - [ ] elfogadási próba: `E8`
 

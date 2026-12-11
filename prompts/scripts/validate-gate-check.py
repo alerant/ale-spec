@@ -1688,6 +1688,145 @@ def _force_utf8_output():
         except (AttributeError, ValueError):
             pass
 
+# ── --pr-ready: the entry gate of `09a`, by flow ──────────────────
+
+def _pr_round_module():
+    """`pr-round.py` (a hyphenated name) as a module: the quick flow's DS23.2 measures the way `pr-round.py fresh`
+    does — the last green round's commit and code fingerprint."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("_pr_round", Path(__file__).resolve().parent / "pr-round.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _pr_main_branch(conventions):
+    m = re.search(r"\*\*" + re.escape(fld("f_main_branch")) + r":\*\*[ \t]*`?([\w./-]+)", read(Path(conventions)) or "")
+    return m.group(1) if m else "main"
+
+
+def _status_done(path):
+    value = get_status(path)
+    return value is not None and value.startswith(st("done").lower()), value
+
+
+def check_pr_ready(cycle, args):
+    """`--pr-ready` — one call on the entry of `09a`: the flow from the files (`plan.md` → full; `spec-plan.md`
+    without `plan.md` → quick-flow), then per flow the documents `done`, no `[validate-loop]` marker, the review gate
+    (the training acceptance counts, as at `--review-only`), the doc-sync (full: `doc-sync-plan.md` without an open
+    item, no open question, DS22 green; quick-flow: the narrow doc-sync's DS22 with the cycle's marker — no
+    `doc-sync-plan.md`, no `08`), and DS23.2 (full: no code change since the last `08-doc-sync` commit; quick-flow: no
+    code change since the last green validation round, by its commit and fingerprint). `exit 1` → the missing
+    condition and the command that makes it up."""
+    import subprocess
+    quick = is_quick_flow(cycle)
+    name = cycle.as_posix().rstrip("/")
+    validate_cmd = f"/as-validate-quick-flow input: @{name}" if quick else f"/as-validate input: @{name}"
+    doc_sync_cmd = validate_cmd if quick else f"/as-doc-sync input: @{name}"
+    print(ui("vg_pr_title", cycle=cycle, flow="quick-flow" if quick else "full"))
+    rep = Report()
+    # 1. the documents
+    docs = ("spec-plan.md", "tasks.md") if quick else ("spec.md", "plan.md", "tasks.md")
+    for doc in docs:
+        done_, value = _status_done(cycle / doc)
+        if done_:
+            rep.ok(ui("vg_pr_doc_done", doc=doc))
+        else:
+            rep.bad(ui("vg_pr_doc_not_done", doc=doc, value=value or "—", done=st("done"), cmd=validate_cmd))
+    tasks = read(cycle / "tasks.md") or ""
+    if "[validate-loop]" in tasks:
+        rep.bad(ui("vg_pr_validate_loop", cmd=validate_cmd))
+    # 2. the review gate (RV1) — the training acceptance counts as a valid closing
+    accept = training_accepted(cycle, BASE)
+    rev = Report(accepted=bool(accept), stopped=bool(accept and accept.get("stopped")))
+    check_review(cycle, rev, "close", require_review=True)
+    if rev.failed:
+        rep.bad(ui("vg_pr_review_bad", cmd=validate_cmd))
+    # 3. the doc-sync
+    here = Path(__file__).resolve().parent
+    if not quick:
+        plan = cycle / "doc-sync-plan.md"
+        if not plan.is_file():
+            rep.bad(ui("vg_pr_no_doc_sync_plan", cmd=doc_sync_cmd))
+        elif re.search(r"(?m)^\s*[-*]\s+\[ \]", read(plan) or ""):
+            rep.bad(ui("vg_pr_doc_sync_open", cmd=doc_sync_cmd))
+        if re.search(r"(?m)^\s*[-*]\s+\[ \]\s*Q", read(cycle / "doc-sync-questions.md") or ""):
+            rep.bad(ui("vg_pr_doc_sync_questions", cmd=doc_sync_cmd))
+    ds22 = [sys.executable, str(here / "ds22-gate-check.py"), "docs-generated/"]
+    if quick:
+        from cycle_ids import fmt, parse
+        cid = parse(cycle.name)
+        ds22 += ["--marker", f"cycle-{fmt(cid)}" if cid else cycle.name, "--spec-file", str(cycle / "spec-plan.md")]
+        # the narrow doc-sync's files (QD3): `docs-generated/` changed on the cycle's branch, without the inventory
+        main = _pr_main_branch(args.conventions)
+        mb = subprocess.run(["git", "merge-base", main, "HEAD"], capture_output=True, text=True)
+        if mb.returncode == 0 and mb.stdout.strip():
+            diff = subprocess.run(["git", "diff", "--name-only", mb.stdout.strip(), "HEAD", "--", "docs-generated/"],
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace")
+            for path in diff.stdout.splitlines():
+                rel = path.split("/", 1)[-1]
+                # the index (`README.md`) carries no marker; the inventory has its own gate
+                if path.strip() and rel != "README.md" and not rel.startswith("test-inventory/") and Path(path).is_file():
+                    ds22 += ["--changed-file", rel]
+    if Path("docs-generated").is_dir():
+        r = subprocess.run(ds22, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0:
+            rep.ok(ui("vg_pr_ds22_ok"))
+        else:
+            # the failing checks: the `FAIL` lines and their detail lines
+            tail = [ln for ln in (r.stdout + r.stderr).splitlines()
+                    if ("FAIL" in ln or "MISSING" in ln or ln.startswith("  - ")) and not ln.startswith("## ")][:8]
+            rep.bad(ui("vg_pr_ds22_bad", cmd=doc_sync_cmd) + "".join(f"\n      {ln}" for ln in tail))
+    else:
+        rep.bad(ui("vg_pr_no_docs_generated", cmd=doc_sync_cmd))
+    # 4. DS23.2 — has code changed since the doc-sync (full) / the green round (quick-flow)?
+    try:
+        pr = _pr_round_module()
+    except Exception as exc:      # the measurement did not run — the gate does not guess
+        print(ui("vg_pr_no_pr_round", error=str(exc)), file=sys.stderr)
+        return 2
+    if quick:
+        last, data, commit, why = pr._green_round(cycle)
+        why = why or pr._round_clean(data, commit)
+        if not why and not pr._ancestor(commit, "HEAD"):
+            why = ui("prr_fresh_round_off_branch", v1=commit[:12])
+        if not why:
+            fp = pr._round_fingerprint(data)
+            if fp:
+                cmp = pr.compare_round(data, commit)
+                if cmp["state"] in ("changed", "old_formula", "untracked"):
+                    why = ui("prr_fresh_fingerprint_changed", v1=commit[:12], files=pr.changed_text(cmp)) \
+                        if cmp["state"] == "changed" else ui("vg_pr_round_state", state=cmp["state"], v1=commit[:12])
+                elif cmp["state"] == "error":
+                    return 2
+            else:
+                code, _changed = pr._code_diff(commit)
+                if code == 1:
+                    why = ui("prr_run_no_fp_code_changed", v1=commit[:12])
+                elif code != 0:
+                    return 2
+        if why:
+            rep.bad(ui("vg_pr_ds23_quick", why=pr._strip_run(why) if hasattr(pr, "_strip_run") else why,
+                       cmd=validate_cmd))
+        else:
+            rep.ok(ui("vg_pr_ds23_ok_quick", v1=commit[:12]))
+    else:
+        ds = pr._last_doc_sync(cycle)
+        if ds is None:
+            rep.bad(ui("vg_pr_no_doc_sync_commit", cmd=doc_sync_cmd))
+        else:
+            code, changed = pr._code_diff(ds)
+            if code == 1:
+                rep.bad(ui("vg_pr_ds23_full", v1=ds[:12], files=", ".join(changed[:8]) + (" …" if len(changed) > 8 else ""),
+                           cmd=doc_sync_cmd))
+            elif code != 0:
+                return 2
+            else:
+                rep.ok(ui("vg_pr_ds23_ok_full", v1=ds[:12]))
+    print(ui("vg_result") + (ui("vg_failed_fix_above") if rep.failed else "OK"))
+    return 1 if rep.failed else 0
+
+
 def main():
     _force_utf8_output()
     parser = argparse.ArgumentParser(description=ui("vg_h188"))
@@ -1703,6 +1842,7 @@ def main():
                         help=ui("vg_h193"))
     parser.add_argument("--conventions", default="conventions.md",
                         help=ui("vg_h194"))
+    parser.add_argument("--pr-ready", action="store_true", help=ui("vg_h_pr_ready"))
     args = parser.parse_args()
     global CONVENTIONS
     CONVENTIONS = args.conventions
@@ -1717,6 +1857,8 @@ def main():
         return 2
     global BASE
     BASE = args.folder
+    if args.pr_ready:
+        return check_pr_ready(cycle, args)
 
     accept = training_accepted(cycle, BASE) if args.stage == "close" else None
     rep = Report(accepted=bool(accept), stopped=bool(accept and accept.get("stopped")))

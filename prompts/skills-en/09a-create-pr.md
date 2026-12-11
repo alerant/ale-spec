@@ -3,18 +3,19 @@ phase: 09a
 name: as-create-pr
 description: "(descriptions.json)"
 prerequisites:
-  - "specs/cycle-NN-<name>/tasks.md status: <status:done>"
-  - "specs/cycle-NN-<name>/plan.md status: <status:done>"
-  - "specs/cycle-NN-<name>/spec.md status: <status:done>"
+  - "full flow: specs/cycle-NN-<name>/tasks.md, plan.md, spec.md status: <status:done>, and the doc-sync (08) done"
+  - "quick-flow: specs/cycle-NN-<name>/tasks.md, spec-plan.md status: <status:done>, and the narrow doc-sync (the validation's PASS branch) done — there is no 08"
+  - "one call measures both: validate-gate-check.py <cycle> --pr-ready"
   - "specs/cycle-NN-<name>/test-report/validate/validation-report.md — no open Must fix in the table of the last closed round (the review gate of 07)"
   - "conventions.md `## <sec:cv_review_and_merge>` — `PR submission: yes`"
 output:
   - "A pushed cycle branch + an opened PR at the provider of conventions.md"
   - "specs/cycle-NN-<name>/cycle-status.md — generated cycle status, committed before the push"
   - "specs/roadmap.md — the cycle closed (✅) on the cycle branch, part of the PR"
-prev: as-doc-sync
+prev: as-doc-sync (full flow) · as-validate-quick-flow (quick-flow)
 next: as-merge
 scripts:
+  - "scripts/validate-gate-check.py — the entry gate (--pr-ready, by flow)"
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the push, on the cycle branch"
   - "scripts/cycle-status.py — the generated cycle-status.md (--write)"
   - "scripts/plugin-run.py — the phase's plugin anchors (before_create_pr, after_create_pr)"
@@ -82,12 +83,13 @@ If the command comes **without a cycle** (`/as-create-pr`, without `input:`), an
 
 2. **Working tree check:** `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check --> We do **not** switch branches here: we stay on the own branch of the cycle, that is what we push.
 
-3. **Status gate:** the status of `tasks.md` / `plan.md` / `spec.md` is `<status:done>`, and there is **no `[validate-loop]` marker** on `tasks.md`. If any of these does not hold, return to phase `07`.
+3. **The gate of opening the PR — one call:**
 
-4. **Review gate (RV1):** `validate-gate-check.py specs/cycle-NN-<cycle-name> --review-only` gives `exit 0`: the last closed round of the validation report is a full round, its review exists (`test-report/validate/round-NN/code-review.md`), and there is no open `<status:must_fix>` in the "<sec:round_findings>" table of the round. If this is not so, **STOP**, back to `07` — the description of the PR is built from the review of the round, and a PR opened with an open Must fix discredits the review.
+   ```bash
+   python3 <platform-scripts-mappa>/validate-gate-check.py specs/cycle-NN-<cycle-name> --pr-ready
+   ```
 
-5. **Doc-sync gate:** `doc-sync-plan.md` exists, has no unfinished `[ ]` item, there is no open `doc-sync-questions.md` question, and the DS22 gate is green (`python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/` — on the folder of the generated documentation, not on the folder of the cycle). If not, back to `08`.
-
+   The script knows the cycle's flow from the files (`plan.md` → full; `spec-plan.md` without `plan.md` → quick-flow), and measures by flow: the documents `<status:done>` (full: `spec.md`, `plan.md`, `tasks.md`; quick-flow: `spec-plan.md`, `tasks.md`), no `[validate-loop]` marker, the review gate (RV1 — the description of the PR is built from the round's review, a PR opened with an open Must fix discredits the review), the doc-sync (full: `doc-sync-plan.md` without an unfinished item or an open question, a green DS22; quick-flow: the narrow doc-sync's DS22 with the cycle's marker — it asks for no `doc-sync-plan.md` and no `08`), and DS23.2 (below, section 1). `exit 0` → go on. `exit 1` → **STOP**: pass on the ✗ lines verbatim — each names the command that makes it up too (in the full flow `/as-validate` or `/as-doc-sync`, in the quick-flow `/as-validate-quick-flow`). `exit 2` → **STOP**: the reason printed.
 ---
 
 ## Plugin anchors
@@ -109,7 +111,7 @@ At the phase's two anchors the project's plugin instances run (`.alespec-plugins
 
 ## Your task
 
-1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08`.
+1. **Pre-merge doc-sync check** (DS23.2) — has code changed since `08` (in the quick-flow since the last green validation round): the entry gate (`--pr-ready`) measures it.
 2. **Integration update:** bringing the main branch into the cycle branch (W2) — so that we do not open the PR on an obsolete base.
 3. **Opening the PR with a single push:** the commit of the roadmap closing and the generated cycle status, pushing the cycle branch and creating the PR. <!-- INCLUDE:shared/commit-no-ask.md#commit-rule -->
 4. **Handover:** on the isolated path to `as-merge`, on the centralized path to the CI; if the PR is merged on the provider's web page, `as-finish-pr` closes after the merge.
@@ -122,14 +124,12 @@ In this phase there is **no self-healing loop and no subagent**.
 
 ## 1. Pre-merge doc-sync check (DS23.2)
 
-1. **Has code changed since the closing commit of `08-doc-sync`?**
-   ```bash
-   BASE=$(python3 <platform-scripts-mappa>/cycle_ids.py --commit specs/cycle-NN-<cycle-name> 08-doc-sync)
-   git diff --name-only "$BASE" HEAD
-   ```
-   - If **no** (an empty list, or only paths under `specs/`), there is nothing to do.
-   - If **yes**, restart `08-doc-sync` on the final code: `/as-doc-sync input: @specs/cycle-NN-<cycle-name>`
-2. Continue only after a green DS22 gate.
+The entry gate (`validate-gate-check.py --pr-ready`) has measured it already, in its `DS23.2` line:
+
+- **full flow:** has code changed since the cycle's last `08-doc-sync` commit — if so, the action is `/as-doc-sync input: @specs/cycle-NN-<cycle-name>` (on the final code);
+- **quick-flow:** has code changed since the last green validation round (by the round's commit and code fingerprint — the quick-flow has no `08`, the generated documentation is updated by the validation's PASS branch with the narrow doc-sync) — if so, the action is `/as-validate-quick-flow input: @specs/cycle-NN-<cycle-name>`, which reruns the narrow doc-sync too; you do **not** recommend `/as-doc-sync` then.
+
+Continue only after a green gate.
 
 ---
 
@@ -144,8 +144,8 @@ _In place of `main` comes the **<field:f_main_branch>** field of the `## <sec:cv
 
 - **An empty list** → continue with opening the PR.
 - **A non-empty list** → bring the main branch into the cycle branch (`git rebase origin/main` if the branch is not pushed yet; `git merge origin/main` if it already is), then look at what came in (`git diff --name-only "$PRE" HEAD`):
-  - **source code or a test changed** → the validation of `as-merge` will run on it anyway; if the change brought in touches the scope of the cycle, **STOP**, back to `07`.
-  - **only `docs-generated/` / `conventions.md` / `specs/test-conventions.md`** → **STOP**, back to `08`.
+  - **source code or a test changed** → the validation of `as-merge` will run on it anyway; if the change brought in touches the scope of the cycle, **STOP**, back to the validation (full flow: `07`, `/as-validate`; quick-flow: `/as-validate-quick-flow`).
+  - **only `docs-generated/` / `conventions.md` / `specs/test-conventions.md`** → **STOP**, back to the doc-sync (full flow: `08`, `/as-doc-sync`; quick-flow: `/as-validate-quick-flow` — the narrow doc-sync is part of the validation).
   - **only the `specs/cycle-MM-*/` folders of other cycles** → nothing to do.
 
 On a conflict the *Handling a merge conflict* rules of `as-merge-deploy-test` apply: do not invent the resolution, and in an ambiguous case STOP + ask.

@@ -1400,6 +1400,62 @@ def _fr_quick_flow(ctx):
     return done(ctx, problems)
 
 
+def _vg_pr_ready_repo(ctx, quick, marker="cycle-01"):
+    """A finished cycle on its branch (`_fr_repo`): the documents `Kész`, a green round with its review, and — for the
+    quick-flow — the narrow doc-sync's `docs-generated/` page with the cycle's marker, committed on the branch."""
+    root = _fr_repo(ctx, quick=quick)
+    c = root / FR_CYCLE
+    done_ = "**Státusz:** `Kész`\n"
+    (c / "tasks.md").write_text("# Taskok\n\n" + done_ + "\n- [x] T001 — kész\n", encoding="utf-8")
+    if quick:
+        (c / "spec-plan.md").write_text("# Spec-plan\n\n" + done_, encoding="utf-8")
+        (c / "spec.md").unlink(missing_ok=True)
+        (root / "docs-generated").mkdir(exist_ok=True)
+        (root / "docs-generated" / "README.md").write_text("# Docs\n\n- `a.md` — A\n", encoding="utf-8")
+        (root / "docs-generated" / "a.md").write_text(f"# A\n\n**Utolsó frissítés:** {marker}\n", encoding="utf-8")
+    else:
+        (c / "spec.md").write_text("# Spec\n\n" + done_, encoding="utf-8")
+        (c / "plan.md").write_text("# Terv\n\n" + done_ + "**Telepítést érint:** nem — könyvtár\n", encoding="utf-8")
+    rd = c / "test-report" / "validate" / "round-01"
+    (rd / "code-review.md").write_text("# Review\n\n**Státusz:** `Review kész`\n\n## Must fix\n\nNincs.\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: kész")
+    return root
+
+
+def _vg_pr_ready(ctx):
+    """E11 (L40-D11): `validate-gate-check.py --pr-ready` — a finished quick-flow cycle (no `doc-sync-plan.md`, no
+    `08`) `exit 0`, without `/as-doc-sync`; the same with a failed DS22 (the page's marker not bumped) `exit 1` with
+    `/as-validate-quick-flow`; a commit carrying code and `tasks.md` after the green round `exit 1` with
+    `/as-validate-quick-flow`; a full cycle without `doc-sync-plan.md` `exit 1` with `/as-doc-sync`."""
+    problems = []
+    gate = lambda root: script(ctx, "validate-gate-check.py", FR_CYCLE, "--pr-ready", cwd=root)  # noqa: E731
+    root = _vg_pr_ready_repo(ctx, quick=True)
+    r = gate(root)
+    expect(r, 0, problems=problems, label="quick-flow, finished")
+    if "/as-doc-sync" in r.stdout + r.stderr:
+        problems.append("quick-flow: the output asks for `/as-doc-sync`")
+    _fr_commit(root, "src/a.py", "A = 9\n", "kód a validálás után")
+    (root / FR_CYCLE / "tasks.md").write_text((root / FR_CYCLE / "tasks.md").read_text(encoding="utf-8") + "- [x] T002\n",
+                                             encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "kód és tasks.md")
+    r = gate(root)
+    expect(r, 1, "/as-validate-quick-flow", problems=problems, label="quick-flow, code after the green round")
+    sub = ctx.workdir / "ds22"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=True, marker="cycle-00")
+    r = gate(root)
+    expect(r, 1, "/as-validate-quick-flow", problems=problems, label="quick-flow, DS22 failed")
+    sub = ctx.workdir / "full"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=False)
+    (root / FR_CYCLE / "doc-sync-plan.md").unlink()
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "nincs doc-sync terv")
+    r = gate(root)
+    expect(r, 1, "/as-doc-sync", problems=problems, label="full flow, no doc-sync-plan.md")
+    return done(ctx, problems)
+
+
 def _fr_skip_framework_files(ctx):
     """After the green round only the framework's files change — a reinstall (`.ci/x.sh` with the
     registry, an `.alespec-env/` file) and a `conventions.md` line → `skip` and `fresh`
@@ -12442,6 +12498,7 @@ CASES = [
     ("pr-round/fresh-local-ahead", _fr_local_ahead),
     ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
+    ("validate-gate-check/pr-ready", _vg_pr_ready),
     ("pr-round/skip-framework-files", _fr_skip_framework_files),
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),

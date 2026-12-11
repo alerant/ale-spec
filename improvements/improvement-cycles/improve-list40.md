@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P4` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P5` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -482,6 +482,22 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   `--flow quick-flow`-t követelte, most a hiányát méri. Manifest elfogadva (`tests/results/20261211T213933Z-dev`,
   144/144). Doksi: `troubleshooting` (új sor), a könyvtár-leírás két sora; a meta-promptban nincs `training-round.py`-sor
   (mérve).
+- 2026-12-11 — `P5` kész: új `validate-gate-check.py <ciklus> --pr-ready` — a `09a` belépő kapuja egy hívásban,
+  flow-szerint (a flow a fájlokból): a dokumentumok `Kész`-e, nincs `[validate-loop]`, a review-kapu (a gyakorló elfogadás
+  érvényes zárás), a doc-sync (teljes: `doc-sync-plan.md` nyitott tétel és kérdés nélkül, DS22; quick-flow: a szűk
+  doc-sync DS22-je `--marker cycle-NN`-nel, a fő ághoz mért merge-base óta változott `docs-generated/` lapokkal — az index
+  `README.md` kimarad, annak nincs jelzője), DS23.2 (teljes: a `08-doc-sync` commit óta; quick-flow: a zöld kör óta, a
+  `pr-round.py` mérésével); `exit 1` soronként a pótló paranccsal (quick-flow-ban mindig `/as-validate-quick-flow`). A
+  `09a` (hu/en) 3–5. kapuja egy `--pr-ready` hívás, az 1. szakasz DS23.2-je a kapu sorát olvassa, a 2. szakasz
+  flow-szerint küld vissza (`E12`: grep-mérve, a `08`-ra küldés quick-flow-ban nincs). Új T0:
+  `validate-gate-check/pr-ready` (`E11`: kész quick-flow `exit 0` és `/as-doc-sync` nélkül; kód és `tasks.md` a zöld kör
+  után `exit 1` → `/as-validate-quick-flow`; bukott DS22 `exit 1` → `/as-validate-quick-flow`; teljes flow
+  `doc-sync-plan.md` nélkül `exit 1` → `/as-doc-sync`). Az első futás a fixture két hibáját fogta (a README a DS21
+  formátum nélkül; az index jelző-ellenőrzése) — az utóbbi a kapu hibája volt, javítva; a bukott DS22 kivonata a FAIL-
+  sorokat mutatja. A `validate-gate-check` és `pr-round` 37 esete, a `pr-open-single-push` és a gyakorló kapuk esetei
+  zöldek; manifest elfogadva (`tests/results/20261211T214645Z-dev`, 144/144). A doksi-kapu (`DG12`) szabály-azonosítót
+  fogott a doksiban — névvel írva. Doksi: `quality-gates` (új bekezdés), `lightweight-flow`, `skills-and-agents`,
+  `troubleshooting` (új sor), a könyvtár-leírás és a meta-prompt két-két sora.
 
 ## 8. Végrehajtási utasítás
 
