@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P5` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P6` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -498,6 +498,12 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   zöldek; manifest elfogadva (`tests/results/20261211T214645Z-dev`, 144/144). A doksi-kapu (`DG12`) szabály-azonosítót
   fogott a doksiban — névvel írva. Doksi: `quality-gates` (új bekezdés), `lightweight-flow`, `skills-and-agents`,
   `troubleshooting` (új sor), a könyvtár-leírás és a meta-prompt két-két sora.
+- 2026-12-11 — `P6` kész: a 9. szakasz mérése újra (a levétel, a `start`, a zár, a `--pr-ready`, a futó ciklus
+  dokumentumai és a gyakorló flow minden érintett sora a `P1`–`P5` commitjában; a *„mért: nem érintett”* sorok
+  változatlanul igazak). Régi fogalmak söprése: a gyakorló szövegekben nincs `--flow quick-flow` (a `cycle-open.py`
+  `--flow`-ja más script, helyes), a `09a`-ban nincs quick-flow `08`-ra küldés, a review-ról nincs *„csak a diff”*.
+  `E8`: `lang-parity-check.py` (alap és `--strict`), `docs-tree-check.py`, `product-text-check.py --check` zöld. A kör
+  összefoglalója a `meta-improve-history-hu.md`-ben.
 
 ## 8. Végrehajtási utasítás
 
