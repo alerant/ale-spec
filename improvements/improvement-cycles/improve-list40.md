@@ -437,6 +437,14 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
 - 2026-12-11 — validálás, 3. kör: 4 megállapítás — 3 javítva (az `exit 2` próbája, az összefoglaló mondatok a bővített
   engedélylistával, a `gh` / `glab` csonk végigvezetve), 1 kérdés lett: `Q13` (az első szülő mentén mér). A Felhasználó
   döntésére negyedik kör nélkül.
+- 2026-12-11 — a kör végi ciklus-próba (a 6.1 nyitott kérdése) eldöntve, a Felhasználó szavaival: *„teszeld is majd le a
+  github-os teszt projektben copilot haiku-val”*. Élő ciklus-próba (`asdev-cycle-trial`, `cycle-trial.py run --agent
+  copilot --model <haiku>`) a GitHubos teszt-projekten, a teszt-LLD-ből: 1. inicializálás (`00`); 2. háromlépéses
+  roadmap (`01`); 3. az 1. ciklus végig (teljes flow); 4. a 2. ciklus a `spec.md`-re és a `plan.md`-re külön külső
+  review PR-rel (`L40-D1`–`L40-D8`), utána végig; 5. a 3. ciklus indul, közben egy bugfix végig (`as-report-bug`);
+  6. a 3. elé egy új ciklus (`/as-add-cycle-before-current`, `L40-D9`), végig quick-flow-ban (`L40-D10`, `L40-D11`);
+  7. az eredeti 3. ciklus (immár 4.) befejezése. A `cycle-trial.py run` lépéslistájában ma nincs `report-bug`,
+  `quick-flow`, `validate-quick-flow` és `09b` — a végrehajtás ezt pótolja vagy kézzel vezeti.
 
 ## 8. Végrehajtási utasítás
 
