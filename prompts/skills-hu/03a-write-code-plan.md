@@ -120,7 +120,7 @@ _Megjegyzés: ha a spec `<status:ready_for_plan>`, a `specs/roadmap.md` implicit
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
 
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a fázisod külső review-járól írt egy sort, vagy a ciklus mappájában `external-review/pr-*.md` kivonat áll (a piszkozat PR / MR-en van átnézésen) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a spec vagy a terv külső review-járól (PR / MR) írt egy sort, vagy a ciklus mappájában `spec-pr-result-*.md` / `plan-pr-result-*.md` eredményfájl áll -->
 
 ---
 ---
@@ -206,7 +206,7 @@ Az új kérdést mindig a lista végére fűzd, a következő szekvenciális `Kn
 
 3. **Folytatás:** csak akkor kezdj plan szekciókat írni, ha a `plan-questions.md` minden kérdése `[x]` státuszban van.
 
-4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.** **Külső review (opt-in):** a megerősítés helyett a felhasználó a kész piszkozatra külső review-t is kérhet (`/as-external-review-create` — PR / MR a ciklus ágára); akkor a fázis csak az elfogadás után, a ciklus ágán zár, a *Külső review a piszkozatra* szerint (a lezárás után a helyi review-ág törlése, a záró üzenetben egy sor a távoli review-ágról). Ha nem kér, a mai út a megerősítés.
+4. **Lezárás:** Ha minden szekció kész, minden kérdés lezárt és a minőségellenőrzés átment, tedd fel a kérdést a felhasználónak: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Ne állítsd át a státuszt a megerősítés előtt. **A válasz végén helyezd el a `plan.md` közvetlen, kattintható linkjét.** **Külső review:** a kód-terv egymagában nem megy külső review-ra — a terv egészben kerül review-ra, a `03b` végén (annak záró kérdése kínálja fel). Itt a szokásos út a megerősítés.
 
 5. **Újraindítás új kontextusban:** ha a plan fázis megszakad és új sessionban folytatódik, az első lépés a `plan-questions.md` beolvasása (ha létezik). Menj végig az összes kérdésen sorban — a `[x]`-eket átugorhatod, a `[ ]`-eket egy kérdezési körben tisztázd a fentiek szerint. Ha egy már lezárt kérdés (`[x]`) áttekintésekor új kérdés merül fel, vedd fel a lista végére új `Knn` számmal, és tisztázd, mielőtt továbblépnél.
 
@@ -389,9 +389,11 @@ _**A telepítőt építő ciklus** (a deploy-szakasz `<field:f_deploy_state>` me
 
 _**A buildet építő ciklus** (a `conventions.md` egy sora `planned — <a tervezett parancs>` — a build vagy egy darabja még nincs meg; `python3 <platform-scripts-mappa>/conventions-check.py planned` sorolja fel —, és ez a ciklus építi meg): a terv fejlécében kimondja — `**<field:f_builds_build>:** igen` —, és a `<sec:planned_changes>` `[P-…]` szekciót kap a build-fájlokra (például `pom.xml`, `package.json`, a riportoló) és a **`conventions.md` tervezett soraira**: a `06` a sort a valódi parancsra írja át (a kapu-konfiguráció együtt mozog), a próba a `07` validálásában fut. Amíg ilyen sor nyitva van, a `07` és a `09` megáll rajta._
 
+_**A build-fogyasztói leltár.** Az építő ciklus build-szekciója a `[P-BUILD]` azonosítót viseli, és alatta egy `**<field:f_build_consumers>:**` lista áll: soronként egy parancs, amelyet a tervezett buildnek futtatnia kell — (a) a `conventions.md` `planned` sorainak parancsai (`conventions-check.py planned`), (b) minden engedélyezett plugin-példány parancsa, amely a ciklus végéig futó horgonyra (`implement_check`, `validate_scan`) van kötve (`.alespec-plugins/instance/*/config.json`), (c) a `<sec:cv_test_framework>` tesztkerete (az ajánlott alapérték is, ha a projekt mást nem döntött). Minden sor megnevezi a tervezett függőséget vagy build-plugint, amely futtathatóvá teszi (például `mvn -B -ntp spotless:check` — a `spotless-maven-plugin`), vagy: `nem ebben a ciklusban — <ok>`; egy nem build-eszköz parancsa (önálló szkenner) eszköz-előfeltétellel tölthető. A kapu (`BC1`, `Must fix`, gyakorló módban is) méri, hogy a leltár létezik, és hogy a parancsok Maven-, Gradle- és npm-pluginjai, céljai a build-szekcióban vagy a `<sec:new_dependencies>` alatt szerepelnek; a mérés szöveg-szintű, a fő kontroll a leltár — a hiányt te javítod, nincs visszaküldés._
+
 #### <sec:plan_tls_connections>
 
-_**Kötelező, ha a `conventions.md` `<field:f_https_everywhere>: igen`** (és `nem` mellett is, ha a terv bármely címe `https://`). Kapcsolatonként egy sor — **a mockok és a segédkomponensek is** —, minden tanúsítvány-kérdésre válasszal (amire a spec nem ad választ, az nem itt dől el: vissza a spec kérdéseihez). A teszt-terv (`03b`) soronként pozitív és negatív forgatókönyvet javasol (`**<field:f_tls_ref>:** TLS-NN pozitív|negatív`; a kapu `HT3` `Suggested`). A kapu (`HT2`) méri: minden `https://` cél a koordinátákból és a gépi táblából szerepel egy sor `<field:f_tls_target>` cellájában, a nem releváns cella üres vagy `—` lehet, és a `<field:f_tls_deploy_source>` cellában megnevezett paraméter a `<sec:config_lifecycle>` táblában telepítéskor beadott forrású._
+_**Kötelező, ha a `conventions.md` `<field:f_https_everywhere>: igen`** (és `nem` mellett is, ha a terv bármely címe `https://`). Kapcsolatonként egy sor — **a mockok és a segédkomponensek is** —, minden tanúsítvány-kérdésre válasszal (amire a spec nem ad választ, az nem itt dől el: vissza a spec kérdéseihez). A teszt-terv (`03b`) soronként pozitív és negatív forgatókönyvet javasol (`**<field:f_tls_ref>:** TLS-NN pozitív|negatív`; a kapu `HT3` `Suggested`). A kapu (`HT2`) méri: minden `https://` cél a koordinátákból és a gépi táblából szerepel egy sor `<field:f_tls_target>` cellájában, a nem releváns cella üres vagy `—` lehet, és a `<field:f_tls_deploy_source>` cellában megnevezett paraméter a `<sec:config_lifecycle>` táblában telepítéskor beadott forrású._ **Egy `<sec:plan_code_sources>`-link vagy más dokumentációs hivatkozás nem a rendszer címe:** nem tétele a táblának, és nem teszi kötelezővé (a kapu a `Források — …` alszakaszok törzsét és a `- <példány>: <cím> — <URL>` sorokat nem méri).
 
 _**A nem tesztelhető kapcsolat.** Amit nem a projekt készít (a platform saját komponense, például az Argo CD → `kubernetes.default.svc:443`), az is sor marad, a `<field:f_tls_local>` cellája pedig: `— (nem tesztelhető: <ok>)`. Ilyen sorhoz a teszt-terv nem kér tesztpárt (`HT3`), a `HT2`-nek elég, hogy a cím a táblában áll; az ok nélküli jelölés `Must fix`. Ha egy sor `<field:f_tls_local>` cellája jelölés nélkül üres vagy `—`, kérdezd meg a felhasználót, ajánlással: vagy a helyi tanúsítvány receptje kerül oda, vagy a jelölés — a kapu (`--plan-code-only`) az ilyen sort `Suggested` jelzéssel mutatja._
 
@@ -502,6 +504,8 @@ _Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől
 ## <sec:config_build_changes>
 
 _Új env var-ok, docker módosítások, konfigurációs fájl változások. Ha nincs ilyen, explicit írd ki: "Nincs konfiguráció változás."_
+
+_**A build kimenete a `.gitignore`-ba kerül (BO1).** Ha a terv egy build-eszköz fájlját nevezi meg (`pom.xml`, `build.gradle`, `package.json`, `Cargo.toml`, egy `.csproj`), és a projekt `.gitignore`-ja még nem zárja ki a kimenetét (`target/`, `build/` + `.gradle/`, `node_modules/`, `target/`, `bin/` + `obj/`), itt egy sor megnevezi a `.gitignore`-szabályt (például `` `.gitignore`: `/target/` ``), és egy feladat beírja. A keret a `.gitignore`-ba csak a saját sorait írja: e sor nélkül a build kimenete a commitokba kerül._
 
 _**Konfiguráció-életút (KF1) — minden új/módosított paraméterhez kötelező sor.** Egy paraméter bevezetése nem ér véget a kód olvasásánál: **minden futtatási módban** el kell jutnia a futó processzhez, különben a teszt más konfigurációval fut, mint a fejlesztés._
 
@@ -623,7 +627,7 @@ A plan fázis az első lépés, ahol a spec követelményei valódi kóddal és 
 3. Van-e olyan viselkedés, amelyet a spec feltételez, de nem ír le?
 4. **Tervezek-e ennél a komponensnél olyan képességet, amire NINCS spec-mondat és `DoD-NN`?** (scope-túlnyúlás — SC1). Ha igen: vagy DoD-ot kérsz a 02-től, vagy kiveszed a plan-ből és `<sec:out_of_scope>`-ba írod. „Úgyis kell majd" alapon **nem tervezhető be**.
 
-Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — küldd vissza a spec fázisnak (`02`): a hiány oka a `spec-input-from-next.md` egy tételébe kerül (lásd lentebb, és a visszaküldés szabályát, NX3).
+Ha hiányosságot vagy ellentmondást találsz, **ne döntsd el magad** — küldd vissza a spec fázisnak (`02`): a hiány oka a `spec-input-from-next.md` egy tételébe kerül — az `input-from-next.py add` írja, a többi hiánnyal egy kötegben (NX3) (lásd lentebb, és a visszaküldés szabályát, NX3).
 
 ### A spec TÚL technikai — koordináta-visszajelzés (KX tükre)
 
@@ -665,7 +669,7 @@ Ha plan írása közben az alábbiak bármelyike teljesül, **STOP — állj meg
 
 - **Implementációs döntési pont**: több egyenrangú technikai megközelítés létezik és a választás nem egyértelmű a spec alapján. → Vedd fel kérdésként, tedd fel a következő kérdezési körben, várj a válaszra, majd folytasd a plan-t.
 
-- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Ha a felhasználó egy válasszal eldöntheti, `[ ] Knn` kérdés a `plan-questions.md`-be; ha a spec-et kell bővíteni, visszaküldés a `02`-nek: a hiány a `spec-input-from-next.md` egy tételébe kerül, a felhasználó a fájl útját, az azonosítót és a `02` parancsát kapja, és megállsz (NX3). A `02` újranyit, bedolgozza, lezárja, és visszaküld ide.
+- **Spec hiányosság**: a spec nem definiál egy szükséges viselkedést, hibalesetet vagy határt. → **Ne töltsd ki magad.** Ha a felhasználó egy válasszal eldöntheti, `[ ] Knn` kérdés a `plan-questions.md`-be; ha a spec-et kell bővíteni, visszaküldés a `02`-nek: a hiány a `spec-input-from-next.md` egy tételébe kerül — az `input-from-next.py add` írja, a többi hiánnyal egy kötegben (NX3), a felhasználó a fájl útját, az azonosítót és a `02` parancsát kapja, és megállsz (NX3). A `02` újranyit, bedolgozza, lezárja, és visszaküld ide.
 
 - **Spec ellentmondás / elavult kód**: a spec két pontja vagy a spec és a meglévő kód egymásnak ellentmond. (Például: ha a specifikáció olyan komponens módosítását kéri, amely elavult, használaton kívüli, vagy ellentmond a jelenlegi kód valóságának, állj meg, és kérdezz rá a `plan-questions.md`-ben, ne tervezz be felesleges módosítást megjegyzésekkel!) → Jelezd mindkét oldalt, és várd meg a felhasználó döntését. Ne válassz.
 

@@ -6,7 +6,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from lang_keys import fld, sec, st, ui
+from lang_keys import commands, fld, sec, st, ui
 from doc_parsers import UNDECIDED, flag_on, is_undecided, read_review_and_merge as _read_review_and_merge
 from doc_parsers import open_send_back_items, send_back_command
 import round_report as rr
@@ -15,6 +15,7 @@ import round_report as rr
 _S_DONE = st("done").lower()
 _S_READY_PLAN = st("ready_for_plan").lower()
 _S_READY_TEST_PLAN = st("ready_for_test_plan").lower()
+_S_UNDER_REVIEW = st("under_review").lower()
 _S_READY_TASKS = st("ready_for_tasks").lower()
 _S_READY_IMPL = st("ready_for_implement").lower()
 _S_READY_VALIDATE = st("ready_for_validate").lower()
@@ -41,6 +42,8 @@ INDIRECT = "DONE*"
 IN_PROGRESS = "IN_PROGRESS"
 NOT_RUN = "NOT_RUN"
 NOT_APPLICABLE = "N/A"
+# An open planning phase whose closing gate is already green: rerunning the phase closes it.
+GATE_GREEN = "GATE_GREEN"
 MTP_PLANNED_STATE = "PLANNED"
 MTP_AS_BUILT_STATE = "AS_BUILT"
 
@@ -53,6 +56,7 @@ def _s_label(state):
         IN_PROGRESS: ui("s_in_progress"),
         NOT_RUN: ui("s_not_run"),
         NOT_APPLICABLE: ui("s_not_applicable"),
+        GATE_GREEN: ui("s_gate_green"),
         MTP_PLANNED_STATE: ui("s_planned"),
         MTP_AS_BUILT_STATE: ui("s_as_built"),
     }.get(state, state)
@@ -80,6 +84,51 @@ def deleted_cycle_names():
         if inside:
             out |= {t.rsplit("/", 1)[-1] for t in re.findall(r"`([^`\s]+)`", line) if re.search(r"cycle-\d+", t)}
     return out
+
+
+def _cycle_open():
+    """The `cycle-open.py` module (a hyphenated name: loaded by path)."""
+    import importlib.util
+    spec_ = importlib.util.spec_from_file_location("cycle_open", Path(__file__).resolve().parent / "cycle-open.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return mod
+
+
+def open_cycle_branches():
+    """(the current branch, the open cycle branches of `cycle-open.py list_open`) — ([], None) outside git or on
+    any error: the branch awareness only warns, it never stops the output."""
+    try:
+        co = _cycle_open()
+        top = co.out(["rev-parse", "--show-toplevel"])
+        if not top:
+            return None, []
+        root = Path(top.strip())
+        text = co.conv_text(root / "conventions.md")
+        if co.is_no_vcs(text):
+            return None, []
+        current = (co.out(["rev-parse", "--abbrev-ref", "HEAD"], root) or "").strip() or None
+        return current, co.list_open(root, text, True)[1]
+    except Exception:  # noqa: BLE001 — a warning aid, never a stop
+        return None, []
+
+
+def branch_of(cycle_path, opens):
+    """The open branch record of the cycle folder, or None."""
+    rel = f"specs/{Path(cycle_path).name}"
+    return next((o for o in opens if o.get("folder") == rel), None)
+
+
+def is_stub_folder(cycle_path):
+    """A folder in a git work tree whose every file is ignored (no tracked file, no untracked one that counts)."""
+    if not Path(cycle_path).is_dir():
+        return False
+    # tracked files, and untracked files that are not ignored (a cycle not committed yet is not a stub)
+    r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "--", str(cycle_path)],
+                       capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    if r.returncode != 0:
+        return False
+    return not r.stdout.strip() and any(Path(cycle_path).iterdir())
 
 
 def get_cycles():
@@ -294,14 +343,19 @@ def training_accepted(cycle_path, folder=rr.DEFAULT_BASE):
     Ilyenkor a nyitott tétel nem tartja `IN PROGRESS`-ben a validálást — a ciklus a szabály
     szerint már továbblépett (doc-sync, merge), és a ✗ sorok a záró kapuban is
     figyelmeztetéssé váltak."""
-    import importlib.util
-    path = Path(__file__).resolve().parent / "training-accept.py"
-    if not path.is_file():
-        return None
-    spec = importlib.util.spec_from_file_location("training_accept", path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.active(cycle_path, folder)
+    import training_banner
+    return training_banner.training_accepted(cycle_path, folder)
+
+
+def stopped_acceptances(cycle_path):
+    """The stopped validations closed with the User's yes (`training-accept.py --stopped`), one line each —
+    the round folders `validate`, `dev-test`, `pr-validate`."""
+    out = []
+    for folder in (rr.DEFAULT_BASE, "dev-test", "pr-validate"):
+        rec = training_accepted(cycle_path, folder)
+        if rec and rec.get("stopped"):
+            out.append(ui("cs_stopped_accepted", folder=folder, failure=rec.get("failure") or "—"))
+    return out
 
 
 def pr_round_state(cycle_path):
@@ -325,7 +379,49 @@ def pr_round_state(cycle_path):
     return NOT_RUN, ""
 
 
-def analyze_cycle(cycle_path):
+# The open planning phases: the mode of their closing gate and their command.
+PLANNING_GATES = (("ph_code_plan", ("--plan-code-only",), "/as-write-code-plan"),
+                  ("ph_test_plan", ("--plan-only",), "/as-write-test-plan"),
+                  ("ph_tasks", (), "/as-write-tasks"))
+
+
+def gate_green(cycle_path, mode_args):
+    """Is the closing gate of the phase green? Read only (`--verbose`: no gate stamp is written)."""
+    try:
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "analyze-gate-check.py"),
+                            *mode_args, "--verbose", str(cycle_path)], capture_output=True, text=True,
+                           timeout=120, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0
+
+
+def mark_green_gates(cycle_path, phases):
+    """The first open planning phase becomes `GATE_GREEN` if its closing gate passes; [(label, command)]."""
+    out = []
+    # under external review the cycle is locked: the next step is the review round, not the phase
+    if any(get_status_from_file(Path(cycle_path) / f) == _S_UNDER_REVIEW for f in ("spec.md", "plan.md")):
+        return out
+    for i, (name, state) in enumerate(phases):
+        if state != IN_PROGRESS:
+            continue
+        spec_ = next((g for g in PLANNING_GATES if ui(g[0]) == name), None)
+        if spec_ is None:
+            continue
+        if gate_green(cycle_path, spec_[1]):
+            phases[i] = (name, GATE_GREEN)
+            out.append((name, commands(f"{spec_[2]} {cycle_path.name}")))
+        break
+    return out
+
+
+def next_cmd(name, cycle_path):
+    """The command of a planning phase, for the GATE GREEN line."""
+    spec_ = next((g for g in PLANNING_GATES if ui(g[0]) == name), None)
+    return commands(f"{spec_[2]} {Path(cycle_path).name}") if spec_ else "—"
+
+
+def analyze_cycle(cycle_path, with_gate=False):
     # Ellenőrizzük a flow típusát
     plan_file = cycle_path / "plan.md"
     # A `plan.md` csak a 03a-ban jön létre: előtte (01, 02) a teljes flow ciklusát
@@ -386,7 +482,9 @@ def analyze_cycle(cycle_path):
         # plan mindkettőt KÉSZ-re teszi, tehát az összesített ciklus-státusz
         # logikája nem sérül.
         plan_status = get_status_from_file(plan_file)
-        _CODE_PLAN_DONE = [_S_READY_TEST_PLAN, _S_READY_TASKS, _S_READY_IMPL,
+        # a teljes terv külső review alatt (`under_review`): a kód-terv kész, a
+        # teszt-terv a review lezárásáig folyamatban
+        _CODE_PLAN_DONE = [_S_READY_TEST_PLAN, _S_UNDER_REVIEW, _S_READY_TASKS, _S_READY_IMPL,
                            _S_READY_VALIDATE, _S_DONE]
         _TEST_PLAN_DONE = [_S_READY_TASKS, _S_READY_IMPL, _S_READY_VALIDATE, _S_DONE]
         if plan_status:
@@ -396,7 +494,7 @@ def analyze_cycle(cycle_path):
                 phases.append((ui("ph_code_plan"), IN_PROGRESS))
             if plan_status in _TEST_PLAN_DONE:
                 phases.append((ui("ph_test_plan"), DONE))
-            elif plan_status == _S_READY_TEST_PLAN:
+            elif plan_status in (_S_READY_TEST_PLAN, _S_UNDER_REVIEW):
                 phases.append((ui("ph_test_plan"), IN_PROGRESS))
             else:
                 phases.append((ui("ph_test_plan"), NOT_RUN))
@@ -419,7 +517,9 @@ def analyze_cycle(cycle_path):
         if analyze_file.exists():
             verdict = get_report_verdict(analyze_file)
             if verdict is not None:
-                analyze_done = "pass" in verdict
+                # a gyakorló elfogadás (`<status:pass_training>`) csak gyakorló telepítésben PASS
+                import training_banner
+                analyze_done = training_banner.analyze_passed(verdict)
             else:
                 # régi, fejléc nélküli riportok: visszaesés a korábbi heurisztikára
                 try:
@@ -470,7 +570,7 @@ def analyze_cycle(cycle_path):
                     verdict = "pass" if "PASS" in val_file.read_text(encoding='utf-8') else ""
                 except Exception:
                     verdict = ""
-            if "pass" in verdict and not review_open:
+            if ("pass" in verdict or training_accepted(cycle_path)) and not review_open:
                 phases.append((ui("ph_validate"), DONE))
             else:
                 phases.append((ui("ph_validate"), IN_PROGRESS))
@@ -596,14 +696,21 @@ def analyze_cycle(cycle_path):
     rm = read_review_and_merge()
     if _flag_on(rm.get("pr submission")):
         state, _ = pr_round_state(cycle_path)
+        # A szolgáltatón beolvasztott PR (`09c`): a PR köre a CI-é vagy a jóváhagyóé, helyben nem hagy
+        # nyomot — a beolvasztás után a nyom nélküli kör közvetett bizonyíték (KÉSZ*), nem hátralévő munka;
+        # különben a lezárt ciklus örökre FOLYAMATBAN maradna.
+        if state == NOT_RUN and any(name == ui("ph_merge") and st_ == DONE for name, st_ in phases):
+            state = INDIRECT
         phases.append((ui("ph_pr_validate"), state))
     elif is_undecided(rm.get("pr submission")):
         phases.append((ui("ph_pr_validate"), UNDECIDED))
 
+    if with_gate and is_full_flow:
+        mark_green_gates(cycle_path, phases)
     # Ciklus szintű összesített státusz meghatározása (az N/A — a fázis abban a
     # ciklusban még nem létezett — nem hátralévő munka)
     all_done = all(p[1] in (DONE, INDIRECT, NOT_APPLICABLE) for p in phases)
-    any_started = any(p[1] in (DONE, INDIRECT, IN_PROGRESS) for p in phases)
+    any_started = any(p[1] in (DONE, INDIRECT, IN_PROGRESS, GATE_GREEN) for p in phases)
     
     overall_status = DONE if all_done else (IN_PROGRESS if any_started else NOT_RUN)
     
@@ -980,6 +1087,8 @@ def render_cycle_status(cycle_path):
         lines.append(f"**{ui('cs_send_back')}:** ⏸ " + ui("cs_send_back_item", id=item["id"], file=item["file"],
                      source=item["source"], target=item["target"],
                      cmd=send_back_command(item["target"], cycle_path)))
+    for line in stopped_acceptances(cycle_path):
+        lines.append(f"**{fld('f_status')}:** ⚠ {line}")
     dline = deploy_line()
     if dline:
         lines.append(f"**{ui('cs_deploy')}:** {dline}")
@@ -1081,10 +1190,43 @@ def stamp_version(cycle_path):
     mod.stamp(cycle_path, phase)
 
 
+def branch_warning(cycle_path):
+    """The lines that replace the phase table when the status cannot be judged here: the cycle has an open branch
+    that is not the current one, or the folder is a stub. None on the cycle's own branch (unchanged output)."""
+    current, opens = open_cycle_branches()
+    entry = branch_of(cycle_path, opens)
+    if entry and entry["branch"] != current:
+        return [ui("cs_wrong_branch", branch=entry["branch"])]
+    if is_stub_folder(cycle_path):
+        return [ui("cs_stub_folder", folder=f"specs/{cycle_path.name}")
+                + (ui("cs_stub_branch", branch=entry["branch"]) if entry else "")]
+    return None
+
+
+def print_open_branches(local_names):
+    """The cycles of the open branches that have no real folder here, with the branch name."""
+    _current, opens = open_cycle_branches()
+    rows = [o for o in opens if o.get("folder") and (o["folder"].split("/", 1)[-1] not in local_names
+                                                     or is_stub_folder(Path(o["folder"])))]
+    if rows:
+        print(f"{BOLD}{ui('cs_open_branches')}{RESET}")
+        for o in rows:
+            print(ui("cs_open_branch_item", folder=o["folder"].split("/", 1)[-1], branch=o["branch"]))
+        print("")
+    return rows
+
+
 def print_cycle_phases(cycle_path):
     name = cycle_path.name
+    warning = branch_warning(cycle_path)
+    if warning:
+        print(f"\n{BOLD}{CYAN}=== {ui('cs_title')}: {name} ==={RESET}")
+        for line in warning:
+            print(f"{YELLOW}{line}{RESET}")
+        print("")
+        return
     desc = get_cycle_title_and_desc(cycle_path)
-    is_full_flow, phases, overall = analyze_cycle(cycle_path)
+    is_full_flow, phases, overall = analyze_cycle(cycle_path, with_gate=True)
     
     flow_str = ui("cs_flow_full") if is_full_flow else ui("cs_flow_light")
     print(f"\n{BOLD}{CYAN}=== {ui('cs_title')}: {name} ==={RESET}")
@@ -1102,6 +1244,8 @@ def print_cycle_phases(cycle_path):
         print(f"{BOLD}{YELLOW}⏸ {ui('cs_send_back')}:{RESET} " + ui("cs_send_back_item", id=item["id"],
               file=item["file"], source=item["source"], target=item["target"],
               cmd=send_back_command(item["target"], cycle_path)))
+    for line in stopped_acceptances(cycle_path):
+        print(f"{BOLD}{YELLOW}⚠ {line}{RESET}")
     dline = deploy_line()
     if dline:
         print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")
@@ -1129,11 +1273,13 @@ def print_cycle_phases(cycle_path):
             p_color = GREEN
         elif p_status == INDIRECT:
             p_color = GREEN + DIM
-        elif p_status == IN_PROGRESS:
+        elif p_status in (IN_PROGRESS, GATE_GREEN):
             p_color = YELLOW
         else:
             p_color = DIM
         print(f"  {p_color}● {phase_name:<35} → {_s_label(p_status)}{RESET}")
+        if p_status == GATE_GREEN:
+            print(f"    {GREEN}{ui('cs_gate_green_next', phase=phase_name, cmd=next_cmd(phase_name, cycle_path))}{RESET}")
     if is_full_flow:
         # vizuálisan elkülönített sor (`·`, DIM), hogy ne tűnjön fázisnak
         mtp = get_manual_test_plan_state(cycle_path)
@@ -1329,6 +1475,12 @@ def main():
         sys.exit(2)
 
     cycles = get_cycles()
+    stubs = {c.name for c in cycles if is_stub_folder(c)}
+    cycles = [c for c in cycles if c.name not in stubs]
+    if not sys.stdout.isatty() or not cycles:
+        shown = print_open_branches({c.name for c in cycles})
+        if not cycles and shown:
+            sys.exit(0)
     if not cycles:
         print(ui("cst_no_cycle_dirs", RED=RED, RESET=RESET))
         print(ui("cst_check_specs", DIM=DIM, RESET=RESET))

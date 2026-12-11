@@ -1,7 +1,7 @@
-"""A futtató beállításai — minden hangolható érték EGY helyen.
+"""The runner's settings — every tunable value in ONE place.
 
-A mért értékek forrása a `framework-development.md` 6. szakasza („A keret tesztjei”);
-egy érték átírása a tesztkészlet változása, tehát a `tests/` hatókörébe esik.
+The source of the measured values is section 6 of `framework-development.md` (the framework's
+tests); changing a value is a change of the test suite, so it falls within the scope of `tests/`.
 """
 
 import os
@@ -13,15 +13,16 @@ RESULTS = TESTS / "results"
 GOLDEN = TESTS / "golden"
 FIXTURE = TESTS / "fixture"
 
-# ── Az órás korlát (egy futás sosem tart tovább 60 percnél) ───────────────────
-# A határidő nem kapcsolható ki és nem emelhető — a szűkített fejlesztői futás sem kivétel.
+# ── The one-hour limit (a run never lasts longer than 60 minutes) ──────────────
+# The deadline cannot be switched off or raised — a narrowed developer run is no exception.
 HARD_DEADLINE_SECONDS = 60 * 60
 
-# ── Párhuzamosság ──────────────────────────────────────────────────────────────
-# A helyi rétegek (T0, T1, T1′) a gép magjain futnak; a végigfutás saját sorban (`E2E_PARALLELISM`).
+# ── Parallelism ────────────────────────────────────────────────────────────────
+# The local layers (T0, T1, T1′) run on the machine's cores; the end-to-end run in its own queue
+# (`E2E_PARALLELISM`).
 LOCAL_PARALLELISM = max(4, (os.cpu_count() or 4))
 
-# ── Esetenkénti időkorlát (másodperc) rétegenként ─────────────────────────────
+# ── Timeout per case (seconds), by layer ───────────────────────────────────────
 CASE_TIMEOUT = {
     "T0": 300,
     "T1": 300,
@@ -29,26 +30,27 @@ CASE_TIMEOUT = {
     "E2E": HARD_DEADLINE_SECONDS,
 }
 
-# ── A végigfutás (E2E) ────────────────────────────────────────────────────────
-# Egy fejlesztési ciklus a `claude` CLI-vel: a fő munkamenet és minden subagent Haikuval,
-# alacsony effort-tal (a Felhasználó döntése, 2026-10-19). A modell-ellenőrzés pontos egyezést
-# kér: egy átíratlan `claude-haiku-4-5-20251001` is bukás.
+# ── The end-to-end run (E2E) ───────────────────────────────────────────────────
+# One development cycle with the `claude` CLI: the main session and every subagent with Haiku,
+# low effort (the User's decision, 2026-10-19). The model check requires an exact match: an
+# un-updated `claude-haiku-4-5-20251001` is a failure too.
 E2E_MODEL = "haiku"
 E2E_MODEL_ID = "claude-haiku-5-5"
 E2E_EFFORT = "low"
-# A költségkeret két részből áll. Az első kísérletek kerete a teljes futásra szól, lépésenkénti
-# keret nincs (a Felhasználó döntése, 2026-10-19; 2,00 → 2,30 USD a hetedik, segédkód-ággal, 2026-11-26).
+# The cost budget has two parts. The budget of the first attempts covers the whole run, there is
+# no per-step budget (the User's decision, 2026-10-19; 2.00 → 2.30 USD with the seventh, helper-code
+# branch, 2026-11-26).
 E2E_BUDGET_USD = 2.3
-# A lépés-ismétlések külön kerete: egy piros lépés egyszer újra fut, a lépés előtti állapotról,
-# ebből a keretből (a Felhasználó döntése, 2026-11-20). Egy futás így legfeljebb a kettő összege.
+# The separate budget of step retries: a red step runs once more, from the state before the step,
+# out of this budget (the User's decision, 2026-11-20). A run thus costs at most the sum of the two.
 E2E_RETRY_BUDGET_USD = 1.0
-# Egy lépés időkorlátja; a lépés-esetek a szülőjükre várnak, ezért az eset kerete a futás határideje.
+# The timeout of one step; the step cases wait for their parents, so a case's limit is the run's deadline.
 E2E_STEP_TIMEOUT = 15 * 60
-# A becslés egy még nem mért lépésre (s).
+# The estimate for a step not measured yet (s).
 E2E_STEP_ESTIMATE = 150
-# A lépés-esetek egyszerre várakozhatnak: a sor felső határa a lépések számánál nagyobb.
+# The step cases may all wait at once: the queue's limit is larger than the number of steps.
 E2E_PARALLELISM = 32
 
-# ── A deprecated `antigravity-legacy` sor ─────────────────────────────────────
-# A T0 a sor saját sémáját méri (agent.json). A sor megszűnésekor törlendő.
+# ── The deprecated `antigravity-legacy` row ────────────────────────────────────
+# T0 measures the row's own schema (agent.json). To be deleted when the row is removed.
 LEGACY_PLATFORM = "antigravity-legacy"

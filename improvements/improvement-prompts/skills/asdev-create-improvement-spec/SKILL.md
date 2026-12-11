@@ -79,12 +79,15 @@ round's language):
 - **9. Documentation — always.** `grep` for the changing concepts in the `docs/hu` and
   `docs/en` trees, on the landing pages, in `ale-spec-directory-structure.md`, in
   `improvements/framework-development.md` and in the meta-prompt; every hit is a line (page,
-  section, change, decision), a page that is not affected is stated, "measured".
+  section, change, decision), a page that is not affected is stated, "measured". **Every decision has its
+  rows** (`asdev-common.md` 6.), at the intake and at every later extension; check it with
+  `python3 improvements/scripts/improvement-gate.py doc-check <list>` before the commit.
 - **6.1 Testing — always** (by the template, `asdev-common.md` 6.): the ```` ```framework-test ````
-  block — `type: auto`, `type: e2e` only at the User's request (the end-to-end run costs
-  tokens); `skip_exemptions` with reasons —, and the output of
-  `python3 tests/run-framework-test.py --auto --dry-run --plan <list>` (the layers and the
-  estimated time) written into the section, with the reasoning.
+  block — `type: targeted` (the round closes with the cases its diff can affect; whether a
+  development cycle is tried out is asked at the end of the implementation, not here);
+  `skip_exemptions` with reasons —, and the reasoning: which kinds of files the round will
+  change, so which cases the targeted run will select (`python3 tests/run-framework-test.py
+  --auto --dry-run --plan <list>` lists them once the packages exist).
 
 During specification you write **only these two files** and the status table (common rule 2.).
 
@@ -111,7 +114,8 @@ GH_TOKEN="$(gh_token ale-spec)" env -u GITHUB_TOKEN gh issue comment <number> -R
 
 This is not a file write but an outward-facing step: without a yes it is skipped. The
 specification may go on in this session afterwards (questions, measurements, extending the
-list) — you commit the further changes at the User's request
+list; a new or rewritten decision gets its Documentation rows in the same step, `doc-check` green) — you
+commit the further changes at the User's request
 (`docs: improve-listNN — specification: <what changed>`; Hungarian:
 `docs: improve-listNN — specifikáció: <mi változott>`).
 

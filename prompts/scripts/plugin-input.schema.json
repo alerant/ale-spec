@@ -4,46 +4,130 @@
   "title": "ale-spec plugin input (contract 1)",
   "description": "Written by the framework before a plugin call; a command plugin finds its path in AS_INPUT.",
   "type": "object",
-  "required": ["contract", "plugin", "action", "project_root", "out_dir"],
+  "required": [
+    "contract",
+    "plugin",
+    "action",
+    "project_root",
+    "out_dir"
+  ],
   "properties": {
-    "contract": { "const": 1 },
+    "contract": {
+      "const": 1
+    },
     "plugin": {
       "type": "object",
-      "required": ["name", "type", "version"],
+      "required": [
+        "name",
+        "type",
+        "version"
+      ],
       "properties": {
-        "name": { "type": "string", "description": "the instance name (<NN>-<name>); the code name in the self-test" },
-        "code": { "type": "string", "description": "the code (plugin) name the instance runs" },
-        "type": { "enum": ["command", "mcp", "agent"] },
-        "version": { "type": "string" }
+        "name": {
+          "type": "string",
+          "description": "the instance name (<NN>-<name>); the code name in the self-test"
+        },
+        "code": {
+          "type": "string",
+          "description": "the code (plugin) name the instance runs"
+        },
+        "type": {
+          "enum": [
+            "command",
+            "mcp",
+            "agent"
+          ]
+        },
+        "version": {
+          "type": "string"
+        }
       }
     },
     "point": {
       "type": "object",
       "description": "absent with action: check",
-      "required": ["phase", "name"],
+      "required": [
+        "phase",
+        "name"
+      ],
       "properties": {
-        "phase": { "type": "string" },
-        "name": { "type": "string", "description": "an anchor name from the catalog" },
-        "stopped": { "type": "boolean", "description": "true on the phase's stop path (--stopped); absent otherwise" }
+        "phase": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "an anchor name from the catalog"
+        },
+        "stopped": {
+          "type": "boolean",
+          "description": "true on the phase's stop path (--stopped); absent otherwise"
+        },
+        "query": {
+          "type": "string",
+          "description": "the question at a question anchor (brainstorm_sources, --query); absent otherwise"
+        }
       }
     },
-    "action": { "enum": ["run", "teardown", "check"] },
-    "project_root": { "type": "string", "description": "absolute path" },
-    "out_dir": { "type": "string", "description": "relative to project_root; the anchor's fixed folder" },
-    "code_dir": { "type": "string", "description": "absolute path of the installed plugin code (plugin.json defaults)" },
-    "config": { "type": "object", "description": "the instance config, only in the self-test (no instance exists)" },
+    "action": {
+      "enum": [
+        "run",
+        "teardown",
+        "check"
+      ]
+    },
+    "project_root": {
+      "type": "string",
+      "description": "absolute path"
+    },
+    "out_dir": {
+      "type": "string",
+      "description": "relative to project_root; the anchor's fixed folder"
+    },
+    "code_dir": {
+      "type": "string",
+      "description": "absolute path of the installed plugin code (plugin.json defaults)"
+    },
+    "instance_dir": {
+      "type": "string",
+      "description": "the instance's folder, relative to project_root: .alespec-plugins/<agent>/<NN>-<name> (not in the self-test)"
+    },
+    "config": {
+      "type": "object",
+      "description": "the instance config, only in the self-test (no instance exists)"
+    },
     "cycle": {
       "type": "object",
       "description": "absent with action: check",
       "properties": {
-        "id": { "type": "string" },
-        "dir": { "type": "string" },
-        "base_commit": { "type": ["string", "null"] },
-        "head_commit": { "type": ["string", "null"] },
+        "id": {
+          "type": "string"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "base_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head_commit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "round": {
           "type": "object",
           "description": "at the three validate points (before_validate, validate_scan, after_validate)",
-          "properties": { "number": { "type": "integer" }, "dir": { "type": "string" } }
+          "properties": {
+            "number": {
+              "type": "integer"
+            },
+            "dir": {
+              "type": "string"
+            }
+          }
         },
         "scenarios": {
           "type": "array",
@@ -51,19 +135,53 @@
           "items": {
             "type": "object",
             "properties": {
-              "id": { "type": "string" },
-              "scope": { "type": ["string", "null"], "description": "local | remote | null" },
-              "name": { "type": "string" },
-              "dods": { "type": "array", "items": { "type": "string" } },
-              "what": { "type": "string" },
-              "prerequisite": { "type": "string" },
-              "cleanup": { "type": "string" },
+              "id": {
+                "type": "string"
+              },
+              "scope": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "local | remote | null"
+              },
+              "name": {
+                "type": "string"
+              },
+              "dods": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "what": {
+                "type": "string"
+              },
+              "prerequisite": {
+                "type": "string"
+              },
+              "cleanup": {
+                "type": "string"
+              },
+              "auto_covered": {
+                "type": "string",
+                "description": "the automated tests that check what HTTP does not show (the group's auto-covered line), or empty"
+              },
               "steps": {
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "properties": { "step": { "type": "string" }, "call": { "type": "string" },
-                                  "expected": { "type": "string" } }
+                  "properties": {
+                    "step": {
+                      "type": "string"
+                    },
+                    "call": {
+                      "type": "string"
+                    },
+                    "expected": {
+                      "type": "string"
+                    }
+                  }
                 }
               }
             }
@@ -72,27 +190,103 @@
         "test_cases": {
           "type": "object",
           "description": "test function -> [TC-/TS- ids], from the plan's test-file datasheets; absent without plan.md",
-          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "ti_refs": {
           "type": "object",
           "description": "TI-<PREFIX>-NNNN -> [plan sections]: the existing tests of the test inventory the plan reuses; absent without plan.md",
-          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         },
         "inventory": {
           "type": "array",
           "description": "the TI-<PREFIX>-NNNN items of docs-generated/test-inventory/<category>/ (project-level, not cycle-bound; a category without a glob is manual); absent without the folder",
           "items": {
             "type": "object",
-            "required": ["id"],
+            "required": [
+              "id"
+            ],
             "properties": {
-              "id": { "type": "string" }, "title": { "type": "string" }, "category": { "type": "string" },
-              "retired": { "type": "boolean" }, "environment": { "type": "string" }, "goal": { "type": "string" },
-              "steps": { "type": "array", "items": { "type": "string" } }, "expected": { "type": "string" },
-              "run_command": { "type": "string" }, "recipe": { "type": "string" }, "last_run": { "type": "string" },
-              "source_cycle": { "type": "string" }, "source_group": { "type": "string" },
-              "files": { "type": "array", "items": { "type": "string" } },
-              "selectors": { "type": "array", "items": { "type": "string" } }
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "retired": {
+                "type": "boolean"
+              },
+              "environment": {
+                "type": "string"
+              },
+              "goal": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "step_expected": {
+                "type": "array",
+                "description": "the expected result of each step (parallel to steps; empty in the old single-field form)",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "step_tests": {
+                "type": "array",
+                "description": "the test names (methods) each step is checked by (parallel to steps)",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "expected": {
+                "type": "string"
+              },
+              "run_command": {
+                "type": "string"
+              },
+              "recipe": {
+                "type": "string"
+              },
+              "last_run": {
+                "type": "string"
+              },
+              "source_cycle": {
+                "type": "string"
+              },
+              "source_group": {
+                "type": "string"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "selectors": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             }
           }
         }

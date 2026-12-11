@@ -4,7 +4,7 @@ set -euo pipefail
 # ─────────────────────────────────────────────────────────────────────────────
 # AleSpec plugin installer
 # A keret gyári pluginjainak kódját (`prompts/plugins/<név>/`) telepíti egy már telepített
-# projekt minden platformjára (`<platform-scripts-mappa>/plugins/<név>/`), vagy eltávolítja.
+# projektbe (`.alespec-plugins/src/<név>/`, minden ágensé közösen), vagy eltávolítja.
 # Csak kódot: a példányt a projektben a `./alespec plugin setup <kód>` hozza létre. A logika az
 # `install-helper.py --plugin` alatt él (a `install-plugin.ps1` ugyanazt hívja); ez a fájl a
 # felület: a súgó, a kapcsolók, az interaktív mód. A kiírás angol. Bash 3.2-kompatibilis
@@ -56,9 +56,9 @@ HELPER="${SCRIPT_DIR}/prompts/scripts/install-helper.py"
 show_help() {
   cat <<'EOF'
 AleSpec plugin installer — installs the CODE of a factory plugin of this repository
-(prompts/plugins/<name>/) into every installed platform of a project. It never creates
+(prompts/plugins/<name>/) into a project (.alespec-plugins/src/<name>/, shared by every agent). It never creates
 an instance: instances are created, configured and switched on/off in the project with
-./alespec plugin (setup <code>, update, enable, disable, delete).
+./alespec plugin (setup <code>, update, enable, disable, unset).
 
 Usage:
   ./install-plugin.sh [--path <dir>]               interactive mode
@@ -77,7 +77,7 @@ Modes:
                 source"); an up-to-date one has no box: in a terminal the
                 arrow keys (or j/k) move and Space toggles [x]; with redirected input a
                 number toggles it; a = all (install and update), Enter = continue, q = quit. After a confirmation the code goes into
-                every installed platform of the project.
+                the project (.alespec-plugins/src/, shared by every agent).
   --list        Prints the list (number, name, type, version, description, status:
                 "installed (1.0.0)", "installed (1.0.0, 1.1.0 available)", or per platform
                 "installed: claude, codex (1.0.0)") and exits.
@@ -188,7 +188,160 @@ resolve_path() {
 }
 
 # ── Interaktív mód ───────────────────────────────────────────────────────────
+# Az 1. lépés terminálon: a `history` projektjei listában (a közös `install-helper.py --history` rajzolja,
+# `--mode project`): csak a projektmappák, ágens-sorok nélkül — a plugin kódja és példányai a projekt minden
+# ágensének közösek. Enter: a projekt lesz a célmappa;
+# az utolsó sor: a mappa kézzel (a szöveges kérdés); q: kilépés. Kimenet: a `TREE_PATH` (üres = kézzel).
+history_tree() {
+  python3 "${HELPER}" --history "$1" "${HISTORY_FILE}" "${@:2}"
+}
+
+TREE_PATH=""
+pick_project_tree() {
+  local out total cursor=1 msg="" frame key rest pick rows
+  TREE_PATH=""
+  out="$(history_tree rows "${SCRIPT_DIR}" --mode project 2>/dev/null)" || return 1
+  total="$(printf '%s\n' "${out}" | sed -n 's/^ROWS n=\([0-9]*\).*/\1/p')"
+  # csak a „nincs a listán” sor (nincs élő projekt) → nincs mit választani, marad a szöveges kérdés
+  [[ -n "${total}" && "${total}" -gt 1 ]] || return 1
+  printf '\033[?25l\033[H\033[2J'
+  trap 'printf "\033[?25h"' EXIT
+  while true; do
+    frame="$(
+      show_logo
+      step "Step 1: Project folder"
+      echo ""
+      echo -e "  ${GRAY}Choose the project the plugin goes into (its code is shared by all its agents), or the last row to enter the folder.${RESET}"
+      echo ""
+      history_tree draw "${SCRIPT_DIR}" --mode project --cursor "${cursor}"
+      echo ""
+      echo -e "  ${GRAY}${BOLD}↑/↓${RESET}${GRAY} move, ${BOLD}Enter${RESET}${GRAY} = choose, ${BOLD}q${RESET}${GRAY} = quit.${RESET}"
+      if [[ -n "${msg}" ]]; then warn "${msg}"; else echo ""; fi
+    )"
+    # ha a kép (a logóval) magasabb a terminálnál, a régi fölé írás szétcsúszna: akkor teljes törlés
+    rows="$(stty size </dev/tty 2>/dev/null | cut -d' ' -f1)"
+    if [[ -n "${rows}" ]] && (( $(printf '%s\n' "${frame}" | wc -l) >= rows )); then
+      printf '\033[H\033[2J\033[3J%s' "${frame}"
+    else
+      printf '\033[H%s\033[J' "${frame//$'\n'/$'\033[K\n'}"
+    fi
+    msg=""
+    key=""
+    IFS= read -rsn1 key || { printf '\033[?25h\n'; error "No input — cancelled."; exit 1; }
+    if [[ "${key}" == $'\033' ]]; then
+      IFS= read -rsn1 -t 1 rest || rest=""
+      if [[ "${rest}" == "[" || "${rest}" == "O" ]]; then
+        IFS= read -rsn1 -t 1 rest || rest=""
+        case "${rest}" in A) key="up" ;; B) key="down" ;; *) key="other" ;; esac
+      else
+        key="other"   # a magában álló Esc: itt nincs előző képernyő
+      fi
+    fi
+    case "${key}" in
+      up|k|K)   (( cursor > 1 )) && cursor=$((cursor - 1)) || cursor=${total} ;;
+      down|j|J) (( cursor < total )) && cursor=$((cursor + 1)) || cursor=1 ;;
+      "")
+        pick="$(history_tree pick "${SCRIPT_DIR}" --mode project --row "${cursor}" | grep '^PICK ' | tail -n 1)"
+        if [[ "${pick}" == "PICK none" ]]; then
+          msg="Choose a project row, or the last row."
+        else
+          pick="${pick#PICK path=}"
+          TREE_PATH="${pick%%$'\t'*}"
+          break
+        fi
+        ;;
+      q|Q) printf '\033[?25h\033[H\033[2J'; info "Cancelled."; exit 0 ;;
+      *) ;;
+    esac
+  done
+  printf '\033[?25h\033[H\033[2J'
+  return 0
+}
+
+# A mappa bekérése terminálon, Esc-kel: a `read -e` (readline) az Esc-et nem adja vissza, ezért a
+# sort itt állítjuk össze billentyűnként — betű, Backspace, Tab (mappa-kiegészítés; a második Tab
+# kiírja a lehetőségeket), Enter. `$1` a prompt. Kimenet a `REPLY_LINE`-ban; visszatérés: 0 = Enter,
+# 1 = nincs bemenet (EOF, Ctrl-D üres sorban), 2 = Esc (vissza az előző képernyőre).
+read_path_line() {
+  local prompt="$1" buf="" c rest t=1 tabs=0 cands=() common x i
+  [[ "${BASH_VERSINFO[0]}" -ge 4 ]] && t=0.05
+  REPLY_LINE=""
+  printf '%b' "${prompt}"
+  while true; do
+    if [[ -n "${PENDING_INPUT:-}" ]]; then
+      c="${PENDING_INPUT}"; PENDING_INPUT=""
+      [[ "${c}" == $'\n' ]] && c=""
+    elif ! IFS= read -rsn1 c; then
+      [[ -n "${buf}" ]] && { echo ""; REPLY_LINE="${buf}"; return 0; }
+      echo ""; return 1
+    fi
+    [[ "${c}" == $'\t' ]] || tabs=0
+    case "${c}" in
+      $'\033')
+        if IFS= read -rsn1 -t "${t}" rest; then
+          # egy billentyű-szekvencia (nyíl, Home…) — elnyeljük, a sor nem változik
+          if [[ "${rest}" == "[" || "${rest}" == "O" ]]; then
+            while IFS= read -rsn1 -t "${t}" rest; do [[ "${rest}" =~ [A-Za-z~] ]] && break; done
+          fi
+          continue
+        fi
+        echo ""; return 2 ;;
+      "") echo ""; REPLY_LINE="${buf}"; return 0 ;;
+      $'\004') [[ -z "${buf}" ]] && { echo ""; return 1; } ;;
+      $'\177'|$'\b')
+        if [[ -n "${buf}" ]]; then buf="${buf%?}"; printf '\b \b'; fi ;;
+      $'\t')
+        tabs=$((tabs + 1))
+        x="${buf/#\~/$HOME}"
+        cands=()
+        while IFS= read -r i; do [[ -n "${i}" ]] && cands+=("${i}"); done < <(compgen -d -- "${x}" 2>/dev/null)
+        [[ ${#cands[@]} -gt 0 ]] || continue
+        if [[ ${#cands[@]} -eq 1 ]]; then
+          common="${cands[0]}/"
+        else
+          common="${cands[0]}"
+          for i in "${cands[@]}"; do
+            while [[ "${i#"${common}"}" == "${i}" ]]; do common="${common%?}"; done
+          done
+        fi
+        [[ "${x}" != "${buf}" && "${common#"${HOME}"}" != "${common}" ]] && common="~${common#"${HOME}"}"
+        if [[ "${#common}" -gt "${#buf}" ]]; then
+          buf="${common}"; tabs=0
+        elif [[ ${tabs} -ge 2 ]]; then
+          echo ""
+          for i in "${cands[@]:0:40}"; do printf '    %s/\n' "${i##*/}"; done
+          [[ ${#cands[@]} -gt 40 ]] && printf '    … (%d)\n' "${#cands[@]}"
+          tabs=0
+        fi
+        printf '\r\033[K%b%s' "${prompt}" "${buf}" ;;
+      *) buf+="${c}"; printf '%s' "${c}" ;;
+    esac
+  done
+}
+
+# Az 1. lépés: terminálon a fa; a „nincs a listán” sor után a kézi megadás, ahonnan az Esc visszavisz a fára.
 ask_project_path() {
+  local tree=0
+  while true; do
+    tree=0
+    if [[ -t 0 && -t 1 ]] && pick_project_tree; then
+      tree=1
+      if [[ -n "${TREE_PATH}" ]]; then
+        show_logo
+        step "Step 1: Project folder"
+        echo -e "  ${GRAY}Project folder: ${BOLD}${TREE_PATH}${RESET}"
+        PROJECT_PATH="${TREE_PATH}"
+        return 0
+      fi
+      show_logo
+    fi
+    ask_project_path_text "${tree}" && return 0
+  done
+}
+
+# A kézi megadás; `$1` = 1, ha a fáról jöttünk (akkor az Esc visszalép: 1-es visszatérés).
+ask_project_path_text() {
+  local from_tree="$1"
   step "Step 1: Project folder"
   local last_path answer
   last_path="$(load_last_project_path)"
@@ -201,12 +354,24 @@ ask_project_path() {
       last_path=""
     fi
   fi
+  if [[ "${from_tree}" == 1 ]]; then
+    echo -e "  ${GRAY}${BOLD}Esc${RESET}${GRAY} = back to the list.${RESET}"
+  fi
+  local rc
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Project folder: "
-    if ! read -e -r answer; then
-      echo ""
-      error "No input — cancelled."
-      exit 1
+    if [[ "${from_tree}" == 1 ]]; then
+      rc=0
+      read_path_line "  ${MAGENTA}❯${RESET} Project folder: " || rc=$?
+      [[ ${rc} -eq 2 ]] && return 1
+      [[ ${rc} -eq 1 ]] && { error "No input — cancelled."; exit 1; }
+      answer="${REPLY_LINE}"
+    else
+      echo -ne "  ${MAGENTA}❯${RESET} Project folder: "
+      if ! read -e -r answer; then
+        echo ""
+        error "No input — cancelled."
+        exit 1
+      fi
     fi
     if [[ -z "${answer}" && -n "${last_path}" ]]; then
       answer="${last_path}"
@@ -381,7 +546,7 @@ interactive() {
 
   step "Step 3: Confirmation"
   echo -e "  Install (code only): ${BOLD}${picked[*]}${RESET}"
-  echo -e "  Into: ${PROJECT_PATH} (every installed platform)"
+  echo -e "  Into: ${PROJECT_PATH} (.alespec-plugins/src/, shared by every agent)"
   echo -ne "  ${MAGENTA}❯${RESET} Continue? [Y/n]: "
   if ! read -r answer; then
     answer="n"

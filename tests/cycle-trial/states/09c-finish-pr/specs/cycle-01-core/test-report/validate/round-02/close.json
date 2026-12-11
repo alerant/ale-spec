@@ -1,0 +1,20 @@
+{"steps": [
+  "08:58|code review|as-reviewer quick round — the diff of the fix (4 files) and the open items of round 1|✗ the five items of round 1 are closed; the review found one new blocking item (MF-03) — see the Findings",
+  "08:59|plugins of validate_scan|—|skipped — quick round (no enabled instance)",
+  "08:59|heavy tests|—|skipped — quick round (the run table has no heavy category)",
+  "08:59|test report check|—|skipped — quick round",
+  "08:59|Definition of done|—|skipped — quick round",
+  "08:59|the test review|—|skipped — quick round"],
+ "findings": [
+  {"id": "MF-01", "severity": "Must fix", "what": "framework errors are not problem answers with a code — ApiExceptionHandler.java:16", "state": "closed — a catch-all handler maps framework errors and unexpected failures"},
+  {"id": "MF-02", "severity": "Must fix", "what": "claimed spotless:check failure — OrderStore.java:54", "state": "closed — false positive, mvn -q spotless:check is green"},
+  {"id": "SG-01", "severity": "Suggested", "what": "no test sends unknown extra fields — OrderApiTest.java:97", "state": "closed — a POST with an extra field is tested"},
+  {"id": "SG-02", "severity": "Suggested", "what": "ValidationException Javadoc omits the non-object body case — ValidationException.java:3", "state": "closed — Javadoc updated"},
+  {"id": "SG-03", "severity": "Suggested", "what": "README debug example binds JDWP on all interfaces — README.md:26", "state": "closed — bound to 127.0.0.1"},
+  {"id": "MF-03", "severity": "Must fix", "what": "the generic codes NOT_FOUND, METHOD_NOT_ALLOWED, INTERNAL_ERROR and the rule code = status name are not in spec.md — ApiExceptionHandler.java:40", "state": "new"},
+  {"id": "SG-04", "severity": "Suggested", "what": "no test covers the 500 INTERNAL_ERROR branch — OrderApiTest.java", "state": "new"},
+  {"id": "SG-05", "severity": "Suggested", "what": "for framework errors detail is the raw exception message, which may expose parser text — ApiExceptionHandler.java:42", "state": "new"},
+  {"id": "SG-06", "severity": "Suggested", "what": "plan.md still shows the JDWP address *:5005 — plan.md:392", "state": "new"},
+  {"id": "NH-01", "severity": "Nice to have", "what": "HttpStatus.resolve is called twice — ApiExceptionHandler.java:43", "state": "new"}],
+ "dod": [],
+ "decision": "FAIL → MF-03 is a content gap of the spec, so drift-01 (spec, plan, tasks) is incorporated; the open Suggested items SG-04, SG-05, SG-06 and NH-01 are fixed through the drift section, then a full round."}

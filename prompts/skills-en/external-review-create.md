@@ -2,19 +2,20 @@
 name: as-external-review-create
 description: "(descriptions.json)"
 output:
-  - "<the cycle branch>--review-<phase> — the review branch, with the commit of the phase's draft"
+  - "<the cycle branch>--review-<02|03b> — the review branch, with the commit of the draft"
   - "a PR (on GitLab an MR) opened to the cycle branch"
-  - "specs/cycle-NN-<name>/external-review/pr-<N>-<spec|plan>.md — the header of the digest file (Waiting)"
+  - "specs/cycle-NN-<name>/<spec|plan>-pr-result-<N>.md — the header of the result file (Waiting)"
+  - "spec.md / plan.md status: <status:under_review>"
 next: as-external-review-process
 scripts:
   - "scripts/main-ahead-check.py — the entry"
   - "scripts/external-review-check.py — can-create: the conditions and the target phase"
   - "scripts/phase-commit.py — the commit of the draft and of the header (--phase external-review)"
 ---
-# External review create — a PR / MR on the draft of the spec or the plan
+# External review create — a PR / MR on the spec or on the whole plan
 <!-- INCLUDE:lang/output-language.md#output-language -->
 
-This is **not a phase** but a helper command: it asks for an external review on the **complete, but not yet set to done** draft of phase `02`, `03a` or `03b` of the full flow — it opens a PR (on GitLab an MR) from a review branch to the cycle branch. **Until someone else has accepted the PR, the phase does not close** (`phase-commit.py` refuses the closing commit). In every other situation you **reject** the request, with the reason — the conditions are measured by the script, not by you. If the user does not ask for a review, the phase closes the usual way; this skill is opt-in.
+This is **not a phase** but a helper command: it asks for an external review on the **complete, but not yet set to done** spec (`02`), or on the **whole plan** (the code plan and the test plan together, at the end of `03b`, when the plan would otherwise be `<status:ready_for_tasks>`) — it opens a PR (on GitLab an MR) from a review branch to the cycle branch. **From then on the cycle is locked** until the round closes: no other command runs in it, only processing the review (`/as-external-review-process`) moves it on — the colleague comments and approves at the provider, you go through the comments with the user, the fixes go into the same PR, and after the approval the process merges the PR and closes the phase. In every other situation you **reject** the request, with the reason — the conditions are measured by the script, not by you. If the user does not ask for a review, the phase closes the usual way; this skill is opt-in.
 
 > **Context check: there is NONE here.** The skill is typically called at the end of the phase, in the same session.
 
@@ -24,12 +25,13 @@ This is **not a phase** but a helper command: it asks for an external review on 
 
 | Action | Allowed? |
 |---|---|
-| Switching to the review branch (`<the cycle branch>--review-<phase>`), or creating it from the cycle branch | ✅ yes |
-| The commit of the phase's draft and of the header of the digest file — only with the `phase-commit.py --phase external-review` call | ✅ yes |
+| Creating the review branch (`<the cycle branch>--review-<02 \| 03b>`) from the cycle branch | ✅ yes |
+| The **<field:f_status>** line of the document (`spec.md` / `plan.md`) → `<status:under_review>` | ✅ yes — the only change in the document |
+| The commit of the draft and of the header of the result file — only with the `phase-commit.py --phase external-review` call | ✅ yes |
 | Pushing the cycle branch (fast-forward only), pushing the review branch | ✅ yes |
 | Opening the PR / MR to the cycle branch | ✅ yes — without a separate confirmation: calling the skill is the decision |
-| Rewriting the content or the **status** of the document (`spec.md`, `plan.md`), closing the phase | ⛔ **FORBIDDEN** |
-| Merging or approving the PR, a `--force` push | ⛔ **FORBIDDEN** — the acceptance is the reviewer's job |
+| Rewriting the content of the document, closing the phase | ⛔ **FORBIDDEN** |
+| Merging or approving the PR, a `--force` push | ⛔ **FORBIDDEN** — the approval is the colleague's, the merge is the process's |
 | Entering any phase at the end | ⛔ **FORBIDDEN** — you hand over |
 
 <!-- INCLUDE:shared/path-format.md -->
@@ -40,7 +42,7 @@ This is **not a phase** but a helper command: it asks for an external review on 
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
-The cycle follows from the current branch (the cycle branch or its review branch); if it is not clear, ask. First the entry:
+The cycle follows from the current branch; if it is not clear, ask. First the entry:
 
 ```bash
 python3 <platform-scripts-mappa>/main-ahead-check.py --skill as-external-review-create --cycle specs/<the folder of the cycle>
@@ -54,27 +56,25 @@ Then the conditions — **one call**, it also gives the target phase (the skill 
 python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle specs/<the folder of the cycle> --json
 ```
 
-- `exit 1` → **rejection**: pass on the text of `error` verbatim, and stop. The reason may be: a quick-flow cycle (it recommends switching to the full flow), a provider other than GitHub / GitLab, a project without version control, no draft yet, the document already set to done, an open question or assumption, a failing closing gate, an already open review, an open item in the digest of the previous review, `HEAD` not on the cycle branch, no `origin`, the remote cycle branch ahead. Fixing it is not your job.
+- `exit 1` → **rejection**: pass on the text of `error` verbatim, and stop. The reason may be: a quick-flow cycle (it recommends switching to the full flow), a provider other than GitHub / GitLab (Azure DevOps, Bitbucket, Local: the external review is not supported there), a project without version control, no draft yet, the document already set to done, a plan not complete yet (the plan goes to review only as a whole, after the test plan), an open question or assumption, a failing closing gate, an already live review, an open item in the result file of the previous review, `HEAD` not on the cycle branch, uncommitted changes outside the cycle's folder and the roadmap, no `origin`, the remote cycle branch ahead. Fixing it is not your job — **except the uncommitted changes:** there, after the error text, offer to commit them on the current branch (the recommendation; the subject `cycle-NN: work before the external review`), or to set them aside (`git stash`); with the user's yes do it, and run `can-create` again.
 - `exit 2` → **STOP**: the measurement did not run (the reason printed).
-- `exit 0` → the fields of the JSON: `phase` (the target phase: `02` · `03a` · `03b`), `subject` (`spec` | `plan`), `cycle_branch`, `review_branch`, `on_review_branch`, `previous` (the digest file of the previous, closed review and its state, or `null`), `remote_has_cycle_branch`.
+- `exit 0` → the fields of the JSON: `phase` (the target phase: `02` · `03b`), `subject` (`spec` | `plan`), `doc`, `cycle_branch`, `review_branch`, `previous` (the result file of the previous, closed review and its state, or `null`), `remote_has_cycle_branch`, `under_review` (the status value).
 
 ## 2. The review branch and the commit of the draft
 
-1. **The branch:**
-   - `on_review_branch: true` → you stay (after a rejected review you reworked the draft here);
-   - otherwise, if the local review branch has a commit not on the cycle branch (`git log --oneline <cycle_branch>..<review_branch>` is not empty) → `git switch <review_branch>`; if git refuses because of the working tree, **stop**, and ask the user;
-   - otherwise `git switch -C <review_branch>` — the branch starts from the cycle branch, the draft of the working tree goes with it.
-2. **The commit of the draft:**
+1. **The branch:** `git switch -c <review_branch>` — the branch starts from the cycle branch, the draft of the working tree goes with it.
+2. **The status of the document:** the **<field:f_status>** line of `doc` → `<status:under_review>` (only this line; the content does not change).
+3. **The commit of the draft:**
 
    ```bash
    python3 <platform-scripts-mappa>/phase-commit.py --phase external-review --review-of <phase> --cycle specs/<the folder of the cycle>
    ```
 
-   The subject is `cycle-NN: <phase>-review`. If the script says there is nothing to commit (the draft is already committed), go on; on any other `exit 1` do what the output says (for example a file outside the folder of the cycle), and call it again.
+   The subject is `cycle-NN: <phase>-review`. On `exit 1` do what the output says (for example a file outside the folder of the cycle), and call it again.
 
 ## 3. Push and the PR
 
-1. **The cycle branch** to the remote: `git push origin <cycle_branch>` — fast-forward only, never `--force` (for a review of `03a` / `03b` this way the closing commit of `02` is up too, and the base of the PR exists on the remote).
+1. **The cycle branch** to the remote: `git push origin <cycle_branch>` — fast-forward only, never `--force` (the base of the PR has to exist on the remote).
 2. **The review branch:** `git push -u origin <review_branch>`.
 3. **The PR / MR** to the cycle branch — the title and the description from the template, filled in (the description into a temporary file outside the folder of the cycle — for example the system's temporary folder —, because it does not go into the commit):
 
@@ -89,9 +89,9 @@ python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle spe
 
    The output is the URL of the PR / MR; the number (`<N>`) is the end of the URL. If the call fails (no login, no permission), **stop**: pass on the output — the review branch and the commits stay, the call can be repeated.
 
-## 4. The digest file
+## 4. The result file
 
-The number of the PR is known only now — the file is born now, without a temporary name: `specs/<the folder of the cycle>/external-review/pr-<N>-<subject>.md`, from this template (in the **<field:f_er_previous>** field the `previous`, if any):
+The number of the PR is known only now — the file is born now, without a temporary name, **in the folder of the cycle**: `specs/<the folder of the cycle>/<subject>-pr-result-<N>.md`, from this template (in the **<field:f_er_previous>** field the `previous`, if any):
 
 ```md
 <!-- INCLUDE:lang/external-review.md#kivonat-fejlec -->
@@ -108,4 +108,4 @@ The subject is `cycle-NN: <phase>-review (PR #<N>)`.
 
 <!-- INCLUDE:lang/external-review-create.md#zaro-uzenet -->
 
-**In a No-VCS project, with a Bitbucket or Local provider and in a quick-flow cycle** the skill does not run: `can-create` rejects, and the phase closes the usual way.
+**In a No-VCS project, with an Azure DevOps, Bitbucket or Local provider and in a quick-flow cycle** the skill does not run: `can-create` rejects, and the phase closes the usual way.

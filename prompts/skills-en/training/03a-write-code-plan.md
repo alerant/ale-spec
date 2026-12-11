@@ -8,7 +8,6 @@ output:
   - "specs/cycle-NN-<name>/plan.md status: <status:ready_for_test_plan> (the code-plan sections)"
   - "specs/cycle-NN-<name>/plan-questions.md"
   - "specs/cycle-NN-<name>/tasks-input-from-prev.md and/or validate-input-from-prev.md (only if there is information to hand over, IP1)"
-  - "specs/cycle-NN-<name>/spec-input-from-next.md (only on a send-back, NX3)"
 prev: as-write-spec
 next: as-write-test-plan
 subagents:
@@ -34,7 +33,6 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/questions.md"
   - "shared/list-format.md"
-  - "shared/input-from-next.md"
 ---
 # 03a — Writing the code plan (training version: the model decides)
 <!-- alespec:training-version -->
@@ -44,7 +42,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase closes without a confirmation. It must not be used in a real project: a red warning at the top of the cycle files says so.
+> **Training version.** This is a training installation of the framework (`--training-mode`): the code plan is done in minutes, because the model decides the open points itself, the tables that are not needed stay empty and marked, and the phase asks only one question: at the closing, whether the code plan is done (only the whole plan goes to an external review, at the end of `03b`). It must not be used in a real project: a red warning at the top of the cycle files says so.
 
 We develop software in spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
 
@@ -55,12 +53,12 @@ This is **phase 3a (0–9)** of the process: 0-init · 1-cycles · 2-spec · **3
 0. **Identifying the cycle:** if the user gave a cycle/file, use that; otherwise offer the most recent `specs/cycle-*` folder for confirmation — <!-- INCLUDE:lang/common.md#ciklus-beazonositas --> — and wait for the answer before moving on.
 1. **`conventions.md`:** read it from the root of the project. If it does not exist, STOP — they should return to phase `00`.
 2. **Working-tree check (only with VCS):** run `git status --short`. <!-- INCLUDE:shared/commit-no-ask.md#worktree-check -->
-3. **Your sent-back items that are still open (NX5):** if the cycle holds a `spec-input-from-next.md` or `plan-input-from-next.md` with an open `[ ]` item whose `source` is your phase: STOP — name the item, and give the command of the target phase again (NX3).
+3. **No sending back:** in training mode you do not send a gap of an earlier phase's document back — you decide, and the decision goes into `plan-questions.md` as a closed question (`<status:training_model_decision>`).
 4. **Spec:** the status of `spec.md` is `<status:ready_for_plan>`, otherwise STOP — back to phase `02`.
 5. **Inputs, if they exist:** the technical part of `cycle-design-input.md` (a command, a host, a port, an existing component — you do not rewrite the file), `plan-input-from-prev.md` (every `[ ]` item built in or rejected with a reason, ticked — IP1), **block 0** of `specs/test-conventions.md` (the coordinates, verbatim, marked `_(source: test-conventions.md)_`). A missing file is not an error: one line, and go on.
 
-<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ## Plugin anchors
 
@@ -93,7 +91,7 @@ On the stop branch (a stop of `before_plan_code`, `plan_code_sources` or `plan_c
 
 - **Reference the DECISION — write out the EXECUTION:** the command, the URL, the port, the payload and the user go into `plan.md`, verbatim; `04` and `as-test-runner` read only this.
 - **Source files:** the affected files are identified by the `as-researcher` subagent (path + place + kind). In training mode the full documentation research is skipped.
-- **A gap in the spec:** a purely technical point is your decision; if the plan would need a capability that has no `DoD-NN`, it is a send-back to `02` (`spec-input-from-next.md`, NX3) — that is a stop.
+- **A gap in the spec:** a purely technical point is your decision; if the plan would need a capability that has no `DoD-NN`, you do not send that back either: you decide — the capability stays out of the plan, or it belongs under an existing `DoD-NN` —, and the decision is a closed question in `plan-questions.md`; you do not write the spec.
 - **Handover (IP1):** a task-level preparatory step goes into `tasks-input-from-prev.md`, a run-time note into `validate-input-from-prev.md`.
 
 <!-- INCLUDE:shared/subagent-missing.md -->
@@ -106,7 +104,6 @@ On the stop branch (a stop of `before_plan_code`, `plan_code_sources` or `plan_c
 <!-- INCLUDE:shared/artifact-voice.md -->
 <!-- INCLUDE:shared/list-format.md -->
 <!-- INCLUDE-ON-DEMAND:shared/input-from-prev.md | you read a `*-input-from-prev.md` or `spec-input-for-upcoming.md` file, or you write an item meant for the next phase / cycle -->
-<!-- INCLUDE-ON-DEMAND:shared/input-from-next.md | you write or read an item of a `*-input-from-next.md` -->
 <!-- INCLUDE-ON-DEMAND:shared/bugfix-input.md | a `bugfix-XX/` bug ticket stands in the folder of the cycle (a bugfix cycle, or a bug recorded into the running cycle) -->
 <!-- INCLUDE-ON-DEMAND:shared/drift.md#drift-rules | a change of the approved spec or plan comes up (a mechanical fix or a drift) -->
 
@@ -232,8 +229,9 @@ _One or two sentences: what can go wrong._
 - **Deployment:** the `### <sec:plan_deployment>` subsection is written only if the project handles deployment (in the deploy section of `conventions.md` the **<field:f_deploy_state>** is `ready`, or the **<field:f_trial_deploy_status>** is `ready`, `planned` or `needed`); the machine measure: `python3 <platform-scripts-mappa>/run-tests.py --deploy-affected specs/cycle-NN-<cycle-name>`. Your **<field:f_deploy_trial>** decision is `yes`. If `conventions.md` asks for a dev deploy during validation, and the deploy is `ready`, the **<field:f_dev_deploy_validate>** and **<field:f_dev_config>** lines too (`DA4`); if the cycle deploys by itself, the **<field:f_self_deploys>** line. On the path without a PR, with a real deploy command, one sentence: the installation happens at the end of the cycle, in `09`, with the command of the `## <sec:cv_deploy>` section of `conventions.md` (by reference), and the dev-test rows or `**<field:f_dev_test>:** <status:dev_test_none> — <reason>`. For a cycle that builds the deployer or the build, `<sec:planned_changes>` gets a `[P-…]` section for the affected section of `conventions.md` too.
 - **A parameter from a source injected at deploy time:** if the project deploys, and a new parameter would name a source injected at deploy time in the `Dev deploy` cell, you write its row of `<sec:config_build_changes>` (`→ 03b` in the test columns) — the `DA1` / `C7` gate measures from it.
 - **TLS:** in a filled-in `<sec:plan_tls_connections>` row, the `<field:f_tls_local>` cell of a connection the project does not build is `— (not exercisable: <reason>)`.
+- **Build consumer inventory (BC1):** if the header says `**<field:f_builds_build>:** yes`, the build section gets the ID `[P-BUILD]`, and under it a `**<field:f_build_consumers>:**` list: one line per command the planned build has to run (the `planned` rows of `conventions.md`, the commands of the plugin instances bound to the `implement_check` / `validate_scan` anchor — `.alespec-plugins/instance/*/config.json` —, the test framework), with the planned dependency or build plugin next to it, or `not in this cycle — <reason>`. The gate blocks on it in training mode too; you fix the gap yourself.
 
-## Closing — the machine gate, without a confirmation
+## Closing — the machine gate and the closing question
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -243,7 +241,10 @@ _One or two sentences: what can go wrong._
    python3 <platform-scripts-mappa>/analyze-gate-check.py specs/cycle-NN-<cycle-name> --plan-code-only
    ```
 
-   `0` → the `plan_code_review` anchor. `1` → no status change: fix the `<ui:mk_target_phase>: 03` items, and run it again (by the output, you do not read the source of the scripts); you send a `<ui:mk_target_phase>: 02` item back to `02` (NX3). `2` → a usage error: report it, do not guess.
+   `0` → the `plan_code_review` anchor. `1` → no status change: fix the `<ui:mk_target_phase>: 03` items, and run it again (by the output, you do not read the source of the scripts); a `<ui:mk_target_phase>: 02` item you do not send back either: you decide with an assumption, as a closed question in `plan-questions.md` (`<status:training_model_decision>`); you do not write the spec. `2` → a usage error: report it, do not guess.
+
+<!-- INCLUDE:shared/training-gate-lines.md -->
+
 2. **The stamp — only after an actual run returning `0`:** into the header of `plan.md`:
 
    ```md
@@ -251,6 +252,10 @@ _One or two sentences: what can go wrong._
    ```
 
    The entry of `03b` runs this very gate again.
+**The closing question** (after the `0` of the gate and the review anchor): <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
 3. **The `after_plan_code` anchor** (on `exit 2` no status change and no commit), then the status is `<status:ready_for_test_plan>`.
 4. **The closing message:** first the short table of your decisions (the question · the decision · one word of reason), the `ANALYZE-GATE: …` line of the gate verbatim, the clickable links of `plan.md` and `plan-questions.md`, then:
 <!-- INCLUDE:lang/03a-write-code-plan.md#zaro-uzenet -->
@@ -268,7 +273,6 @@ In the block above, the value of `<PHASE-TAG>` in this phase is: **`03a-code-pla
 If any of the following holds, **STOP — stop and do not move on**:
 
 - **The mechanical gate is not `0`** — fix it, run it again; until then there is no `<status:ready_for_test_plan>`.
-- **A `DoD-NN` is missing for the plan** (scope) — a send-back to `02` (NX3), you do not write the spec yourself.
 - **The status is `<status:ready_for_test_plan>` but the phase-closing commit is missing** (`git log -1 --oneline` does not show the `cycle-NN: 03a-code-plan` commit) — commit first.
 - **The status is already `<status:ready_for_test_plan>`** (and the commit is there), **and there is no open input** — stop; give the next command by the closing message above.
 

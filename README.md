@@ -38,9 +38,14 @@
 ## Prerequisites
 
 - **Python 3.9 or newer** (on Windows `py -3`, `python` or `python3` will do — the installer runs them and picks the first suitable one);
-- **git** (a project without version control is possible too, but then there is no branch and no commit);
+- **git 2.23 or newer** (a project without version control is possible too, but then there is no branch and no commit);
 - **bash 3.2+** (Linux, macOS) or **PowerShell 5.1+** (Windows) for the installer;
-- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`).
+- the **authenticated CLI or IDE** of the chosen platform: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`, 1.2.11 or newer), Cursor Agent CLI (`cursor-agent`) or GitHub Copilot (`copilot`);
+- the CLI of the git provider for the pull request and issue steps: `gh` (GitHub) or `glab` (GitLab);
+- **podman** or **docker** for the container plugins (e.g. a local Sonar);
+- only for the PDF export (`/as-export-doc`): `pandoc`, `xelatex` and `mermaid-filter`.
+
+The installer checks these: without Python 3.9 it stops; a missing or too old tool of the others is a warning (with the version found, the minimum, what it is needed for and how to install it), and the installation goes on.
 
 ## Installation
 

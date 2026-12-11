@@ -1,0 +1,11 @@
+$ python3 .github/scripts/run-tests.py specs/cycle-01-core/plan.md --round-dir specs/cycle-01-core/test-report/implement/rows
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:36:45
+# exit: 0 (11.1 s)
+
+REPORT_PHASE_DIR=implement/rows   ← THIS is the form the report commands of conventions.md expect (the `<phase-dir>` placeholder / the environment variable); never the full path above.
+Test run — round folder: specs/cycle-01-core/test-report/implement/rows
+  ✓ unit [gyors] @ local · phase: implement, validate — `mvn -q test -Dgroups=unit` → 32 passed / 0 failed / 0 skipped  (2.1s)
+  ✓ integration [gyors] @ local · phase: implement, validate — `mvn -q verify -Dgroups=integration` → 11 passed / 0 failed / 0 skipped  (8.6s)
+  results.json: specs/cycle-01-core/test-report/implement/rows/results.json
+VERDICT: PASS

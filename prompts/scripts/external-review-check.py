@@ -1,61 +1,75 @@
 #!/usr/bin/env python3
-"""A spec és a terv külső review-jának (PR / MR) kapuja — LLM nélkül.
+"""A spec és a teljes terv külső review-jának (PR / MR) kapuja — LLM nélkül.
 
-A felhasználó a `02`, `03a` vagy `03b` kész, de még nem készre állított piszkozatára PR-t
-(GitLabon MR-t) kérhet egy review-ágról (`<a ciklus ága>--review-<fázis>`) a ciklus ágára
-(`as-external-review-create`). A review nyoma a ciklus mappájában a kivonat-fájl:
-`external-review/pr-<N>-<spec|plan>.md` — a fejléc mezői (állapot, PR, tárgy, célfázis,
-review-ág, az átnézésre küldött commit, előző PR) és a `## Kör N` szakaszok (a feldolgozott
-visszajelzések azonosítói, a kivonat, a `- [ ] Rnn` tételek). A dokumentum státusza a review
-miatt nem változik: a kivonat a review egyetlen gépi nyoma. Egy fázis érvényes review-ja a
-célfázisa szerinti kivonat-fájlok közül a legnagyobb PR-számú.
+A review-kör gazdája a PR feladója (a felhasználó). A `02` kész, de még nem készre állított
+spec-piszkozatára, illetve a teljes tervre (a `03b` végén, amikor a terv egyébként `Task írásra
+kész` lenne: kód-terv + teszt-terv együtt) PR-t (GitLabon MR-t) kérhet egy review-ágról
+(`<a ciklus ága>--review-<02|03b>`) a ciklus ágára (`as-external-review-create`). A kolléga a
+szolgáltatónál kommentel, kérdez, jóváhagy. A kör nyoma a ciklus mappájában az eredményfájl:
+`spec-pr-result-<N>.md` / `plan-pr-result-<N>.md` — a fejléc mezői (állapot, PR, tárgy,
+célfázis, review-ág, az átnézésre küldött commit, előző PR) és a `## Kör N` szakaszok (a
+feldolgozott visszajelzések azonosítói, a megjegyzések kivonata, a `- [ ] Rnn` tételek). A review alatt a
+dokumentum (spec.md / plan.md) státusza `PR feldolgozás alatt`, és a ciklust semmi más nem
+mozdíthatja: csak az `as-external-review-process` (interjú a megjegyzésekről → tételek), a
+tárgy fázisa a review-ágon (a tételek bedolgozása), és a ciklus elvetése.
+
+A kör vége: a PR-en a szerzőn kívüli jóváhagyás a review-ág UTOLSÓ commitja után, minden tétel
+bedolgozva, nincs feldolgozatlan megjegyzés → a process beolvasztja a PR-t a szolgáltatónál,
+átvált a ciklus ágára, és lezárja a fázist (spec: `Tervezésre kész`, terv: `Task írásra
+kész`). Beolvasztás nélkül lezárt PR = elutasítás: a process a ciklus ágára hozza a piszkozatot
+és az eredményfájlt, a dokumentum `Piszkozat` lesz, a review-ág törlődik; a bedolgozás után új
+review kérhető.
 
 Módok:
 
   status     --cycle <út> [--phase 02|03a|03b] [--pr N] [--json]
-             A fázis belépőjének terelése (a `main-ahead-check.py` hívja a `02` / `03a` /
-             `03b` belépőjén; az `as-external-review-process` is). A fázis kivonat-fájlja
-             nélkül, vagy ha a legutolsó elfogadott és nincs nyitott tétele: kimenet nélkül
-             `exit 0`, szolgáltató-hívás nélkül. Egyébként az első illeszkedő eset dönt:
-               (a)  beolvasztva és elfogadva (vagy érvényes felülbírálás) → `exit 0`, ⚠
-               (b)  beolvasztva, de a szerzőn kívül senki nem olvasztotta be / hagyta jóvá → `exit 0`, ⚠
-               (b′) lezárva beolvasztás nélkül, a kivonat még nem `Elutasítva` → `exit 1`
-               (c)  nyitott `Rnn` tétel → bedolgozás a review-ágon → `exit 0`, ⚠
-               (d)  a legutóbbi kör óta új visszajelzés → `exit 1`
-               (d′) `Elutasítva`, minden tétel lezárva → `exit 1` (új PR, vagy a ciklus elvetése)
-               (e)  várakozás (jóváhagyva, de még nincs beolvasztva is) → `exit 1`
-             `--phase` nélkül a ciklus egyetlen nyitott review-ja (`--pr`-rel az a PR — idegen,
-             kivonat-fájl nélküli PR → `exit 2`).
-  can-create --cycle <út> [--phase …] [--json]
-             Az `as-external-review-create` belépő-feltételei: teljes folyamat (nem
-             quick-flow), VCS, `Szolgáltató` GitHub vagy GitLab; a célfázis a dokumentumok
-             állapotából (`02`: a spec nem kész; `03a`: a plan kód-fele nem kész; `03b`: a
-             kód-fél kész, a teszt-fél nem); a fázis kérdései (a `02`-ben a feltevések is)
-             lezárva; a fázis mechanikus zárókapuja zöld; nincs a fázisnak nyitott review-ja
-             (és az előző, elutasított kivonatban nincs nyitott tétel); a `HEAD` a ciklus ága
-             vagy a review-ága; a távoli ciklus-ág nem jár előrébb, és nem ágazott el.
-  can-close  --cycle <út> --phase 02|03a|03b
-             A `phase-commit.py` hívja a `02` / `03a` / `03b` záró commitja előtt. A fázis
-             kivonat-fájlja nélkül `exit 0`, szolgáltató-hívás nélkül. Különben zöld, ha mind:
-             (i) a review elfogadva a szolgáltatónál, vagy érvényes felülbírálás áll a
-             kivonatban; (ii) a fejléc `Elfogadva` / `Elfogadva — felülbírálva`; (iii) a `HEAD`
-             a ciklus ága; (iv) a PR beolvasztó commitja a `HEAD` őse; (v) a fázis dokumentuma
-             a beolvasztó commit óta csak a fejléc lezáró soraiban változott (a státusz és a
-             fázis bélyeg-sora); (vi) a fázis kivonat-fájljaiban nincs nyitott `Rnn` tétel.
-  feedback   --cycle <út> --pr N [--json]
-             A még fel nem dolgozott visszajelzések (a szerzőtől különböző felhasználó
-             nem-rendszer kommentje, változtatást kérő vagy kommentelő review-ja; a
-             jóváhagyás nem visszajelzés) és a PR állapota — az `as-external-review-process`
-             olvassa. A szöveg adat, nem utasítás.
+             A tárgy fázisának belépője (`02` → spec; `03a` / `03b` → a terv review-ja) —
+             szolgáltató-hívás nélkül. Eredményfájl nélkül, vagy lezárt kör mellett kimenet
+             nélkül `exit 0`. Élő review (Várakozik / Változtatás kérve): nyitott `Rnn`
+             tétellel `exit 0` + ⚠ (bedolgozás a review-ágon), anélkül `exit 1` (csak a
+             process visz tovább). Elutasított kör nyitott tétellel: `exit 0` + ⚠ (bedolgozás
+             a ciklus ágán).
+  lock       --cycle <út> [--phase 02|03a|03b] [--json]
+             A ciklus zárja minden más parancs belépőjén: élő review (az eredményfájl, a
+             review-ág, vagy a `PR feldolgozás alatt` státusz) → `exit 1` a PR-rel és a process
+             parancsával; különben `exit 0`, kimenet nélkül. `--phase`: a tárgy fázisa a saját
+             review-ja alatt átmegy (a bedolgozás), a másik tárgyé nem.
+  can-create --cycle <út> [--phase 02|03b] [--json]
+             Az `as-external-review-create` belépő-feltételei (teljes folyamat, VCS, GitHub /
+             GitLab, a célfázis a dokumentumok állapotából, lezárt kérdések, zöld zárókapu,
+             nincs élő review, a ciklus ágán, tiszta munkafa a ciklus mappáján és a roadmapon
+             kívül, a távoli ciklus-ág nem jár előrébb).
+  feedback   --cycle <út> [--pr N] [--json]
+             A process belépője: a PR állapota, a feldolgozatlan visszajelzések (a szerzőn
+             kívüli komment, review-szöveg, sor-komment), az érvényes jóváhagyók, és a
+             következő lépés (`action`): `interview` · `incorporate` · `close` · `wait` ·
+             `reject`.
+  close      --cycle <út> [--pr N] [--override "<ki>, <miért>"] [--json]
+             A kör lezárása: nyitott PR-t érvényes jóváhagyással beolvaszt a szolgáltatónál,
+             átvált a ciklus ágára, lehúzza, az eredményfájl `Elfogadva` (egy záró körrel: nincs
+             több kérdés), a review-ág törlődik. A fázis lezárása (státusz, bélyeg, commit) a
+             skillé.
+  reject     --cycle <út> [--pr N] [--json]
+             Beolvasztás nélkül lezárt PR: a ciklus ágára hozza a piszkozatot és az
+             eredményfájlt (`Elutasítva`), a dokumentum `Piszkozat`, a review-ág törlődik. A
+             commit a skillé (`phase-commit.py --phase external-review-reject`).
+  can-close  --cycle <út> --phase 02|03b
+             A `phase-commit.py` hívja a `02` / `03b` záró commitja előtt: eredményfájl nélkül
+             `exit 0`; különben zöld, ha az eredményfájl `Elfogadva` (vagy érvényes
+             felülbírálás) és nincs nyitott tétele, a `HEAD` a ciklus ága, a PR beolvasztva és
+             elfogadva, a beolvasztó commit a `HEAD` őse. Elutasított, lezárt kör után a fázis
+             a szokásos módon zárhat.
 
-A szolgáltató: GitHub `gh pr view --json …` + `gh api …/pulls/<n>/comments`; GitLab
-`glab api projects/:id/merge_requests/<iid>` (+ `/approvals`, `/notes`).
+A szolgáltató: GitHub `gh pr view --json …` + `gh api …/pulls/<n>/reviews|comments`; GitLab
+`glab api projects/:id/merge_requests/<iid>` (+ `/approvals`, `/notes`, a botok szűréséhez `users/<id>`).
+Csak ember szava számít: bot (GitLab Duo, GitHub app, projekt- / csoport-token) megjegyzése, jóváhagyása
+és beolvasztása nem visszajelzés és nem elfogadás — a `feedback` csak megszámolja (`ignored_bots`).
 
-Kilépő kódok: 0 = rendben (statusnál `⚠` sorral a fázis a saját szabálya szerint folytat) ·
-1 = megállás, okkal és a paranccsal · 2 = a mérés nem futott le (a szolgáltató nem érhető el,
-hibás kivonat-fájl, idegen PR, hiányzó argumentum).
+Kilépő kódok: 0 = rendben · 1 = megállás, okkal és a paranccsal · 2 = a mérés nem futott le
+(a szolgáltató nem érhető el, hibás eredményfájl, idegen PR, hiányzó argumentum).
 """
 import argparse
+import datetime
 import json
 import os
 import re
@@ -70,19 +84,22 @@ from doc_parsers import bound_field_value  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 PY = sys.executable or "python3"
-PHASES = ("02", "03a", "03b")
-SUBJECT = {"02": "spec", "03a": "plan", "03b": "plan"}
-DOC = {"02": "spec.md", "03a": "plan.md", "03b": "plan.md"}
-QUESTIONS = {"02": "spec-questions.md", "03a": "plan-questions.md", "03b": "plan-questions.md"}
-GATE_FLAGS = {"02": ("--paths-only", "--temp-only"), "03a": ("--plan-code-only",), "03b": ("--plan-only",)}
-STAMP = {"02": "f_gate", "03a": "f_gate_code", "03b": "f_gate"}
-SKILL = {"02": "/as-write-spec", "03a": "/as-write-code-plan", "03b": "/as-write-test-plan"}
-EXTRACT_RE = re.compile(r"^pr-(\d+)-(spec|plan)\.md$")
+PHASES = ("02", "03b")
+# the planning skills' phases → the review's target phase (the plan is reviewed as a whole, at the end of `03b`)
+TARGET = {"02": "02", "03a": "03b", "03b": "03b"}
+SUBJECT = {"02": "spec", "03b": "plan"}
+DOC = {"02": "spec.md", "03b": "plan.md"}
+QUESTIONS = {"02": "spec-questions.md", "03b": "plan-questions.md"}
+GATE_FLAGS = {"02": ("--paths-only", "--temp-only"), "03b": ("--plan-code-only", "--plan-only")}
+STAMP = {"02": "f_gate", "03b": "f_gate"}
+SKILL = {"02": "/as-write-spec", "03b": "/as-write-test-plan"}
+EXTRACT_RE = re.compile(r"^(spec|plan)-pr-result-(\d+)\.md$")
 ITEM_RE = re.compile(r"^\s*- \[([ xX])\]\s+(R\d+)\b", re.MULTILINE)
-REVIEW_SUFFIX_RE = re.compile(r"--review-(02|03a|03b)$")
+REVIEW_SUFFIX_RE = re.compile(r"--review-(02|03b)$")
 STATES = ("er_waiting", "er_changes_requested", "er_rejected", "er_accepted", "er_accepted_override")
-DOC_STATES = ("draft", "open_questions", "ready_for_plan", "ready_for_test_plan", "ready_for_tasks",
-              "ready_for_implement", "ready_for_validate", "done")
+LIVE = ("er_waiting", "er_changes_requested")
+DOC_STATES = ("draft", "open_questions", "under_review", "ready_for_plan", "ready_for_test_plan",
+              "ready_for_tasks", "ready_for_implement", "ready_for_validate", "done")
 
 
 class Stop(Exception):
@@ -111,6 +128,14 @@ def git(root, *args):
     return r.stdout.strip() if r is not None and r.returncode == 0 else None
 
 
+def must_git(root, *args):
+    r = run(["git", *args], cwd=root)
+    if r is None or r.returncode != 0:
+        raise Stop(1, ui("erc_step_failed", step="git " + " ".join(args),
+                         error=((r.stderr if r else "") or "").strip()[-300:]))
+    return r.stdout
+
+
 def provider_json(root, argv):
     r = run(argv, cwd=root)
     if r is None:
@@ -128,39 +153,85 @@ def _login(obj, key="login"):
     return (obj or {}).get(key) if isinstance(obj, dict) else None
 
 
+# a bot's comment and approval do not count — only a person's (GitLab Duo, GitHub apps, project / group tokens)
+BOT_NAME_RE = re.compile(r"(\[bot\]$|^gitlab-?duo|^duo-?code-?review|^project_\d+_bot|^group_\d+_bot|[_-]bot$|^bot[_-])",
+                         re.IGNORECASE)
+
+
+def is_bot(obj, name):
+    """A bot by the provider's marker (`bot`, `is_bot`, `type: Bot`) or by its name."""
+    if isinstance(obj, dict) and (obj.get("bot") is True or obj.get("is_bot") is True
+                                  or str(obj.get("type") or "").lower() == "bot"):
+        return True
+    return bool(name and BOT_NAME_RE.search(name))
+
+
+def gitlab_bots(root, authors):
+    """The GitLab users among `authors` ({username: id}) that are bots: the note's author object has no `bot`
+    field, the user's REST object does (`GET /users/:id`); unreachable → judged by the name only."""
+    out = set()
+    for who, uid in authors.items():
+        if is_bot(None, who):
+            out.add(who)
+            continue
+        if uid is None:
+            continue
+        r = run(["glab", "api", f"users/{uid}"], cwd=root)
+        try:
+            if r is not None and r.returncode == 0 and is_bot(json.loads(r.stdout or "null"), who):
+                out.add(who)
+        except ValueError:
+            pass
+    return out
+
+
 def fetch_github(root, n):
     pr = provider_json(root, ["gh", "pr", "view", str(n), "--json",
-                              "number,state,author,mergedBy,reviews,comments,url,baseRefName,"
+                              "number,state,author,mergedBy,comments,url,baseRefName,"
                               "headRefName,headRefOid,mergeCommit"])
     author = _login(pr.get("author"))
-    latest = {}
-    feedback = []
-    for rv in pr.get("reviews") or []:
-        who = _login(rv.get("author"))
+    head_sha = pr.get("headRefOid")
+    feedback, latest, bots = [], {}, {}
+    reviews = provider_json(root, ["gh", "api", f"repos/{{owner}}/{{repo}}/pulls/{n}/reviews"])
+    for rv in reviews if isinstance(reviews, list) else []:
+        who = _login(rv.get("user"))
         state = (rv.get("state") or "").upper()
-        if who and who != author:
-            latest[who] = state if state in ("APPROVED", "CHANGES_REQUESTED") else latest.get(who, state)
-        if who and who != author and state in ("CHANGES_REQUESTED", "COMMENTED") and (rv.get("body") or "").strip():
+        if not who or who == author:
+            continue
+        if is_bot(rv.get("user"), who):
+            bots[who] = bots.get(who, 0) + 1
+            continue
+        if state in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED"):
+            latest[who] = (state, rv.get("commit_id"))
+        if (rv.get("body") or "").strip():
             feedback.append({"id": str(rv.get("id")), "author": who, "kind": "review",
                              "state": state, "path": None, "line": None, "body": rv.get("body")})
     for c in pr.get("comments") or []:
         who = _login(c.get("author"))
+        if who and who != author and is_bot(c.get("author"), who):
+            bots[who] = bots.get(who, 0) + 1
+            continue
         if who and who != author and (c.get("body") or "").strip():
             feedback.append({"id": str(c.get("id")), "author": who, "kind": "comment",
                              "path": None, "line": None, "body": c.get("body")})
     inline = provider_json(root, ["gh", "api", f"repos/{{owner}}/{{repo}}/pulls/{n}/comments"])
     for c in inline if isinstance(inline, list) else []:
         who = _login(c.get("user"))
+        if who and who != author and is_bot(c.get("user"), who):
+            bots[who] = bots.get(who, 0) + 1
+            continue
         if who and who != author and (c.get("body") or "").strip():
             feedback.append({"id": str(c.get("id")), "author": who, "kind": "inline",
                              "path": c.get("path"), "line": c.get("line") or c.get("original_line"),
                              "body": c.get("body")})
     state = (pr.get("state") or "").upper()
+    approvers = sorted(w for w, (s, _) in latest.items() if s == "APPROVED")
     return {"number": n, "url": pr.get("url"), "state": {"OPEN": "open", "MERGED": "merged"}.get(state, "closed"),
-            "author": author, "merged_by": _login(pr.get("mergedBy")),
-            "approvers": sorted(w for w, s in latest.items() if s == "APPROVED"),
-            "base": pr.get("baseRefName"), "head": pr.get("headRefName"), "head_sha": pr.get("headRefOid"),
-            "merge_sha": (pr.get("mergeCommit") or {}).get("oid"), "feedback": feedback}
+            "author": author, "merged_by": _login(pr.get("mergedBy")), "approvers": approvers,
+            # a jóváhagyás csak a review-ág utolsó commitjára érvényes
+            "approvers_valid": sorted(w for w, (s, sha) in latest.items() if s == "APPROVED" and sha == head_sha),
+            "base": pr.get("baseRefName"), "head": pr.get("headRefName"), "head_sha": head_sha,
+            "merge_sha": (pr.get("mergeCommit") or {}).get("oid"), "feedback": feedback, "bots": bots}
 
 
 def fetch_gitlab(root, n):
@@ -168,14 +239,37 @@ def fetch_gitlab(root, n):
     author = _login(mr.get("author"), "username")
     merger = _login(mr.get("merge_user"), "username") or _login(mr.get("merged_by"), "username")
     approvals = provider_json(root, ["glab", "api", f"projects/:id/merge_requests/{n}/approvals"])
-    approvers = sorted({_login(a.get("user"), "username") for a in (approvals or {}).get("approved_by") or []
-                        if _login(a.get("user"), "username") not in (None, author)})
+    approved = [a.get("user") or {} for a in (approvals or {}).get("approved_by") or []]
     notes = provider_json(root, ["glab", "api", "--paginate",
                                  f"projects/:id/merge_requests/{n}/notes?per_page=100"])
-    feedback = []
+    people = {}
+    for u in approved + [x.get("author") or {} for x in (notes if isinstance(notes, list) else [])
+                         if not x.get("system")]:
+        who = _login(u, "username")
+        if who and who != author and who not in people:
+            people[who] = None if is_bot(u, who) and not u.get("id") else u.get("id")
+    bot_names = gitlab_bots(root, people)
+    approvers = sorted({_login(u, "username") for u in approved
+                        if _login(u, "username") not in (None, author) and _login(u, "username") not in bot_names})
+    feedback, last_push, approved_at, bots = [], -1, {}, {}
     for note in notes if isinstance(notes, list) else []:
         who = _login(note.get("author"), "username")
-        if note.get("system") or not who or who == author or not (note.get("body") or "").strip():
+        body = (note.get("body") or "").strip()
+        try:
+            nid = int(note.get("id"))
+        except (TypeError, ValueError):
+            nid = -1
+        if note.get("system"):
+            # a GitLab rendszer-jegyzetei: a push („added N commit…”) és a jóváhagyás sorrendje
+            if body.startswith("added ") and "commit" in body:
+                last_push = max(last_push, nid)
+            elif body.startswith("approved this merge request") and who:
+                approved_at[who] = max(approved_at.get(who, -1), nid)
+            continue
+        if not who or who == author or not body:
+            continue
+        if who in bot_names:
+            bots[who] = bots.get(who, 0) + 1
             continue
         pos = note.get("position") or {}
         feedback.append({"id": str(note.get("id")), "author": who,
@@ -186,8 +280,9 @@ def fetch_gitlab(root, n):
     return {"number": n, "url": mr.get("web_url"),
             "state": {"opened": "open", "merged": "merged"}.get(state, "closed"),
             "author": author, "merged_by": merger, "approvers": approvers,
+            "approvers_valid": sorted(w for w in approvers if approved_at.get(w, -1) > last_push),
             "base": mr.get("target_branch"), "head": mr.get("source_branch"), "head_sha": mr.get("sha"),
-            "merge_sha": merge_sha, "feedback": feedback}
+            "merge_sha": merge_sha, "feedback": feedback, "bots": bots}
 
 
 def provider_of(conventions):
@@ -195,24 +290,39 @@ def provider_of(conventions):
     return (value or "").strip(), err
 
 
-def fetch(root, conventions, n):
+def supported(conventions):
     value, err = provider_of(conventions)
-    if value == "GitHub":
-        return fetch_github(root, n)
-    if value == "GitLab":
-        return fetch_gitlab(root, n)
-    raise Stop(2, ui("erc_provider_unsupported", provider=value or "—"))
+    if value not in ("GitHub", "GitLab"):
+        raise Stop(1, ui("erc_cc_provider", provider=value or (err or "—")))
+    return value
 
 
-def accepted(pr):
-    """Beolvasztva a ciklus ágára, és a beolvasztó vagy egy jóváhagyó nem a szerző."""
-    if pr["state"] != "merged":
-        return False
-    others = [w for w in pr["approvers"] if w != pr["author"]]
-    return bool(others) or bool(pr["merged_by"] and pr["merged_by"] != pr["author"])
+def fetch(root, conventions, n):
+    value = supported(conventions)
+    return fetch_github(root, n) if value == "GitHub" else fetch_gitlab(root, n)
 
 
-# ── a kivonat-fájl ──────────────────────────────────────────────────────────
+def merge_at_provider(root, conventions, n):
+    argv = (["gh", "pr", "merge", str(n), "--merge"] if supported(conventions) == "GitHub"
+            else ["glab", "mr", "merge", str(n), "--yes"])
+    r = run(argv, cwd=root, timeout=300)
+    if r is None:
+        raise Stop(2, ui("erc_provider_missing", tool=argv[0]))
+    if r.returncode != 0:
+        raise Stop(1, ui("erc_close_merge_failed", pr=n, cmd=" ".join(argv),
+                         error=((r.stderr or r.stdout or "").strip().splitlines() or ["?"])[-1][-300:]))
+
+
+def accepted_by(pr):
+    """Who accepted the review: the valid approvers, or the merger if it is not the author."""
+    who = list(pr["approvers_valid"])
+    if pr["state"] == "merged" and pr["merged_by"] and pr["merged_by"] != pr["author"] and pr["merged_by"] not in who \
+            and not is_bot(None, pr["merged_by"]):
+        who.append(pr["merged_by"])
+    return who
+
+
+# ── az eredményfájl ─────────────────────────────────────────────────────────
 
 def _field_re(key):
     return re.compile(r"^\*\*" + re.escape(fld(key)) + r":\*\*[ \t]*(.*?)\s*$", re.MULTILINE)
@@ -241,7 +351,7 @@ def state_of(value):
 
 
 def read_extract(path, text=None, shown=None):
-    """Egy kivonat-fájl; a `text` / `shown` egy másik ágon álló példányé (`<ág>:<út>`)."""
+    """Egy eredményfájl; a `text` / `shown` egy másik ágon álló példányé (`<ág>:<út>`)."""
     text = path.read_text(encoding="utf-8") if text is None else text
     m = EXTRACT_RE.match(path.name)
     head = _header(text)
@@ -254,16 +364,15 @@ def read_extract(path, text=None, shown=None):
     phase = field("f_er_phase").strip("`").strip()
     branch = field("f_er_branch").strip("`").strip()
     url = re.search(r"https?://\S+", field("f_er_pr"))
-    if status is None or phase not in PHASES or not REVIEW_SUFFIX_RE.search(branch) \
-            or not branch.endswith("--review-" + phase):
+    if status is None or phase not in PHASES or not branch.endswith("--review-" + phase):
         raise Stop(2, ui("erc_bad_extract", path=shown or path.as_posix(), v1=fld("f_status"),
                          v2=fld("f_er_phase"), v3=fld("f_er_branch")))
     processed = set()
     for p in _field_re("f_er_processed").finditer(text):
         processed |= {t.strip() for t in re.findall(r"`([^`]+)`", p.group(1))}
     items = ITEM_RE.findall(text)
-    return {"path": path, "shown": shown or path.as_posix(), "name": path.name, "pr": int(m.group(1)),
-            "subject": m.group(2), "elsewhere": shown is not None,
+    return {"path": path, "shown": shown or path.as_posix(), "name": path.name, "pr": int(m.group(2)),
+            "subject": m.group(1), "elsewhere": shown is not None,
             "status": status, "override": override, "phase": phase, "branch": branch,
             "cycle_branch": branch[: -len("--review-" + phase)], "url": url.group(0).rstrip(")") if url else None,
             "commit": field("f_er_commit").strip("`").strip(), "processed": processed,
@@ -271,44 +380,50 @@ def read_extract(path, text=None, shown=None):
             "rounds": len(re.findall(r"^## " + re.escape(sec("round")) + r"\s+\d+", text, re.MULTILINE))}
 
 
+def _rel(root, path):
+    try:
+        return path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def extracts(cycle, phase=None, root=None):
-    """A ciklus kivonat-fájljai: a munkafáé, és — ha a `HEAD` nem az — a ciklus helyi
-    review-ágain állók is (a kivonat a review-ágon születik: a ciklus ágára váltva sem tűnhet
-    el a nyitott review). Ugyanaz a fájlnév → a munkafa példánya."""
-    folder = cycle / "external-review"
+    """A ciklus eredményfájljai: a munkafáé, és — ha a `HEAD` nem az — a ciklus review-ágain
+    (helyi, majd távoli) állók is: a fájl a review-ágon születik, a ciklus ágán állva sem tűnhet el
+    az élő review. Ugyanaz a fájlnév → a munkafa példánya."""
     found = {}
-    if folder.is_dir():
-        for p in sorted(folder.iterdir()):
+    if cycle.is_dir():
+        for p in sorted(cycle.iterdir()):
             if EXTRACT_RE.match(p.name):
                 found[p.name] = read_extract(p)
     if root is not None:
         head = git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or ""
         base = REVIEW_SUFFIX_RE.sub("", head)
-        try:
-            rel = folder.resolve().relative_to(root.resolve()).as_posix()
-        except ValueError:
-            rel = folder.as_posix()
+        rel = _rel(root, cycle)
         for ph in ([phase] if phase else PHASES):
             branch = f"{base}--review-{ph}"
-            if not base or branch == head or not git(root, "rev-parse", "--verify", "--quiet",
-                                                       f"refs/heads/{branch}"):
+            if not base or branch == head:
                 continue
-            for name in (git(root, "ls-tree", "--name-only", branch, rel + "/") or "").splitlines():
+            ref = next((r for r in (f"refs/heads/{branch}", f"refs/remotes/origin/{branch}")
+                        if git(root, "rev-parse", "--verify", "--quiet", r)), None)
+            if ref is None:
+                continue
+            for name in (git(root, "ls-tree", "--name-only", ref, rel + "/") or "").splitlines():
                 name = Path(name).name
                 if EXTRACT_RE.match(name) and name not in found:
-                    text = git(root, "show", f"{branch}:{rel}/{name}")
+                    text = git(root, "show", f"{ref}:{rel}/{name}")
                     if text is not None:
-                        found[name] = read_extract(folder / name, text=text + "\n", shown=f"{branch}:{rel}/{name}")
+                        found[name] = read_extract(cycle / name, text=text + "\n", shown=f"{branch}:{rel}/{name}")
     out = [x for x in found.values() if phase is None or x["phase"] == phase]
     return sorted(out, key=lambda x: x["pr"])
 
 
 def closed_ok(x):
-    return x["status"] in ("er_accepted", "er_accepted_override") and not x["open"]
+    return x["status"] in ("er_accepted", "er_accepted_override", "er_rejected") and not x["open"]
 
 
 def phase_review(cycle, phase, pr=None, root=None):
-    """A fázis kivonat-fájljai és az érvényes (legutolsó, vagy a `--pr` szerinti)."""
+    """A fázis eredményfájljai és az érvényes (legutolsó, vagy a `--pr` szerinti)."""
     files = extracts(cycle, phase, root)
     if pr is not None:
         hit = [x for x in files if x["pr"] == pr]
@@ -318,8 +433,18 @@ def phase_review(cycle, phase, pr=None, root=None):
     return files, (files[-1] if files else None)
 
 
+def live_review(cycle, root=None):
+    """The cycle's live review (Waiting / Changes requested): the latest result file per phase, or None."""
+    latest = {}
+    for x in extracts(cycle, None, root):
+        latest[x["phase"]] = x
+    live = [x for x in latest.values() if x["status"] in LIVE]
+    return live[-1] if live else None
+
+
 def open_review(cycle, pr=None, root=None):
-    """`--phase` nélkül: a ciklus egyetlen nyitott review-ja (fázisonként a legutolsó)."""
+    """`--phase` nélkül: a ciklus review-ja, amelyről szó van (a `--pr`, vagy a fázisonként
+    legutolsó, még nem lezárt)."""
     every = extracts(cycle, None, root)
     if pr is not None:
         hit = [x for x in every if x["pr"] == pr]
@@ -335,6 +460,23 @@ def open_review(cycle, pr=None, root=None):
     if len(live) > 1:
         raise Stop(2, ui("erc_many_open", phases=", ".join(sorted(live))))
     return live[0]
+
+
+def set_field(path, key, value):
+    text = path.read_text(encoding="utf-8")
+    new, n = _field_re(key).subn(lambda m: f"**{fld(key)}:** {value}", text, count=1)
+    if not n:
+        raise Stop(2, ui("erc_bad_extract", path=path.as_posix(), v1=fld(key), v2="", v3=""))
+    path.write_text(new, encoding="utf-8")
+
+
+def set_doc_status(path, key):
+    """The document's `Status` line (the first in its header) → the status `key`."""
+    text = path.read_text(encoding="utf-8")
+    rx = re.compile(r"^(\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*).*$", re.MULTILINE)
+    new, n = rx.subn(lambda m: m.group(1) + f"`{st(key)}`", text, count=1)
+    if n:
+        path.write_text(new, encoding="utf-8")
 
 
 # ── a dokumentumok ──────────────────────────────────────────────────────────
@@ -366,7 +508,8 @@ def code_gate_passed(plan):
 
 
 def target_phase(cycle):
-    """(célfázis, None) vagy (None, az elutasítás oka)."""
+    """(célfázis, None) vagy (None, az elutasítás oka). A terv csak egészben megy review-ra: a
+    kód-terv kész (a bélyege PASS), és a `03b` a végén tart (a zárókapuja dönt)."""
     spec_state = doc_state(cycle / "spec.md")
     if spec_state is None:
         return None, ui("erc_cc_no_draft", doc="spec.md")
@@ -378,9 +521,9 @@ def target_phase(cycle):
         return None, ui("erc_cc_no_draft", doc="plan.md")
     if plan_state in ("ready_for_tasks", "done", "ready_for_implement", "ready_for_validate"):
         return None, ui("erc_cc_done", doc="plan.md", status=st(plan_state))
-    if plan_state == "ready_for_test_plan" or (plan_state == "open_questions" and code_gate_passed(plan)):
+    if plan_state in ("ready_for_test_plan", "under_review") or code_gate_passed(plan):
         return "03b", None
-    return "03a", None
+    return None, ui("erc_cc_plan_incomplete")
 
 
 def open_questions(cycle, phase):
@@ -409,10 +552,20 @@ def is_no_vcs(conventions):
     return value.startswith("nincs") or value.startswith("no ") or value == "no"
 
 
-# ── status ──────────────────────────────────────────────────────────────────
+def process_cmd(pr):
+    return commands(f"/as-external-review-process pr: {pr}")
+
+
+def dirty(root):
+    r = run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=root)
+    text = r.stdout if r is not None and r.returncode == 0 else ""
+    return sorted({ln[3:].split(" -> ")[-1].strip('"') for ln in text.splitlines() if ln.strip()})
+
+
+# ── status / lock ───────────────────────────────────────────────────────────
 
 def status(args, root, cycle):
-    phase = args.phase or open_review(cycle, args.pr, root)
+    phase = TARGET[args.phase] if args.phase else open_review(cycle, args.pr, root)
     files, x = phase_review(cycle, phase, args.pr, root)
     if x is None:
         return 0, None
@@ -423,38 +576,41 @@ def status(args, root, cycle):
     url = x["url"] or f"#{x['pr']}"
     info = {"phase": phase, "pr": x["pr"], "url": url, "file": x["shown"],
             "branch": x["branch"], "cycle_branch": x["cycle_branch"], "head": head}
-    if closed_ok(x):        # egy korábbi kivonatban maradt nyitott tétel
+    if closed_ok(x):        # egy korábbi eredményfájlban maradt nyitott tétel
         stale_file = stale[0]
         return 1, dict(info, case="stale", text=ui("erc_st_stale", file=stale_file["shown"],
                                                  items=", ".join(stale_file["open"])))
-    pr = fetch(root, args.conventions, x["pr"])
-    info["pr_state"] = pr["state"]
-    switch = "" if head == x["cycle_branch"] else ui("erc_switch_cycle", branch=x["cycle_branch"])
-    if pr["state"] == "merged" and (accepted(pr) or x["override"]):
-        items = ui("erc_st_close_items", items=", ".join(x["open"])) if x["open"] else ""
-        return 0, dict(info, case="a", text=ui("erc_st_accepted", pr=x["pr"], url=url, switch=switch, items=items,
-                                                file=x["shown"], skill=commands(SKILL[phase])))
-    if pr["state"] == "merged":
-        return 0, dict(info, case="b", text=ui("erc_st_self_merged", pr=x["pr"], url=url, author=pr["author"] or "?",
-                                                file=x["shown"]))
-    if pr["state"] == "closed" and x["status"] != "er_rejected":
-        return 1, dict(info, case="b1", text=ui("erc_st_closed", pr=x["pr"], url=url,
-                                                 cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
+    if x["status"] == "er_rejected":     # nyitott tételek: bedolgozás a ciklus ágán
+        switch = "" if head == x["cycle_branch"] else ui("erc_switch_cycle", branch=x["cycle_branch"])
+        return 0, dict(info, case="rejected-items", text=ui("erc_st_rejected_items", pr=x["pr"],
+                                                            items=", ".join(x["open"]), file=x["shown"],
+                                                            switch=switch))
+    if x["status"] in ("er_accepted", "er_accepted_override"):
+        return 0, dict(info, case="accepted-items", text=ui("erc_st_close_items", items=", ".join(x["open"])))
     if x["open"]:
         go = "" if head == x["branch"] else ui("erc_switch_review", branch=x["branch"])
-        return 0, dict(info, case="c", text=ui("erc_st_items", pr=x["pr"], items=", ".join(x["open"]),
-                                                file=x["shown"], branch=x["branch"], switch=go))
-    new = [f for f in pr["feedback"] if f["id"] not in x["processed"]]
-    if new:
-        return 1, dict(info, case="d", text=ui("erc_st_feedback", pr=x["pr"], url=url, n=len(new),
-                                                cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
-    if x["status"] == "er_rejected":
-        return 1, dict(info, case="d2", text=ui("erc_st_rejected", pr=x["pr"], url=url,
-                                                 create=commands("/as-external-review-create"),
-                                                 abandon=commands(ui("erc_abandon_cmd"))))
-    if pr["state"] == "open" and [w for w in pr["approvers"] if w != pr["author"]]:
-        return 1, dict(info, case="e", text=ui("erc_st_approved_waiting", pr=x["pr"], url=url))
-    return 1, dict(info, case="e", text=ui("erc_st_waiting", pr=x["pr"], url=url))
+        return 0, dict(info, case="items", text=ui("erc_st_items", pr=x["pr"], items=", ".join(x["open"]),
+                                                    file=x["shown"], branch=x["branch"], switch=go))
+    return 1, dict(info, case="under-review", text=ui("erc_st_under_review", pr=x["pr"], url=url,
+                                                      subject=SUBJECT[phase], clear=ui("pc_clear"),
+                                                      cmd=process_cmd(x["pr"])))
+
+
+def lock(args, root, cycle):
+    """`--phase`: the subject's phase may run under its own review (the incorporation)."""
+    own = TARGET[args.phase] if args.phase else None
+    x = live_review(cycle, root)
+    if x is not None and x["phase"] == own:
+        return 0, None
+    if x is not None:
+        return 1, {"pr": x["pr"], "phase": x["phase"], "url": x["url"],
+                   "text": ui("erc_lock", pr=x["pr"], url=x["url"] or "—", subject=SUBJECT[x["phase"]],
+                              clear=ui("pc_clear"), cmd=process_cmd(x["pr"]))}
+    for ph in PHASES:
+        if ph != own and doc_state(cycle / DOC[ph]) == "under_review":
+            return 1, {"phase": ph, "text": ui("erc_lock_status", doc=(cycle / DOC[ph]).as_posix(),
+                                              status=st("under_review"))}
+    return 0, None
 
 
 # ── can-create ──────────────────────────────────────────────────────────────
@@ -465,22 +621,20 @@ def can_create(args, root, cycle):
         raise Stop(1, ui("erc_cc_quick_flow", cycle=cycle.as_posix()))
     if not root or is_no_vcs(args.conventions):
         raise Stop(1, ui("erc_cc_no_vcs"))
-    value, err = provider_of(args.conventions)
-    if value not in ("GitHub", "GitLab"):
-        raise Stop(1, ui("erc_cc_provider", provider=value or (err or "—")))
+    supported(args.conventions)
+    live = live_review(cycle, root)
+    if live is not None:
+        raise Stop(1, ui("erc_cc_open_review", pr=live["pr"], url=live["url"] or "—", cmd=process_cmd(live["pr"])))
     phase, why = target_phase(cycle)
     if why:
         raise Stop(1, why)
-    if args.phase and args.phase != phase:
+    if args.phase and TARGET[args.phase] != phase:
         raise Stop(1, ui("erc_cc_phase_mismatch", asked=args.phase, phase=phase))
     open_q = open_questions(cycle, phase)
     if open_q:
         raise Stop(1, ui("erc_cc_open_questions", phase=phase, ids=", ".join(open_q[:10])))
     gate = HERE / "analyze-gate-check.py"
-    try:
-        shown = gate.relative_to(root).as_posix()
-    except ValueError:
-        shown = gate.as_posix()
+    shown = _rel(root, gate) if root else gate.as_posix()
     for flag in GATE_FLAGS[phase]:
         r = run([PY, str(gate), cycle.as_posix(), flag, "--conventions", str(args.conventions)], cwd=root)
         if r is None or r.returncode != 0:
@@ -489,17 +643,21 @@ def can_create(args, root, cycle):
     files, last = phase_review(cycle, phase, root=root)
     previous = None
     if last is not None:
-        if last["status"] in ("er_waiting", "er_changes_requested"):
-            raise Stop(1, ui("erc_cc_open_review", pr=last["pr"], url=last["url"] or "—",
-                             cmd=commands(f"/as-external-review-process pr: {last['pr']}")))
         if last["open"]:
             raise Stop(1, ui("erc_cc_open_items", file=last["shown"], items=", ".join(last["open"]),
                              skill=commands(SKILL[phase])))
         previous = {"file": last["name"], "status": st(last["status"])}
     head = git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or ""
-    cycle_branch = REVIEW_SUFFIX_RE.sub("", head)
-    if not head or name not in cycle_branch or (head != cycle_branch and not head.endswith("--review-" + phase)):
+    if not head or name not in head or REVIEW_SUFFIX_RE.search(head):
         raise Stop(1, ui("erc_cc_branch", head=head or "—", cycle=name))
+    cycle_branch = head
+    # the branch switch takes the working tree along, and the draft's commit takes only the cycle's folder and
+    # the roadmap: any other uncommitted change would wander onto the review branch, outside the review
+    own = _rel(root, cycle).rstrip("/") + "/"
+    stray = [p for p in dirty(root) if p != "specs/roadmap.md" and not p.startswith(own)]
+    if stray:
+        raise Stop(1, ui("erc_cc_uncommitted", files=", ".join(f"`{p}`" for p in stray[:10])
+                         + (" …" if len(stray) > 10 else ""), branch=head))
     review = f"{cycle_branch}--review-{phase}"
     remotes = (git(root, "remote") or "").split()
     if "origin" not in remotes:
@@ -513,94 +671,231 @@ def can_create(args, root, cycle):
             raise Stop(2, ui("erc_fetch_failed", branch=cycle_branch, error=(r.stderr or "").strip()[-300:]))
         pushed = False
     if pushed:
-        remote, local = f"origin/{cycle_branch}", cycle_branch
-        if run(["git", "merge-base", "--is-ancestor", remote, local], cwd=root).returncode != 0:
+        if run(["git", "merge-base", "--is-ancestor", f"origin/{cycle_branch}", cycle_branch],
+               cwd=root).returncode != 0:
             raise Stop(1, ui("erc_cc_remote_ahead", branch=cycle_branch))
-    return 0, {"phase": phase, "subject": SUBJECT[phase], "cycle_branch": cycle_branch, "review_branch": review,
-               "on_review_branch": head == review, "previous": previous, "remote_has_cycle_branch": pushed,
+    return 0, {"phase": phase, "subject": SUBJECT[phase], "doc": (cycle / DOC[phase]).as_posix(),
+               "result_file": (cycle / f"{SUBJECT[phase]}-pr-result-<N>.md").as_posix(),
+               "cycle_branch": cycle_branch, "review_branch": review, "previous": previous,
+               "remote_has_cycle_branch": pushed, "under_review": st("under_review"),
                "text": ui("erc_cc_ok", phase=phase, subject=SUBJECT[phase], branch=review, base=cycle_branch)}
+
+
+# ── feedback (a process belépője) ───────────────────────────────────────────
+
+def feedback(args, root, cycle):
+    supported(args.conventions)
+    phase = open_review(cycle, args.pr, root)
+    files, x = phase_review(cycle, phase, args.pr, root)
+    pr = fetch(root, args.conventions, x["pr"])
+    new = [f for f in pr["feedback"] if f["id"] not in x["processed"]]
+    approved = [w for w in pr["approvers_valid"] if w != pr["author"]]
+    if pr["state"] == "closed":
+        action = "interview" if new else "reject"
+    elif new:
+        action = "interview"
+    elif x["open"]:
+        action = "incorporate"
+    elif pr["state"] == "merged" or approved:
+        action = "close"
+    else:
+        action = "wait"
+    data = {"phase": phase, "subject": SUBJECT[phase], "pr": x["pr"], "url": x["url"] or pr["url"],
+            "file": x["shown"], "review_branch": x["branch"], "cycle_branch": x["cycle_branch"],
+            "pr_state": pr["state"], "author": pr["author"], "approved_by": approved,
+            "approved_earlier": [w for w in pr["approvers"] if w not in approved],
+            "merged_by": pr["merged_by"], "head_sha": pr["head_sha"], "open_items": x["open"],
+            "round": x["rounds"] + 1, "next_item": f"R{len(x['items']) + 1:02d}", "feedback": new,
+            "ignored_bots": pr.get("bots") or {}, "action": action}
+    lines = [ui("erc_fb_head", pr=x["pr"], state=pr["state"], n=len(new))]
+    if pr.get("bots"):
+        lines.append(ui("erc_fb_bots", bots=", ".join(f"{w} ({c})" for w, c in sorted(pr["bots"].items()))))
+    for f in new:
+        where = f"{f['path']}:{f['line']}" if f["path"] else "—"
+        lines.append(f"- `{f['id']}` {f['author']} ({f['kind']}, {where}): {(f['body'] or '').strip()[:400]}")
+    url = data["url"] or f"#{x['pr']}"
+    tail = {"interview": ui("erc_fb_interview"),
+            "incorporate": ui("erc_fb_incorporate", items=", ".join(x["open"]), branch=x["branch"],
+                              clear=ui("pc_clear"), skill=commands(SKILL[phase])),
+            "close": ui("erc_fb_close"),
+            "wait": ui("erc_fb_wait", pr=x["pr"], url=url,
+                       earlier=(ui("erc_fb_wait_stale", who=", ".join(data["approved_earlier"]))
+                                if data["approved_earlier"] else "")),
+            "reject": ui("erc_fb_reject")}[action]
+    lines.append(tail)
+    data["text"] = "\n".join(lines)
+    return 0, data
+
+
+# ── close / reject ──────────────────────────────────────────────────────────
+
+def _review_ref(root, branch):
+    return next((r for r in (f"refs/heads/{branch}", f"refs/remotes/origin/{branch}")
+                 if git(root, "rev-parse", "--verify", "--quiet", r)), None)
+
+
+def _to_cycle_branch(root, x):
+    """Switch to the cycle branch and bring it level with its remote (fast-forward only)."""
+    must_git(root, "fetch", "--quiet", "origin")
+    head = git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or ""
+    if head != x["cycle_branch"]:
+        if git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{x['cycle_branch']}"):
+            must_git(root, "switch", "--quiet", x["cycle_branch"])
+        else:
+            must_git(root, "switch", "--quiet", "-c", x["cycle_branch"], f"origin/{x['cycle_branch']}")
+    if git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{x['cycle_branch']}"):
+        r = run(["git", "merge", "--quiet", "--ff-only", f"origin/{x['cycle_branch']}"], cwd=root)
+        if r is None or r.returncode != 0:
+            raise Stop(1, ui("erc_close_not_ff", branch=x["cycle_branch"]))
+
+
+def _drop_review_branch(root, branch):
+    """The review branch is done: deleted locally and on the remote (a failure is only reported)."""
+    gone = []
+    if git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}"):
+        if run(["git", "branch", "-D", branch], cwd=root).returncode == 0:
+            gone.append(branch)
+    if git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{branch}"):
+        r = run(["git", "push", "--quiet", "origin", "--delete", branch], cwd=root)
+        if r is not None and r.returncode == 0:
+            gone.append(f"origin/{branch}")
+    return gone
+
+
+def _round_head(x, pr_state):
+    today = datetime.date.today().isoformat()
+    return (f"\n## {sec('round')} {x['rounds'] + 1} — {today}\n\n"
+            f"**{fld('f_er_pr_state')}:** {pr_state}\n**{fld('f_er_processed')}:** —\n\n")
+
+
+def close(args, root, cycle):
+    supported(args.conventions)
+    phase = open_review(cycle, args.pr, root)
+    _files, x = phase_review(cycle, phase, args.pr, root)
+    if x["status"] not in LIVE:
+        raise Stop(1, ui("erc_close_not_live", file=x["shown"], status=st(x["status"])))
+    if x["open"]:
+        raise Stop(1, ui("erc_cl_open_items", file=x["shown"], items=", ".join(x["open"])))
+    pr = fetch(root, args.conventions, x["pr"])
+    if [f for f in pr["feedback"] if f["id"] not in x["processed"]]:
+        raise Stop(1, ui("erc_close_new_feedback", pr=x["pr"], cmd=process_cmd(x["pr"])))
+    if pr["state"] == "closed":
+        raise Stop(1, ui("erc_close_closed", pr=x["pr"]))
+    stray = dirty(root)
+    if stray:
+        raise Stop(1, ui("erc_close_dirty", files=", ".join(f"`{p}`" for p in stray[:10])))
+    override = None
+    if args.override:
+        who, _, why = args.override.partition(",")
+        if not who.strip() or not why.strip():
+            raise Stop(2, ui("erc_cl_override_bad", file=x["shown"], v1=st("er_accepted_override")))
+        override = (who.strip(), why.strip())
+    if pr["state"] == "open":
+        if not pr["approvers_valid"]:
+            raise Stop(1, ui("erc_close_not_approved", pr=x["pr"], url=x["url"] or "—"))
+        merge_at_provider(root, args.conventions, x["pr"])
+        pr = fetch(root, args.conventions, x["pr"])
+        if pr["state"] != "merged":
+            raise Stop(1, ui("erc_close_merge_failed", pr=x["pr"], cmd="merge", error=pr["state"]))
+    who = accepted_by(pr)
+    if not who and not override:
+        raise Stop(1, ui("erc_st_self_merged", pr=x["pr"], url=x["url"] or "—", author=pr["author"] or "?",
+                         file=x["shown"]))
+    _to_cycle_branch(root, x)
+    if not pr["merge_sha"] or run(["git", "merge-base", "--is-ancestor", pr["merge_sha"], "HEAD"],
+                                  cwd=root).returncode != 0:
+        raise Stop(1, ui("erc_cl_not_ancestor", sha=(pr["merge_sha"] or "—")[:12], branch=x["cycle_branch"]))
+    path = cycle / x["name"]
+    if not path.is_file():
+        raise Stop(2, ui("erc_no_cycle", cycle=path.as_posix()))
+    value = (f"`{st('er_accepted_override')}`: {override[0]}, {override[1]}" if override and not who
+             else f"`{st('er_accepted')}`")
+    set_field(path, "f_status", value)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(_round_head(x, ui("erc_round_merged", who=", ".join(who) or "—"))
+                 + ui("erc_round_no_more") + "\n")
+    gone = _drop_review_branch(root, x["branch"])
+    return 0, {"phase": phase, "subject": SUBJECT[phase], "pr": x["pr"], "file": (cycle / x["name"]).as_posix(),
+               "doc": (cycle / DOC[phase]).as_posix(), "cycle_branch": x["cycle_branch"], "accepted_by": who,
+               "deleted": gone, "text": ui("erc_close_ok", pr=x["pr"], branch=x["cycle_branch"],
+                                           file=(cycle / x["name"]).as_posix(), who=", ".join(who) or override[0])}
+
+
+def reject(args, root, cycle):
+    supported(args.conventions)
+    phase = open_review(cycle, args.pr, root)
+    _files, x = phase_review(cycle, phase, args.pr, root)
+    pr = fetch(root, args.conventions, x["pr"])
+    if pr["state"] != "closed":
+        raise Stop(1, ui("erc_reject_not_closed", pr=x["pr"], state=pr["state"]))
+    if [f for f in pr["feedback"] if f["id"] not in x["processed"]]:
+        raise Stop(1, ui("erc_close_new_feedback", pr=x["pr"], cmd=process_cmd(x["pr"])))
+    stray = dirty(root)
+    if stray:
+        raise Stop(1, ui("erc_close_dirty", files=", ".join(f"`{p}`" for p in stray[:10])))
+    ref = _review_ref(root, x["branch"])
+    if ref is None:
+        raise Stop(1, ui("erc_reject_no_branch", branch=x["branch"]))
+    _to_cycle_branch(root, x)
+    rel = _rel(root, cycle)
+    paths = [rel] + (["specs/roadmap.md"] if git(root, "cat-file", "-e", f"{ref}:specs/roadmap.md") is not None
+                     else [])
+    must_git(root, "checkout", ref, "--", *paths)
+    must_git(root, "reset", "--quiet")        # the draft stays in the working tree, unstaged
+    path = cycle / x["name"]
+    set_field(path, "f_status", f"`{st('er_rejected')}`")
+    set_doc_status(cycle / DOC[phase], "draft")
+    gone = _drop_review_branch(root, x["branch"])
+    return 0, {"phase": phase, "subject": SUBJECT[phase], "pr": x["pr"], "file": path.as_posix(),
+               "doc": (cycle / DOC[phase]).as_posix(), "cycle_branch": x["cycle_branch"], "deleted": gone,
+               "open_items": x["open"],
+               "text": ui("erc_reject_ok", pr=x["pr"], branch=x["cycle_branch"], file=path.as_posix(),
+                          doc=(cycle / DOC[phase]).as_posix())}
 
 
 # ── can-close ───────────────────────────────────────────────────────────────
 
-def doc_changes_outside_header(root, cycle, phase, merge_sha):
-    """A dokumentum változott sorai a beolvasztó commit óta (a munkafával együtt), a
-    megengedett fejléc-sorok (a státusz és a fázis bélyeg-sora) nélkül."""
-    rel = (cycle / DOC[phase]).as_posix()
-    r = run(["git", "diff", "-U0", "--no-color", merge_sha, "--", rel], cwd=root)
-    if r is None or r.returncode != 0:
-        raise Stop(2, ui("erc_step_failed", step=f"git diff {merge_sha[:10]} -- {rel}",
-                         error=((r.stderr if r else "") or "").strip()[-300:]))
-    allowed = re.compile(r"^[+-]\*\*(" + re.escape(fld("f_status")) + "|" + re.escape(fld(STAMP[phase]))
-                         + r"):\*\*")
-    bad = []
-    for line in (r.stdout or "").splitlines():
-        if line.startswith(("+++", "---")) or line[:1] not in ("+", "-") or not line[1:].strip():
-            continue
-        if not allowed.match(line):
-            bad.append(line[:120])
-    return bad
-
-
 def can_close(args, root, cycle):
-    files, x = phase_review(cycle, args.phase, root=root)
+    phase = TARGET[args.phase]
+    files, x = phase_review(cycle, phase, root=root)
     if x is None:
         return 0, None
     pending = [(f, f["open"]) for f in files if f["open"]]
     if pending:
         f, items = pending[-1]
         raise Stop(1, ui("erc_cl_open_items", file=f["shown"], items=", ".join(items)))
+    if x["status"] == "er_rejected":
+        return 0, {"pr": x["pr"], "text": ui("erc_cl_ok", pr=x["pr"], phase=phase)}
     if x["status"] not in ("er_accepted", "er_accepted_override"):
         raise Stop(1, ui("erc_cl_header", file=x["shown"], found=st(x["status"]),
-                         v1=st("er_accepted"), cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
+                         v1=st("er_accepted"), cmd=process_cmd(x["pr"])))
     if x["status"] == "er_accepted_override" and not x["override"]:
         raise Stop(1, ui("erc_cl_override_bad", file=x["shown"], v1=st("er_accepted_override")))
     head = git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or ""
     if head != x["cycle_branch"]:
         raise Stop(1, ui("erc_cl_branch", head=head or "—", branch=x["cycle_branch"]))
     pr = fetch(root, args.conventions, x["pr"])
-    if pr["state"] != "merged" or not (accepted(pr) or x["override"]):
+    if pr["state"] != "merged" or not (accepted_by(pr) or x["override"]):
         raise Stop(1, ui("erc_cl_not_accepted", pr=x["pr"], url=x["url"] or "—", state=pr["state"]))
     if not pr["merge_sha"] or run(["git", "merge-base", "--is-ancestor", pr["merge_sha"], "HEAD"],
                                   cwd=root).returncode != 0:
         raise Stop(1, ui("erc_cl_not_ancestor", sha=(pr["merge_sha"] or "—")[:12], branch=x["cycle_branch"]))
-    bad = doc_changes_outside_header(root, cycle, args.phase, pr["merge_sha"])
-    if bad:
-        raise Stop(1, ui("erc_cl_doc_changed", doc=(cycle / DOC[args.phase]).as_posix(), sha=pr["merge_sha"][:12],
-                         n=len(bad), first=bad[0], cmd=commands("/as-external-review-create")))
-    return 0, {"pr": x["pr"], "text": ui("erc_cl_ok", pr=x["pr"], phase=args.phase)}
-
-
-# ── feedback ────────────────────────────────────────────────────────────────
-
-def feedback(args, root, cycle):
-    phase = args.phase or open_review(cycle, args.pr, root)
-    files, x = phase_review(cycle, phase, args.pr, root)
-    if x is None:
-        raise Stop(1, ui("erc_no_open_review", cycle=cycle.as_posix()))
-    pr = fetch(root, args.conventions, x["pr"])
-    new = [f for f in pr["feedback"] if f["id"] not in x["processed"]]
-    data = {"phase": phase, "pr": x["pr"], "url": x["url"] or pr["url"], "file": x["shown"],
-            "pr_state": pr["state"], "accepted": accepted(pr), "author": pr["author"],
-            "approved": bool([w for w in pr["approvers"] if w != pr["author"]]), "merged_by": pr["merged_by"],
-            "head_sha": pr["head_sha"], "merge_sha": pr["merge_sha"], "round": x["rounds"] + 1,
-            "next_item": f"R{len(x['items']) + 1:02d}", "feedback": new}
-    lines = [ui("erc_fb_head", pr=x["pr"], state=pr["state"], n=len(new))]
-    for f in new:
-        where = f"{f['path']}:{f['line']}" if f["path"] else "—"
-        lines.append(f"- `{f['id']}` {f['author']} ({f['kind']}, {where}): {(f['body'] or '').strip()[:400]}")
-    data["text"] = "\n".join(lines)
-    return 0, data
+    return 0, {"pr": x["pr"], "text": ui("erc_cl_ok", pr=x["pr"], phase=phase)}
 
 
 # ── belépés ─────────────────────────────────────────────────────────────────
 
+MODES = {"status": status, "lock": lock, "can-create": can_create, "feedback": feedback, "close": close,
+         "reject": reject, "can-close": can_close}
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "erc_doc"))
-    ap.add_argument("mode", choices=("status", "can-create", "can-close", "feedback"), help=ui("erc_h_mode"))
+    ap.add_argument("mode", choices=tuple(MODES), help=ui("erc_h_mode"))
     ap.add_argument("--cycle", required=True, help=ui("erc_h_cycle"))
-    ap.add_argument("--phase", choices=PHASES, help=ui("erc_h_phase"))
+    ap.add_argument("--phase", choices=("02", "03a", "03b"), help=ui("erc_h_phase"))
     ap.add_argument("--pr", type=lambda v: int(str(v).rstrip("/").split("/")[-1].lstrip("#!")), help=ui("erc_h_pr"))
+    ap.add_argument("--override", help=ui("erc_h_override"))
     ap.add_argument("--conventions", default="conventions.md")
     ap.add_argument("--json", action="store_true", help=ui("erc_h_json"))
     args = ap.parse_args()
@@ -613,9 +908,8 @@ def main():
     if not cycle.is_dir():
         print(ui("erc_no_cycle", cycle=cycle.as_posix()), file=sys.stderr)
         return 2
-    handler = {"status": status, "can-create": can_create, "can-close": can_close, "feedback": feedback}[args.mode]
     try:
-        code, data = handler(args, root, cycle)
+        code, data = MODES[args.mode](args, root, cycle)
     except Stop as s:
         code, data = s.code, {"error": s.text, "text": s.text}
     if args.json:

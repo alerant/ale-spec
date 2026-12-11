@@ -23,6 +23,7 @@ scripts:
   - "scripts/roadmap-close.py — closing the cycle in the roadmap (✅), before the merge"
   - "scripts/secrets-check.py — before the closing commit: no tracked secret file under .alespec-secrets/"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/file-writes.md"
 ---
 # 09b — Merge (with the validation of the PR round)
@@ -228,6 +229,10 @@ _(Bitbucket: the access command of `conventions.md`. The merge type comes from t
 > <!-- INCLUDE:lang/09-merge.md#RD8-merge-megerosites -->
 
 ### Halt — the validation or a gate did not let it through
+
+<!-- INCLUDE-TRAINING:shared/training-stop-accept.md -->
+
+**The training acceptance here (only in a training installation):** if the failure description is under `test-report/pr-validate/`, the question comes before point 1. **On a yes:** point 1 (restoring the bump) is **left out**; the commit of point 2 goes onto the cycle branch with the record; point 3 (`after_merge --stopped`) does not run; then the *3. Mergeability* step comes — the script of the PR round sees the round as let through with the record. **On a no**, and if the stop has no failure description (a gate stopped), the points in order.
 
 1. **Restore the bump** — the halted round does not take the `VERSION` along, otherwise it would conflict with the main branch moving ahead in the meantime; the re-run after the fix recomputes it:
    ```bash

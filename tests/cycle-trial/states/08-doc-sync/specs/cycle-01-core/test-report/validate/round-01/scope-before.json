@@ -1,0 +1,24 @@
+{
+  "cycle": "specs/cycle-01-core",
+  "head": "ffafeeb678797c72e418a074959ec1995893929a",
+  "stash": "82d51477dc1aabc26d1fa43d4e9e1db33887f0e6",
+  "dirty": {
+    "specs/cycle-01-core/tasks.md": "53d9c40acb68d927d6bc6719ad19edb21f4016f442b7cf4f33db7dcfc3f30ff4",
+    "specs/cycle-01-core/validate-input-from-prev.md": "40ac54fb6377ae48db5e714aef95882067678c7df36a3d9d4eeff77c096420ee",
+    "specs/cycle-01-core/test-report/validate/failure-counter.json": "653be1eb759d01c3e6a4f27bed7a73479fc192c4332f93f93980c292ba2165b4",
+    "specs/cycle-01-core/test-report/validate/round-01/close.json": "c395b136a28e81ee237e9799edbca3fb107f46798697e165180a16e7fbd4e29b",
+    "specs/cycle-01-core/test-report/validate/round-01/code-review.md": "515bda67cf5da36be842ffe23785da5b5820e3280c753207ef0baa28408ea07e",
+    "specs/cycle-01-core/test-report/validate/round-01/integration/TEST-org.example.tariffchange.order.ServiceStartupTest.xml": "9d38087227c06e1cf410aa66d42ef16f796b8cd746506e24f7ae4cd6e641a6ed",
+    "specs/cycle-01-core/test-report/validate/round-01/integration/TEST-org.example.tariffchange.order.api.OrderApiTest.xml": "eeb0c10ab55a6a6af7286302825ab7e75eb0f75a7161daea50e75a157ecaff46",
+    "specs/cycle-01-core/test-report/validate/round-01/integration/TEST-org.example.tariffchange.order.api.OrderWithoutPeersTest.xml": "6a36b9339b400f15490eb91c3689418ddf317ff6957c6a1305c5f1784fa5170f",
+    "specs/cycle-01-core/test-report/validate/round-01/plugins/before_validate/plugin-run-summary.json": "1d06ee050060447be1adde51889eaca2a83779f70e537568451a7a47e81237b6",
+    "specs/cycle-01-core/test-report/validate/round-01/plugins/before_validate/plugin-run.json": "805557ff71ddfec17d09a9fd35708f94315f867b9848f9c7662f98118f20e1e2",
+    "specs/cycle-01-core/test-report/validate/round-01/plugins/validate_scan/plugin-run-summary.json": "4fb597e7ea142033d07b5cffb2e47292f907da8c96ac23d014738da92a23dbcd",
+    "specs/cycle-01-core/test-report/validate/round-01/plugins/validate_scan/plugin-run.json": "87ef54a594f005064b31a3c978f588333743f01c9a07b3ef7ffb650d008cc3f6",
+    "specs/cycle-01-core/test-report/validate/round-01/results.json": "7637841056d795d181351382cb4d5e01331f6a34a4d25d98d82f4f8b6a85564d",
+    "specs/cycle-01-core/test-report/validate/round-01/unit/TEST-org.example.tariffchange.order.domain.OrderRulesTest.xml": "4ecf7e7d96228129d095299bb1478086823bd359ad14f27ccf5b16f997c07c63",
+    "specs/cycle-01-core/test-report/validate/round-01/unit/TEST-org.example.tariffchange.order.domain.OrderServiceTest.xml": "0b875261bbd2a29f3ff9f7ca8dc8ac40e9545818882c9bd969ca7d207829595b",
+    "specs/cycle-01-core/test-report/validate/round-01/validate-task.md": "2ecd171e9e8ccf5e6e4d878a7dee684be0c3cc9119a0d6bfc10a057c6c4b6d69",
+    "specs/cycle-01-core/test-report/validate/validation-report.md": "4d84e2f70234a91edeb4cdf678bcae715a1aa5aad0b70f0b310dba51046233d0"
+  }
+}

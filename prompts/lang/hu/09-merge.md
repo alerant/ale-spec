@@ -27,10 +27,10 @@ python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result pass --cycle
 
 _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a parancs a roadmap szerint EGY:_
 > `Commit: <azonosító> — <üzenet>`
-> <a roadmapon van következő, nyitott ciklus: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> <a roadmap következő ciklusa már meg van nyitva (van mappája): <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | csak tervezett, vagy nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *Az új ciklus megkezdése előtt mindenképpen futtass egy `/clear` parancsot a kontextus kiürítéséhez, majd használd ezt a parancsot:*
 > ```
-> <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
+> <megnyitott következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | tervezett, vagy nincs: /as-add-cycles>
 > ```
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_
@@ -197,10 +197,10 @@ python3 <platform-scripts-mappa>/phase-close.py --phase 09b --result pass --cycl
 
 _Ha a script nem futtatható, a farok kézzel, ugyanebben a sorrendben — a parancs a roadmap szerint EGY:_
 > `Commit: <azonosító> — <üzenet>`
-> <a roadmapon van következő, nyitott ciklus: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> <a roadmap következő ciklusa már meg van nyitva (van mappája): <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | csak tervezett, vagy nincs: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *A következő ciklus megkezdése előtt futtass egy `/clear` parancsot:*
 > ```
-> <van következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | nincs: /as-add-cycles>
+> <megnyitott következő ciklus: /as-write-spec input: @specs/roadmap.md, ciklus: cycle-NN-<cycle-name> | tervezett, vagy nincs: /as-add-cycles>
 > ```
 
 _Hibajavító ciklusnál, ha a `bugfix-01/bug-report.md` `Felfüggesztett ciklus` mezője egy ciklust nevez meg, és az még felfüggesztve áll, a parancs helyett a folytatása:_

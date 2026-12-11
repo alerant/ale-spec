@@ -21,20 +21,23 @@ for every `mcp` instance; the instance's `instructions.md` says what this partic
 1. Read the input file (`input.json`). Note `action`, `point`, `cycle` (`id`, `dir`,
    `base_commit`, `head_commit`, `round` at `validate_scan`), `project_root` and `out_dir`
    (relative to `project_root`). The answer goes to `<out_dir>/result.json`.
-2. Read the instance's config, `.alespec-plugins/<instance>/config.json` (the instance name is
-   `plugin.name` in the input). Its `plugin_settings` hold:
-   - `server` — the MCP server's name as configured on this platform;
+2. Read the instance's config, `<instance_dir>/config.json` (`instance_dir` is in the input, relative
+   to `project_root`: `.alespec-plugins/instance/<instance>`). Its `plugin_settings` hold:
+   - `server` — the MCP server's name; it is shared by every agent of the project, and a client may
+     show it with its own prefix (e.g. the Claude connector `claude.ai Atlassian` for `atlassian`):
+     if no server is named exactly so, the one whose name ends with it (case ignored) is the server;
    - `tools` — the list of tools you may call (for example a search and a page fetch);
    - `tool` — the short form for one tool; when both `tool` and `tools` are set, `tools` is valid;
    - `max_calls` — the most tool calls in one run (default 10 when missing);
    - `check_tool` — optional, a cheap tool used by `action: check`;
    - `instructions` — the task file's name in the instance folder (default `instructions.md`);
    - any further keys the instance's instructions refer to (a notebook URL, a project key, ...).
-3. Read the instance's task file, `.alespec-plugins/<instance>/<instructions>`.
-4. Check the settings yourself (the runner does not): the allowed tools are `tools`, or `[tool]`
-   when `tools` is missing or empty; `max_calls` is a positive whole number (missing → 10). If
+3. Read the instance's task file, `<instance_dir>/<instructions>`.
+4. Check the settings yourself (the runner does not): the allowed tools are those of `tools` (or
+   `[tool]` when `tools` is missing or empty) that the server offers in this session — the list may
+   name the tools of several agents' clients; `max_calls` is a positive whole number (missing → 10). If
    `server` is empty, neither `tool` nor `tools` is set, `max_calls` is not a positive whole
-   number, or any allowed tool is not visible to you in this session, write `FAIL_FATAL` (see
+   number, or none of the listed tools is visible to you in this session, write `FAIL_FATAL` (see
    "Answers when something is missing") and go to step 8.
 5. Compose the tool's arguments as the task file says. You may read any file of the cycle
    (`cycle.dir`: the spec, the plan, the reports, `failed-validation-NN.md`, other plugins'
@@ -90,8 +93,11 @@ for every `mcp` instance; the instance's `instructions.md` says what this partic
 - `server` not set, or neither `tool` nor `tools` set, or `max_calls` not a positive whole
   number → `FAIL_FATAL`, message `the instance has no MCP server / tool configured` (or `max_calls
   must be a positive whole number`), instructions `./alespec plugin update <instance>`.
-- A tool of `tools` (or `tool`) is not among the server's visible tools → `FAIL_FATAL`, message
-  `MCP tool <tool> is not available on <server>`, instructions `./alespec plugin update <instance>`.
+- None of the tools of `tools` (or `tool`) is among the server's visible tools → `FAIL_FATAL`,
+  message `none of the MCP tools <tools> is available on <server>`, instructions
+  `./alespec plugin update <instance>`. The list may name the tools of several agents' clients
+  (the same server names them differently): the allowed tools are those of the list that the
+  server offers in this session; one it does not offer is not a failure.
 - The server is set but its tools are not visible in this session → `FAIL_FATAL`, message
   `MCP server <server> is not available in this session`, instructions: add the server to this
   platform's MCP settings (for example `.mcp.json` in the project root for Claude Code), restart
@@ -110,9 +116,9 @@ the check. Do this:
 2. If `check_tool` is set, call it (no arguments unless the task file says otherwise). A normal
    reply → `PASS`; an error or a login problem → `FAIL_FATAL` with the server's message and the
    next step.
-3. Check that the server's tools are visible in this session and that every allowed tool (each
-   element of `tools`, or `tool`) is among them → `PASS` (when `check_tool` also passed);
-   otherwise `FAIL_FATAL` naming the missing tool, as above.
+3. Check that the server's tools are visible in this session and that at least one tool of
+   `tools` (or `tool`) is among them → `PASS` (when `check_tool` also passed); otherwise
+   `FAIL_FATAL`, as above.
 4. Tell the developer the result in one line, with the instructions on `FAIL_FATAL`. Write a
    `result.json` only when an input file with `action: check` was given (into its `out_dir`).
    Never change the config during the check.

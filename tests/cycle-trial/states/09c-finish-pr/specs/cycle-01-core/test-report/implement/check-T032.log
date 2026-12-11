@@ -1,0 +1,6 @@
+$ mvn -q test -Dgroups=unit '-Dtest=OrderServiceTest#m1_1_06_listEmptyAndInvalid' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:31:03
+# exit: 0 (2.1 s)
+
+08:31:05.545 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-3333 count=0

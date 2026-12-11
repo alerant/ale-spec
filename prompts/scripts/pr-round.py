@@ -225,7 +225,9 @@ def _green_round(cycle, folder="validate"):
     last = last_closed_round(cycle, folder)
     if last is None:
         return None, None, None, ui("prr_run_no_round")
-    if last["type"] not in ("full", "support") or "pass" not in last["result"]:
+    import training_banner
+    accepted = training_banner.training_accepted(cycle, folder)
+    if (last["type"] not in ("full", "support") or "pass" not in last["result"]) and not accepted:
         return last, None, None, ui("prr_run_not_green", v1=last['num'])
     if last["type"] == "support":
         product, why = support_round_product(cycle)

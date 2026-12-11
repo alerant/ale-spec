@@ -181,7 +181,11 @@ show_welcome() {
 }
 
 # ── 1. lépés: Projekt mappa bekérése ────────────────────────────────────────
+# `$1` = back: a 0. lépés menüjéből (vagy a 3-as pont fájáról) jöttünk — terminálon az Esc oda visszalép
+# (1-es visszatérés); különben a kérdés csak érvényes mappával tér vissza.
 ask_project_path() {
+  local back=0
+  [[ "${1:-}" == "back" ]] && keys_available && back=1
   step "Step 1: Project folder"
   echo ""
   echo -e "  ${GRAY}Enter the root folder of the target project."
@@ -204,12 +208,25 @@ ask_project_path() {
     fi
     echo ""
   fi
+  if [[ ${back} -eq 1 ]]; then
+    echo -e "  ${GRAY}${BOLD}Esc${RESET}${GRAY} = back to the previous screen.${RESET}"
+    echo ""
+  fi
 
+  local rc
   while true; do
-    echo -ne "  ${MAGENTA}❯${RESET} Project folder: "
-    # Előtöltés nélkül: a `read -i` a bash 4-ben jelent meg, a macOS gyári bash-e 3.2 —
-    # az üres Enter ezért a kiírt legutóbbi helyet fogadja el (mint a Windows-ágon).
-    read -e -r project_path
+    if [[ ${back} -eq 1 ]]; then
+      rc=0
+      read_path_line "  ${MAGENTA}❯${RESET} Project folder: " || rc=$?
+      [[ ${rc} -eq 2 ]] && return 1
+      [[ ${rc} -eq 1 ]] && { error "No input — cancelled."; exit 1; }
+      project_path="${REPLY_LINE}"
+    else
+      echo -ne "  ${MAGENTA}❯${RESET} Project folder: "
+      # Előtöltés nélkül: a `read -i` a bash 4-ben jelent meg, a macOS gyári bash-e 3.2 —
+      # az üres Enter ezért a kiírt legutóbbi helyet fogadja el (mint a Windows-ágon).
+      read -e -r project_path
+    fi
     if [[ -z "${project_path}" && -n "${last_path}" ]]; then
       project_path="${last_path}"
     fi
@@ -255,6 +272,67 @@ keys_available() {
 }
 
 PENDING_INPUT=""   # egy, az Esc után már beolvasott, de nem hozzá tartozó karakter
+# A mappa bekérése terminálon, Esc-kel: a `read -e` (readline) az Esc-et nem adja vissza, ezért a
+# sort itt állítjuk össze billentyűnként — betű, Backspace, Tab (mappa-kiegészítés; a második Tab
+# kiírja a lehetőségeket), Enter. `$1` a prompt. Kimenet a `REPLY_LINE`-ban; visszatérés: 0 = Enter,
+# 1 = nincs bemenet (EOF, Ctrl-D üres sorban), 2 = Esc (vissza az előző képernyőre).
+read_path_line() {
+  local prompt="$1" buf="" c rest t=1 tabs=0 cands=() common x i
+  [[ "${BASH_VERSINFO[0]}" -ge 4 ]] && t=0.05
+  REPLY_LINE=""
+  printf '%b' "${prompt}"
+  while true; do
+    if [[ -n "${PENDING_INPUT:-}" ]]; then
+      c="${PENDING_INPUT}"; PENDING_INPUT=""
+      [[ "${c}" == $'\n' ]] && c=""
+    elif ! IFS= read -rsn1 c; then
+      [[ -n "${buf}" ]] && { echo ""; REPLY_LINE="${buf}"; return 0; }
+      echo ""; return 1
+    fi
+    [[ "${c}" == $'\t' ]] || tabs=0
+    case "${c}" in
+      $'\033')
+        if IFS= read -rsn1 -t "${t}" rest; then
+          # egy billentyű-szekvencia (nyíl, Home…) — elnyeljük, a sor nem változik
+          if [[ "${rest}" == "[" || "${rest}" == "O" ]]; then
+            while IFS= read -rsn1 -t "${t}" rest; do [[ "${rest}" =~ [A-Za-z~] ]] && break; done
+          fi
+          continue
+        fi
+        echo ""; return 2 ;;
+      "") echo ""; REPLY_LINE="${buf}"; return 0 ;;
+      $'\004') [[ -z "${buf}" ]] && { echo ""; return 1; } ;;
+      $'\177'|$'\b')
+        if [[ -n "${buf}" ]]; then buf="${buf%?}"; printf '\b \b'; fi ;;
+      $'\t')
+        tabs=$((tabs + 1))
+        x="${buf/#\~/$HOME}"
+        cands=()
+        while IFS= read -r i; do [[ -n "${i}" ]] && cands+=("${i}"); done < <(compgen -d -- "${x}" 2>/dev/null)
+        [[ ${#cands[@]} -gt 0 ]] || continue
+        if [[ ${#cands[@]} -eq 1 ]]; then
+          common="${cands[0]}/"
+        else
+          common="${cands[0]}"
+          for i in "${cands[@]}"; do
+            while [[ "${i#"${common}"}" == "${i}" ]]; do common="${common%?}"; done
+          done
+        fi
+        [[ "${x}" != "${buf}" && "${common#"${HOME}"}" != "${common}" ]] && common="~${common#"${HOME}"}"
+        if [[ "${#common}" -gt "${#buf}" ]]; then
+          buf="${common}"; tabs=0
+        elif [[ ${tabs} -ge 2 ]]; then
+          echo ""
+          for i in "${cands[@]:0:40}"; do printf '    %s/\n' "${i##*/}"; done
+          [[ ${#cands[@]} -gt 40 ]] && printf '    … (%d)\n' "${#cands[@]}"
+          tabs=0
+        fi
+        printf '\r\033[K%b%s' "${prompt}" "${buf}" ;;
+      *) buf+="${c}"; printf '%s' "${c}" ;;
+    esac
+  done
+}
+
 KEY=""
 # Egy billentyű a `KEY`-be: up · down · space · enter · back (Esc, b) · quit (q) · other · eof.
 read_key() {
@@ -312,14 +390,41 @@ show_frame() {
   fi
 }
 
+# A fa elhagyása: a kurzor vissza; visszalépéskor (Esc / b) a fa képe letörölve, hogy az 1/2/3 kérdés
+# tiszta képernyőn álljon, ne a fa alatt.
+tree_leave() {
+  [[ -t 1 ]] || return 0
+  if [[ "${TREE_RESULT}" == "back" ]]; then
+    printf '\033[?25h\033[H\033[2J\033[3J'
+  else
+    printf '\033[?25h\n'
+  fi
+}
+
+# Visszalépés egy kérdésről: a képernyő letörölve, felül a logó.
+clear_back() {
+  [[ -t 1 ]] && printf '\033[H\033[2J\033[3J'
+  show_logo
+}
+
+# A 3-as pont fájának teteje gyakorló módban: ami itt újratelepül, gyakorló lesz.
+training_tree_banner() {
+  [[ "${TRAINING_MODE}" -eq 1 ]] || return 0
+  echo -e "  ${RED}${BOLD}TRAINING MODE (--training-mode) — whatever you reinstall here becomes a training installation.${RESET}"
+  echo -e "  ${RED}Do not use it in production.${RESET}"
+  echo ""
+}
+
 TREE_RESULT=""   # start · pick · back · quit
 TREE_MARKED=""
 # A 2-es pont: a pipálós fa. Enter: indítás; Esc / b: vissza az 1/2/3 kérdésre; q: kilépés.
+# Az első argumentum (ha van) a kezdő jelölés: a gyakorló módos kérdésre adott „nem” után a pipák megmaradnak.
 tree_update() {
   local out cursor=1 total marked msg="" frame
   out="$(history_helper rows "${SCRIPT_DIR}" --mode update)"
   total="$(plan_value "$(printf '%s\n' "${out}" | grep '^ROWS ')" n)"
   marked="$(plan_value "$(printf '%s\n' "${out}" | grep '^ROWS ')" marked)"
+  [[ -n "${1:-}" ]] && marked="$1"
   [[ -t 1 ]] && { printf '\033[?25l\033[H\033[2J'; trap 'printf "\033[?25h"' EXIT; }
   while true; do
     frame="$(
@@ -354,8 +459,29 @@ tree_update() {
       *) ;;
     esac
   done
-  [[ -t 1 ]] && printf '\033[?25h\n'
+  tree_leave
   return 0
+}
+
+# A 2-es pont indítása előtt: ha a kipipáltak közt gyakorló módú ágens van, figyelmeztet, hogy az
+# gyakorló marad (a tömeges frissítés a saját beállításait tartja), és rákérdez. 0: indulhat, 1: vissza a fára.
+confirm_training_kept() {
+  local list
+  list="$(history_helper training "${SCRIPT_DIR}" "--marked=$1" | sed -n 's/^TRAINING //p')"
+  [[ -n "${list}" ]] || return 0
+  echo ""
+  echo -e "  ${RED}${BOLD}At least one ticked agent is in TRAINING MODE, and it stays in training mode after the update:${RESET}"
+  while IFS= read -r line; do
+    echo -e "    ${RED}- ${line}${RESET}"
+  done <<< "${list}"
+  echo -e "  ${GRAY}To install it normally, choose option 3 (without --training-mode).${RESET}"
+  echo ""
+  echo -ne "    ${YELLOW}?${RESET} Start the update anyway? [${BOLD}y${RESET}/${BOLD}n${RESET}, n = back to the tree]: "
+  read_line || { echo ""; error "No input — cancelled."; exit 1; }
+  case "$(lower "${REPLY_LINE//[[:space:]]/}")" in
+    y|yes|i|igen) return 0 ;;
+    *) return 1 ;;
+  esac
 }
 
 # A 3-as pont: ugyanaz a fa pipák nélkül; egy ágens, vagy az utolsó sor („megadom az útvonalat”).
@@ -368,6 +494,7 @@ tree_select() {
     frame="$(
       step "Option 3: reinstall one project with new settings"
       echo ""
+      training_tree_banner
       echo -e "  ${GRAY}Choose an agent: every question of the installation offers its current setting.${RESET}"
       echo ""
       history_helper draw "${SCRIPT_DIR}" --mode select --cursor "${cursor}"
@@ -394,7 +521,7 @@ tree_select() {
       *) ;;
     esac
   done
-  [[ -t 1 ]] && printf '\033[?25h\n'
+  tree_leave
   return 0
 }
 
@@ -436,22 +563,43 @@ opening_menu() {
     step "Step 0: ale-spec is already installed on this machine"
     echo ""
     echo -e "  ${CYAN}1)${RESET} install into a new project ${GRAY}[default]${RESET}"
-    echo -e "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+    # Gyakorló módban a 2-es pont szürke és nem választható: a tömeges frissítés a saját beállításokat tartja.
+    if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+      echo -e "  ${GRAY}2) update the existing installations in bulk (not available in training mode)${RESET}"
+    else
+      echo -e "  ${CYAN}2)${RESET} update the existing installations in bulk ${GRAY}(settings unchanged)${RESET}"
+    fi
     echo -e "  ${CYAN}3)${RESET} reinstall one project with new settings"
     echo ""
-    echo -ne "  ${MAGENTA}❯${RESET} Choice [1-3, Enter = 1]: "
+    local choices="1-3"
+    [[ "${TRAINING_MODE}" -eq 1 ]] && choices="1 or 3"
+    echo -ne "  ${MAGENTA}❯${RESET} Choice [${choices}, Enter = 1, ${BOLD}q${RESET} = quit]: "
     if ! read_line; then
       echo ""; error "No input — cancelled."; exit 1
     fi
     choice="${REPLY_LINE//[[:space:]]/}"
     case "${choice}" in
-      ""|1) return 0 ;;
+      ""|1)
+        # a mappa már itt: az Esc a menüre lép vissza (tiszta képernyővel)
+        if [[ -n "${PROJECT_PATH}" ]] || ask_project_path back; then return 0; fi
+        clear_back
+        continue
+        ;;
       2)
-        tree_update
-        case "${TREE_RESULT}" in
-          back) continue ;;
-          quit) info "Cancelled — nothing was installed."; exit 0 ;;
-        esac
+        if [[ "${TRAINING_MODE}" -eq 1 ]]; then
+          warn "Option 2 is not available in training mode — choose 1 or 3."
+          continue
+        fi
+        local preset=""
+        while true; do
+          tree_update "${preset}"
+          case "${TREE_RESULT}" in
+            back) continue 2 ;;
+            quit) info "Cancelled — nothing was installed."; exit 0 ;;
+          esac
+          confirm_training_kept "${TREE_MARKED}" && break
+          preset="${TREE_MARKED}"
+        done
         step "Updating the installations"
         echo ""
         rc=0
@@ -459,16 +607,21 @@ opening_menu() {
         exit "${rc}"
         ;;
       3)
-        tree_select
-        case "${TREE_RESULT}" in
-          back) continue ;;
-          quit) info "Cancelled — nothing was installed."; exit 0 ;;
-        esac
-        apply_picked_agent "${TREE_MARKED}"
-        return 0
+        while true; do
+          tree_select
+          case "${TREE_RESULT}" in
+            back) continue 2 ;;
+            quit) info "Cancelled — nothing was installed."; exit 0 ;;
+          esac
+          apply_picked_agent "${TREE_MARKED}"
+          [[ -n "${PROJECT_PATH}" ]] && return 0
+          # a „nincs a listán” sor: a mappa kézzel; az Esc vissza a fára
+          ask_project_path back && return 0
+          PATH_NO_DEFAULT=0
+        done
         ;;
       q|Q) info "Cancelled — nothing was installed."; exit 0 ;;
-      *) warn "Please choose 1, 2 or 3." ;;
+      *) warn "Please choose ${choices}, or q to quit." ;;
     esac
   done
 }
@@ -1845,6 +1998,18 @@ check_python() {
   fi
 }
 
+# The other tools of the framework (after Python): from the table of the install helper
+# (`--check-prereqs`, the `.ps1` calls the same). It never stops: a missing or old tool is a warning
+# (`warn`), one needed only for the PDF export is information (`info`). Without arguments the general
+# tools; after the choices the command of the chosen agent and git provider.
+check_prerequisites() {
+  local level text
+  while IFS=$'\t' read -r level text; do
+    [[ -n "${level}" ]] || continue
+    if [[ "${level}" == "info" ]]; then info "${text}"; else warn "${text}"; fi
+  done < <(python3 "${SCRIPT_DIR}/prompts/scripts/install-helper.py" --check-prereqs "$@" 2>/dev/null || true)
+}
+
 main() {
   parse_args "$@"
   check_python
@@ -1863,6 +2028,7 @@ main() {
   check_legacy_antigravity_flag
   show_logo
   show_welcome
+  check_prerequisites
   [[ "${NON_INTERACTIVE}" -eq 1 ]] || opening_menu
   [[ -n "${PROJECT_PATH}" ]] || ask_project_path
   [[ -n "${PLATFORM_CHOICE}" ]] || ask_agent_platform
@@ -1873,6 +2039,7 @@ main() {
   ask_sdd_mode
   check_training_mode
   check_git_provider
+  check_prerequisites "${PLATFORM_CHOICE}" "${GIT_PROVIDER_CHOICE}"
   ask_default_agent
   build_helper_ci_args
   install_platforms

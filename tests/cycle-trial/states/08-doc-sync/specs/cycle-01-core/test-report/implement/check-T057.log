@@ -1,0 +1,5 @@
+$ mvn -q -DskipTests package
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:34:48
+# exit: 0 (1.8 s)
+

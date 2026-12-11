@@ -1,0 +1,11 @@
+{
+  "verdict": "CLEAN",
+  "changed": [
+    "specs/cycle-01-core/tasks.md",
+    "specs/cycle-01-core/test-report/validate/round-02/check-log.md",
+    "specs/cycle-01-core/test-report/validate/round-02/validate-task.md",
+    "src/main/java/org/example/tariffchange/order/api/ApiExceptionHandler.java",
+    "src/test/java/org/example/tariffchange/order/api/OrderApiTest.java"
+  ],
+  "outside": []
+}

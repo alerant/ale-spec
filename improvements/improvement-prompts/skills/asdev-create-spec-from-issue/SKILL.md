@@ -75,9 +75,10 @@ the bug-fix template, in the User's language; after the two machine lines of the
 the **`> **Source:** <issue-URL>`** line (Hungarian: `Forrás:`; for several issues separated
 by commas; when starting from a file the line is left out and the file's path goes into the
 goal paragraph) — `improvement-gate.py issues <list>` reads it at merge —, then the project's
-code and the report's version. The Documentation section with grep measurement; 6.1 Testing
-with the `framework-test` block (`type: auto`, `e2e` only on request) and the output of
-`python3 tests/run-framework-test.py --auto --dry-run --plan <list>`.
+code and the report's version. The Documentation section with grep measurement — a row for every decision
+(`asdev-common.md` 6.; `improvement-gate.py doc-check <list>` green before the commit); 6.1 Testing
+with the `framework-test` block (`type: targeted`; a cycle trial is asked at the end of the
+implementation) and the reasoning: which cases the round's diff will select.
 
 ```bash
 python3 improvements/scripts/improvement-status.py

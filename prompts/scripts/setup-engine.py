@@ -363,21 +363,28 @@ def detect(root):
         refs.setdefault("api", p.name)
     f["refs"] = refs
     # egy `knowledge-base` példány a `Company knowledge base` sorát olvassa: ilyenkor a sor nem `—`
-    f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("*/config.json"))
-    # a meglévő `conventions.md` sorai (a `plugins-only` félkész fájlban a pluginok írták az LLD / HLD / tudásbázis /
-    # Confluence sorát): a referencia-kérdések ezt ajánlják, különben a `—` válasz felülírná
+    f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("instance/*/config.json"))
+    f["kb_instance_url"] = _kb_instance_root(root)
+    # a meglévő `conventions.md` sorai (szakasz-módban és frissítéskor): a referencia-kérdések ezt ajánlják, ha
+    # plugin-példány nem ad értéket, különben a `—` válasz felülírná
     conv = root / "conventions.md"
     f["conv_lines"] = {m.group(1).strip(): m.group(2).strip()
                        for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", _read(conv), re.M)} if conv.is_file() else {}
     f["conv_fields"] = {k: _conv_field(_read(conv), k) for k in
                         ("f_deploy_state", "f_trial_deploy_status", "f_https_everywhere", "f_cycle_dev_test")} \
         if conv.is_file() else {}
+    # the plugin instances' own `conventions.md` lines (`to-conventions.json`): the reference questions recommend
+    # them, and `render` writes them (`plugin_conventions.sync`)
+    try:
+        f["inst_lines"], f["inst_owners"], _p = __import__("plugin_conventions").collect(root)
+    except Exception:       # a broken instance must not stop the setup: `plugin check` reports it
+        f["inst_lines"], f["inst_owners"] = {}, {}
     f["top_dirs"] = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")
                            and p.name not in ("node_modules", "test-runs", "export"))
     readme = _read(root / "README.md")
     para = [b.strip() for b in re.split(r"\n\s*\n", re.sub(r"^#.*$", "", readme, flags=re.M)) if b.strip()]
     f["readme_first"] = para[0].replace("\n", " ")[:300] if para else None
-    f["sonar_code"] = (HERE / "plugins" / "sonar-local").is_dir()
+    f["sonar_code"] = (__import__("plugin_loader").code_root() / "sonar-local").is_dir()
     return f
 
 
@@ -652,10 +659,42 @@ def _current_or(qid, key, default):
 
 
 CONV_REFS = {"ref_lld": "lld", "ref_hld": "hld", "ref_kb": "kb", "ref_confluence": "confluence"}
+# the engine's label key → the plugin's line kind (`plugin_conventions.KINDS`)
+INSTANCE_KIND = {"lld": "lld", "hld": "hld", "kb": "knowledge_base", "confluence": "publish"}
+
+
+def _inst_ref(f, key):
+    """The plugin instances' value for the reference line (comma-separated pointers), or None."""
+    v = (f.get("inst_lines") or {}).get(INSTANCE_KIND.get(key, ""))
+    return ", ".join(v) if v else None
+
+
+def _kb_instance_root(root):
+    """The root the `knowledge-base` instance points at, to recommend for the `Company knowledge base` line: the
+    first address of its `standard_pages` — a Confluence page or space address becomes the space's root
+    (`…/wiki/spaces/<KEY>/overview`); any other address as it is. None when there is no such instance or address."""
+    for c in sorted((root / ".alespec-plugins").glob("instance/*/config.json")):
+        try:
+            cfg = json.loads(_read(c))
+        except ValueError:
+            continue
+        if not isinstance(cfg, dict) or cfg.get("plugin") != "knowledge-base":
+            continue
+        for url in (cfg.get("plugin_settings") or {}).get("standard_pages") or []:
+            m = re.match(r"^(https?://[^/?#]+(?:/wiki)?/spaces/[^/?#]+)", str(url))
+            if m:
+                return m.group(1) + "/overview"
+            if re.match(r"^https?://\S+$", str(url)):
+                return str(url)
+    return None
 
 
 def _conv_ref(f, key):
-    """A meglévő `conventions.md` referencia-sorának értéke (egy plugin írta), ha valódi mutató; vagy None."""
+    """A plugin-példányok értéke (`_inst_ref`), különben a meglévő `conventions.md` referencia-sorának értéke, ha
+    valódi mutató; vagy None."""
+    inst = _inst_ref(f, key)
+    if inst:
+        return inst
     v = (f.get("conv_lines") or {}).get(L(key)) or ""
     if not v or v in ("—", "-", "`—`") or _is_undecided(v.strip("`")) or v.startswith(("<", "_")):
         return None
@@ -700,11 +739,12 @@ def static_questions():
         Q("ref_api_guideline", "refs", v_ref, lambda f, a: "—"),
         Q("ref_db", "refs", v_ref, lambda f, a: f["refs"].get("db") or "—"),
         Q("ref_external", "refs", v_ref, lambda f, a: "—"),
-        Q("ref_kb", "refs", v_ref, lambda f, a: _conv_ref(f, "kb") or (None if f.get("kb_instance") else "—")),
+        Q("ref_kb", "refs", v_ref, lambda f, a: _conv_ref(f, "kb") or f.get("kb_instance_url")
+          or (None if f.get("kb_instance") else "—")),
         Q("ref_confluence", "refs", v_ref, lambda f, a: _conv_ref(f, "confluence") or "—"),
         Q("test_conventions", "test_conventions", v_test_conventions, lambda f, a: None),
         # ── a javasolt értékes tábla (T-sorok; `undecided` mondható) ──
-        Q("report", "report", v_report, lambda f, a: UNDECIDED, table="T02"),
+        Q("report", "report", v_report, lambda f, a: default_report(a), table="T02"),
         Q("pr_submission", "review_and_merge", v_choice("yes", "no", UNDECIDED),
           lambda f, a: "no" if a.get("provider") == "local" else ("yes" if f["sdd_mode"] == "centralized" else "no"),
           when=_vcs, table="T03", options=("yes", "no", UNDECIDED)),
@@ -890,6 +930,46 @@ def run_result(cat, a):
     return "—", "—"
 
 
+def default_report(a):
+    """A T02 ajánlása: a kategóriák sorai, amelyeknek van riport-fájlja (`run_result`) — `kategória | kategória |
+    eszköz | parancs | artefaktum; …` (a `planned` parancs a tervezett alakjával); ha egyiknek sincs, `undecided`
+    (a kódterv belépője ezen megáll — az ok és a záró üzenet kimondja)."""
+    from doc_parsers import planned_command
+    rows = []
+    found = [(cat, (a.get(f"run_command.{cat}") or "").strip().strip("`"), run_result(cat, a)[0],
+              (stack_for(cat, a) or {}).get("test_framework") or (stack_for(cat, a) or {}).get("build_tool"))
+             for cat in _cats(a)] or _conv_run_rows()
+    for cat, cmd, result, tool in found:
+        cmd = planned_command(cmd) if planned_command(cmd) is not None else cmd
+        cells = [cat, cat, tool or "—", cmd, result]
+        if result in ("", "—") or not cmd or any(("|" in c or ";" in c) for c in cells):
+            continue
+        rows.append(" | ".join(cells))
+    return "; ".join(rows) if rows else UNDECIDED
+
+
+def _conv_run_rows():
+    """A szakasz-mód (`/as-project-setup test-report`) sorai, amikor a kategóriák nem válaszok: a meglévő
+    `conventions.md` `## Teszt-futtatás` táblájából — [(kategória, parancs, eredményfájl, eszköz)]; az eszköz a
+    `Backend tesztek` sor."""
+    text = _read(project_root() / "conventions.md")
+    s, e = section_span(text, sec("cv_test_execution")) if text else (0, 0)
+    tool = (_FACTS.get("conv_lines") or {}).get(L("backend_tests"))
+    out, head = [], None
+    for line in text[s:e].splitlines():
+        if not line.startswith("|") or re.match(r"^\|[\s|:-]+\|$", line):
+            continue
+        cells = [c.strip().strip("`") for c in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+        if cells and cells[0] == fld("f_category"):
+            head = len(cells)
+            continue
+        if head and head >= 8 and len(cells) == head and cells[0] and not cells[0].startswith("<"):
+            out.append((cells[0], cells[3], cells[4], tool))
+        elif head and len(cells) != head:
+            head = None
+    return out
+
+
 _FACTS = {}
 
 
@@ -973,6 +1053,11 @@ def recommend(q, facts, answers, proposals):
     value = q["default"](facts, answers)
     if q["id"] == "ref_kb" and value is None:
         return None, ui("se_reason_kb_instance")
+    if q["id"] == "ref_kb" and value == facts.get("kb_instance_url") and not _conv_ref(facts, "kb"):
+        return value, ui("se_reason_kb_from_instance")
+    if q["id"] in CONV_REFS and value and value == _inst_ref(facts, CONV_REFS[q["id"]]):
+        kind = INSTANCE_KIND[CONV_REFS[q["id"]]]
+        return value, ui("se_reason_from_instance", names=", ".join((facts.get("inst_owners") or {}).get(kind, [])))
     if q["id"] in CONV_REFS and value and value == _conv_ref(facts, CONV_REFS[q["id"]]):
         return value, ui("se_reason_conventions")
     if facts.get("update") and q["id"] in UPDATE_ROWS:
@@ -980,6 +1065,8 @@ def recommend(q, facts, answers, proposals):
                                                     "f_trial_deploy_status", "https": "f_https_everywhere",
                                                     "cycle_dev_test": "f_cycle_dev_test"}[q["id"]])
         return value, ui("se_reason_update_current", value=cur or "—")
+    if q["id"] == "report":
+        return value, ui("se_reason_report_undecided" if value == UNDECIDED else "se_reason_report_from_tests")
     if q["id"] == "deploy_state" and facts.get("deploy_globs"):
         return value, ui("se_reason_default_deploy_files", files=", ".join(facts["deploy_globs"]))
     if _fixed_default(q["id"], facts):
@@ -1132,8 +1219,6 @@ def _prefix_for(cat, used):
 def render_conventions(root, a, base_text):
     text = base_text
     lg = lang()
-    # a félkész (`plugins-only`) állapot sora és mondata törlődik
-    text = re.sub(r"^\*\*Setup state:\*\*.*\n(?:\n?_The project setup is not finished.*\n)?", "", text, flags=re.M)
     if "overview" in a:
         text = replace_section_body(text, L("overview"), a["overview"])
     for key in ("language", "runtime", "framework", "package_manager", "build_tool", "containerization"):
@@ -1143,7 +1228,7 @@ def render_conventions(root, a, base_text):
     for qid, key in (("ref_hld", "hld"), ("ref_lld", "lld"), ("ref_api", "api"), ("ref_api_guideline",
                      "api_guideline"), ("ref_db", "db"), ("ref_external", "external"), ("ref_kb", "kb"),
                      ("ref_confluence", "confluence")):
-        if qid in a:
+        if qid in a and not _inst_ref(_FACTS, key):
             text = put(text, L(key), a[qid])
     # a projekt struktúrája (a repó gyökér-mappái)
     if "overview" in a and _FACTS.get("top_dirs"):
@@ -1356,8 +1441,6 @@ def render(root, state, dry_run=False):
                                                            if x.strip()], ""
     conv = root / "conventions.md"
     base = _read(conv) if conv.is_file() and state.get("sections") else template_text(root)
-    if conv.is_file() and not state.get("sections") and "Setup state:" in _read(conv):
-        base = _merge_plugins_only(template_text(root), _read(conv))
     text = render_conventions(root, a, base)
     done = [("conventions.md", "write")]
     writes = {conv: text}
@@ -1395,6 +1478,7 @@ def render(root, state, dry_run=False):
     for path, content in writes.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    sync_instance_lines(root, a)
     for c in plugin_calls:
         r = subprocess.run([sys.executable, str(HERE / "alespec_cli.py"), "plugin", *c["argv"]], cwd=str(root),
                            env=dict(os.environ, ALESPEC_PROJECT=str(root)), capture_output=True, text=True)
@@ -1406,19 +1490,31 @@ def render(root, state, dry_run=False):
     return done, text
 
 
-def _merge_plugins_only(template, half):
-    """A `plugins-only` félkész fájl sorai (a pluginok által írt referenciák) a teljes sablonba."""
-    for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", half, re.M):
-        if _field_re(m.group(1)).search(template):
-            template = put(template, m.group(1), m.group(2))
-    return template
+def sync_instance_lines(root, a):
+    """The plugin instances' own lines into the written `conventions.md` (`plugin_conventions.sync`). A reference
+    answer that differs from the instances' value is the user's decision now: it goes into the instances' files
+    first (an answer of `—` keeps the instances' value)."""
+    pcv = __import__("plugin_conventions")
+    import plugin_loader as pl
+    want, owners, _p = pcv.collect(root)
+    for qid, key in CONV_REFS.items():
+        kind = INSTANCE_KIND[key]
+        given = pcv.clean(a.get(qid) or "")
+        if kind in want and given and given != want[kind]:
+            for name in owners[kind]:
+                folder = pl.instances_dir(root) / name
+                lines = pcv.read(folder)
+                lines[kind] = given
+                pcv.write(folder, lines)
+    pcv.sync(root, prefer="instances")
 
 
 def plugin_plan(root, a):
     """A beállítás plugin-lépései (a `./alespec plugin setup` motorjával): az első futáson a `sonar-local`
     példány, ha a kódja telepítve van és még nincs példánya; a gyors ellenőrzések `command` példányai."""
+    import plugin_loader as pl
     calls = []
-    plugins = root / ".alespec-plugins"
+    plugins = pl.instances_dir(root)
     existing = [p.name for p in plugins.iterdir() if p.is_dir()] if plugins.is_dir() else []
     if not state_sections_global() and _FACTS.get("sonar_code") and not any(n.endswith("-sonar-local")
                                                                               for n in existing):
@@ -1455,8 +1551,6 @@ def run_check(root, state):
     if not conv.is_file():
         return [("✗", ui("se_chk_no_conventions"), f"setup-engine.py render")]
     text = _read(conv)
-    if "Setup state:" in text:
-        out.append(("✗", ui("se_chk_setup_state"), None))
     rc, msg = script("conventions-check.py", "values")
     out.append(("✓" if rc == 0 else "✗", ui("se_chk_values", out=_last(msg)),
                 None if rc == 0 else f"{pre}as-project-setup update"))
@@ -1488,7 +1582,8 @@ def probes(root, a):
             r = subprocess.run([tool, "auth", "status"], capture_output=True, text=True)
             out.append(("✓" if r.returncode == 0 else "⚠", ui("se_probe_access", tool=tool),
                         None if r.returncode == 0 else f"{tool} auth login"))
-    if (root / ".alespec-plugins").is_dir() and any((root / ".alespec-plugins").iterdir()):
+    import plugin_loader as pl
+    if pl.instances_dir(root).is_dir() and any(pl.instances_dir(root).iterdir()):
         r = subprocess.run([sys.executable, str(HERE / "alespec_cli.py"), "plugin", "check", "--all"], cwd=str(root),
                            capture_output=True, text=True, env=dict(os.environ, ALESPEC_PROJECT=str(root)))
         out.append(("✓" if r.returncode == 0 else "⚠", ui("se_probe_plugins", out=_last(r.stdout + r.stderr)),
@@ -1964,6 +2059,8 @@ def cmd_finish(root, state, args):
     print(ui("se_committed", sha=committed) if committed else ui("se_not_committed"))
     for qid, cmd in rows:
         print("  · " + ui("se_open_row", field=ui("se_q_" + qid, category=""), cmd=cmd))
+        if qid == "report":
+            print("    " + ui("se_open_report_blocks", cmd=f"{command_prefix()}as-write-code-plan"))
     for what, cmd in planned_rows(state["answers"]):
         print("  · " + ui("se_planned_row", what=what, cmd=cmd or "—"))
     pc = HERE / "phase-close.py"

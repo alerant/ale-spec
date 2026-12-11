@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""A telepített scriptek rögzített hívás-listája — a kimenet nyelvének ellenőrzéséhez.
+"""A fixed call list of the installed scripts — for checking the language of the output.
 
-Egy friss telepítésben (`claude`, a megadott nyelvpár, centralizált mód a `.ci/`-hez)
-minden telepített script — a beépített pluginok hookjai is — kap egy hibás-argumentumos hívást és
-egy `--help`-et; mellette a
-`cycle-status.py` a minta-projekten, a `.ci/ci-run-skill.sh --selftest` és a
-`.ci/ci-run-review-merge.sh --local --dry-run`. A kimenetben a telepítési útvonal, az
-időbélyeg, a dátum és a commit-azonosító helyőrzőre cserélődik.
+In a fresh installation (`claude`, the given language pair, centralized mode for `.ci/`)
+every installed script — the hooks of the built-in plugins too — gets a call with a bad
+argument and a `--help`; besides these, `cycle-status.py` on the sample project,
+`.ci/ci-run-skill.sh --selftest` and `.ci/ci-run-review-merge.sh --local --dry-run`. In the
+output the installation path, the timestamp, the date and the commit ID are replaced with
+placeholders.
 
-  tests/script_calls.py record  --prompt-lang hu --project-lang hu --out <fájl>
-  tests/script_calls.py compare --prompt-lang hu --project-lang hu --against <fájl>
+  tests/script_calls.py record  --prompt-lang hu --project-lang hu --out <file>
+  tests/script_calls.py compare --prompt-lang hu --project-lang hu --against <file>
 
-A `compare` `exit 1`-gyel lép ki, ha a kimenet eltér (a diff a kimeneten).
+`compare` exits with `exit 1` if the output differs (the diff is printed).
 """
 
 import argparse
@@ -44,7 +44,7 @@ def install(dest, prompt_lang, project_lang):
                           "--ci-agent", "claude-code"],
                          capture_output=True, text=True, stdin=subprocess.DEVNULL)
     if out.returncode != 0:
-        sys.exit(f"a telepítés bukott (rc={out.returncode}):\n{out.stdout}\n{out.stderr}")
+        sys.exit(f"the installation failed (rc={out.returncode}):\n{out.stdout}\n{out.stderr}")
 
 
 def normalise(text, dest):
@@ -92,7 +92,7 @@ def record(prompt_lang, project_lang):
                                      stdin=subprocess.DEVNULL, timeout=TIMEOUT, env=env)
                 body = f"[rc={res.returncode}]\n--- stdout\n{res.stdout}--- stderr\n{res.stderr}"
             except subprocess.TimeoutExpired:
-                body = "[időtúllépés]\n"
+                body = "[timeout]\n"
             parts.append(f"=== {label}\n{normalise(body, dest)}")
         return "\n".join(parts)
     finally:
@@ -116,10 +116,10 @@ def main():
         return 0
     ref = Path(a.against).read_text(encoding="utf-8")
     if ref == text:
-        print(f"✓ a kimenet bájtra egyezik: {a.against}")
+        print(f"✓ the output matches byte for byte: {a.against}")
         return 0
     sys.stdout.writelines(difflib.unified_diff(ref.splitlines(True), text.splitlines(True),
-                                               a.against, "most"))
+                                               a.against, "current"))
     return 1
 
 

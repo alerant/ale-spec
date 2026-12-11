@@ -39,7 +39,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Training version.** This is a training installation of the framework (`--training-mode`): the spec is done in minutes, because the model decides the open points itself, and the phase closes without a confirmation. It must not be used in a real project: a red warning at the top of the cycle files says so.
+> **Training version.** This is a training installation of the framework (`--training-mode`): the spec is done in minutes, because the model decides the open points itself, and the phase asks only one question: at the closing, whether the spec is done (or goes to an external review). It must not be used in a real project: a red warning at the top of the cycle files says so.
 
 We are developing software with spec driven development. The development is split into cycles. Every cycle is an independently developable, independently testable part of the whole implementation.
 
@@ -55,7 +55,7 @@ This is **phase 2 (0–9)** of the process: 0-init · 1-cycles · **2-spec ←**
 5. **Branch:** the cycle branch was opened by `01`; if you are not on it: `python3 <platform-scripts-mappa>/cycle-open.py --create <the name of the cycle folder> --json`. In a No-VCS project it is skipped.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ## Plugin anchors
 
@@ -169,7 +169,7 @@ _In training mode there is no assumption: the open points stand in `spec-questio
 - **An item outside the cycle:** what can only be proven after the merge or the deploy gets the `[outside the cycle: <who verifies>]` marking in its line; the test plan asks for no scenario for it, `07` asks for no evidence.
 - **A temporary structure:** if the cycle introduces a compatibility version or a feature flag, the `TMP-NN` row goes into the table with a removal criterion (with a deadline for a flag), and in the closing commit into the `## <sec:roadmap_removal_items>` table of `specs/roadmap.md` too; otherwise the `<status:tmp_none>` line.
 
-## Closing — the machine gate, without a confirmation
+## Closing — the machine gate and the closing question
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -181,6 +181,10 @@ _In training mode there is no assumption: the open points stand in `spec-questio
    ```
 
    Not `0` → fix the flagged item, and run it again; you fix by the output, you do not read the source of the scripts. Both `0` → the `spec_review` anchor.
+**The closing question** (after the `0` of the gate and the review anchor): <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
 2. **The `after_spec` anchor** (on `exit 2` no status change and no commit).
 3. **Status and stamp:** the status of `spec.md` is `<status:ready_for_plan>`, the `**<field:f_gate>:**` line of the header: `analyze-gate-check --paths-only, --temp-only — PASS (YYYY-MM-DD)` — only if both gave `0` at the closing; without the stamp `phase-commit.py --phase 02` stops.
 4. **The closing message:** first the short table of your decisions (the question · the decision · one word of reason), with the clickable links of `spec.md` and `spec-questions.md`, then:

@@ -78,7 +78,7 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/cycle-NN-<cycle-name>
 
 ## 2. Gyűjtés — egyesével kérdezz (3. elv)
 
-Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet. Ha a teszt már létezik, a **neve** a fejléc **<field:f_repro_test_name>** mezőjébe kerül, pontosan úgy, ahogy a teszt-eredményben áll (`<osztály> > <név>`) — ebből mutatja a ciklus összefoglalója, hogy a javítás igazolt-e.
+Amit a hibajegy kötelezően hordoz: **várt** és **tapasztalt** viselkedés, **reprodukálhatóság** és **repró-lépések**, az **érintett kiadás** (`found-in`), az **érintett ciklus** (amelyik a hibás viselkedést bevezette — a hibajavító ciklus neve erre utal), a **hibaanyag** fájljai, és a **reprodukáló teszt**: az a teszt, amely **most bukik**, és a javítás után zöld — ebből lesz a javítás `[RED]`-je (a `RED1` kapu minden `[RED]`-hez bukott futást követel). **A reprodukáló teszt a teljes flow-s javításhoz kötelező; ha a javítás hibajavító quick-flow-ban fut (3. szakasz), nem kötelező** — ott a ciklus a teszt-leltárból jelöli ki az érintett teszteket, és a saját új tesztjei a leltáron kívül maradnak; ha van, ugyanígy rögzítsd. Ha még nincs ilyen teszt, a viselkedés-szintű leírása: bemenet → elvárt kimenet. Ha a teszt már létezik, a **neve** a fejléc **<field:f_repro_test_name>** mezőjébe kerül, pontosan úgy, ahogy a teszt-eredményben áll (`<osztály> > <név>`) — ebből mutatja a ciklus összefoglalója, hogy a javítás igazolt-e.
 
 Minden hiányzó adatra **egy** kérdés, egyszerre egy:
 
@@ -150,7 +150,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
 
 **A futó ciklus nem párhuzamosan fut tovább, hanem FELFÜGGESZTŐDIK**: egyszerre továbbra is egy ciklus dolgozik, ezért a `PW1` nem sérül. A felfüggesztés akkor szabályos, ha minden commitolva van, és visszatéréskor lefut az `as-synchronize` — ezt a jelölő kényszeríti ki. **Ha a futó ciklus már felfüggesztve áll** (egy korábbi hibajavító ciklus miatt), az 1–2. lépés kimarad. **Futó ciklus nélkül** az 1–2. lépés is kimarad, és az új ciklus fő sorszámot kap (5. pont, `--before` nélkül).
 
-1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. Commitolatlan munkával **ne válts ágat**.
+1. **Minden commitolva a futó ciklus ágára (`PE1`).** `git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén: `python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/cycle-NN-<cycle-name> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"`. A commit a ciklus mappáját és minden követett változást (a kódot) viszi; egy új, még nem követett fájl a `--add <fájl>` kapcsolóval megy. Commitolatlan munkával **ne válts ágat**.
 2. **A felfüggesztés jelölője** — a futó ciklus mappájába, commitolva:
 
    ```md
@@ -162,7 +162,7 @@ A kérdésben a súlyosság is látszik: ebből dönti el a felhasználó, megé
    ```
 
    A script csak a `suspended.md`-t commitolja (`cycle-NN: suspended (report-bug)`). Amíg a `suspended.md` a mappában áll, a fázis-skillek **megállnak** (a `context-check` közös szabálya), és a `cycle-status` „felfüggesztve”-t mutat.
-3. **A friss fő branch:** `git switch main` + `git pull --ff-only` (remote nélkül a `pull` kimarad; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
+3. **A friss fő branch:** `git switch main` + `python3 <platform-scripts-mappa>/git-preflight.py --pull` (visszaírja a helyi titokfájlt, ha a pull törölné; remote nélkül nincs mit behúzni; a `main` helyére a `conventions.md` `<field:f_main_branch>` mezője kerül).
 4. **A név** — a számot és a mappanevet a script adja (lent, 5. pont); a névben a `bugfix` szó áll, a javított ciklus(ok) száma **nem** (a hiba több ciklusból is eredhet — hogy melyikből, azt a hibajegy **Érintett ciklus** mezője mondja):
    - a futó (vagy felfüggesztett) ciklus **elé**: `cycle-NN.M_bugfix_<slug>` — `NN` a futó ciklus előtti, legnagyobb elkezdett egész szám, `M` rajta a következő szabad alsorszám (futó 13 mellett `cycle-12.1_bugfix_<slug>`, utána `12.2`; a futó `01` előtt `00.1`); **a szám jelzi, hogy a hibajavító ciklus időben megelőzi a futó ciklust**, a roadmapban a futó ciklus elé kerül, és a tervezett tételek **nem tolódnak**;
    - **futó ciklus nélkül**: `cycle-NN_bugfix_<slug>` — `NN` a következő egész szám, a tervezett tételek mögé tolódnak;

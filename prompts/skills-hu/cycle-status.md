@@ -57,6 +57,8 @@ A parancs kétféleképpen használható:
      A script a ciklus mappájának gyökerébe írja a `cycle-status.md`-t, és a szokásos kimenetet is kiírja.
 
 3. **Kimenet megjelenítése**:
+   - **Az ág ellenőrzése — a kimenet értelmezése előtt.** Nézd meg az aktuális ágat (`git rev-parse --abbrev-ref HEAD`). Ha a kimenet tetején „Nem a ciklus ágán állsz” vagy „Csonka mappa” áll, a ciklus állapotát **ne** ítéld meg (egy „MÉG NEM FUTOTT” itt nem igaz): mondd meg a felhasználónak a ciklus ágát, és ajánld: `git switch <ág>`, majd ugyanez a parancs újra. A fő ágon állva a nyitott ciklus-ágak listája megmutatja, melyik ciklus melyik ágon él.
+   - **„KAPU ZÖLD”:** a nyitott tervezési fázis záró kapuja már zöld — a következő lépés a kiírt fázis-parancs; az újrafuttatás lezárja a fázist.
    - Mutasd meg a futás eredményét a felhasználónak a chatedben.
 
 ---

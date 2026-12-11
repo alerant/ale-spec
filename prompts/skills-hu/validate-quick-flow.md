@@ -26,6 +26,9 @@ scripts:
   - "scripts/failure-counter.py — futás-napló és a leállás: legfeljebb három javítási kísérlet"
   - "scripts/write-scope-check.py — a javítás írás-hatóköre (validálási mód: pillanatkép + összevetés)"
   - "scripts/failed-validation.py — a hibaleírás sorszáma és lezárása"
+  - "scripts/test-inventory-check.py — a szűk doc-sync: a ciklus saját tesztjei (--record-quick-flow) és a leltár-kapu"
+  - "scripts/ds22-gate-check.py — a szűk doc-sync magkapuja"
+  - "scripts/tc8-gate-check.py — a test-conventions.md kapuja (csak a QD6 igenje után)"
 shared:
   - "shared/review-checklist.md"
   - "shared/validate-round.md"
@@ -34,6 +37,7 @@ shared:
   - "shared/subagent-missing.md"
   - "shared/file-writes.md"
   - "shared/list-format.md"
+  - "shared/quick-doc-sync.md"
 ---
 # Quick-flow validálás és kódreview
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -302,6 +306,9 @@ Teendők:
    Csak ennek a mappának a leírásait zárja; egy másik ellenőrzés (a PR köre, a dev-teszt) leírását annak a következő zöld futása zárja.
 3. **Vedd le a `[validate-loop]` markert** (ha a hurok futott): a `tasks.md` státusza `<status:done>`-re vált — marker nélkül. A `spec-plan.md` státuszához nem nyúlsz. A körök munkalistái a kör-mappákban maradnak.
 3.b **Az `after_validate` pont** (lásd „A validálás vége — az `after_validate` pont”): `plugin-run.py --point after_validate --round-dir <a zöld teljes kör mappája>` — `exit 0` → tovább; `exit 2` → **nincs PASS**: a megállás ága (VD5), a pont már lefutott.
+3.c **A szűk doc-sync — csak a `validate` kör-mappában** (a `pr-validate` és a `dev-test` kihagyja): a ciklus dokumentációja a commit előtt, a lenti QD1–QD8 szerint. Megállása (QD1, egy piros kapu, az `after_doc_sync` `exit 2`-je) → a PASS áll, de **commit nincs**: mondd ki a Felhasználónak, mi hiányzik, és a teendő után ez a lépés újrafut.
+
+<!-- INCLUDE:shared/quick-doc-sync.md -->
 4. **Egyetlen lezáró commit**, a *Fázis-záró commit* szekció eljárása szerint — **kötelező**.
 <!-- INCLUDE:lang/validate-quick-flow.md#zaro-uzenet -->
    > **Helyezd el a `validation-report.md` közvetlen, kattintható linkjét** — a fázis saját mondatában, a `phase-commit.py` kimenete **előtt**: a script kimenete a válasz vége, utána semmi.

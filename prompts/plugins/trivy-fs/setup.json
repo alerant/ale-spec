@@ -3,6 +3,7 @@
   "questions": [
     {
       "id": "threshold",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "critical",
@@ -14,10 +15,12 @@
     },
     {
       "id": "ignore_unfixed",
+      "advanced": true,
       "type": "bool"
     },
     {
       "id": "skip_dirs",
+      "advanced": true,
       "type": "list"
     },
     {

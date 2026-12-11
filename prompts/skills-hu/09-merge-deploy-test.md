@@ -29,6 +29,7 @@ scripts:
   - "scripts/secrets-check.py — minden commit előtt: nincs követett titokfájl, privát kulcs; a dev-teszt bizonyítékában (--paths) nincs titoknak látszó sor"
   - "scripts/roadmap-close.py — a ciklus lezárása a roadmapban (✅), a beolvasztás előtt, a ciklus ágán"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/drift.md"
   - "shared/list-format.md"
 ---
@@ -81,6 +82,7 @@ Ez a folyamat **9. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
 3. **Státusz-kapu:** a validálás PASS esetén `<status:done>`-re állítja a ciklus dokumentumainak státuszát. Ellenőrizd:
    - `tasks.md` státusza: `<status:done>` — és **nincs rajta `[validate-loop]` marker** (a marker megrekedt hurkot jelent)
    - teljes flow-ban a `plan.md` és a `spec.md` státusza is `<status:done>` (quick-flow ciklusban ez a pont kimarad: ott a `tasks.md` státusza a belépő kapu)
+   - gyakorló telepítésben a validálás gyakorló elfogadással is lezárulhat (nyitott tételekkel): ilyenkor is `<status:done>` a státusz, a `cycle-status.py` a validálást késznek mutatja, a nyitott tételek ⚠ sorként maradnak — ezt a kapuk egyetlen közös olvasóból (`training_banner.py`) tudják, a rekordot (`training-accept.json`) kézzel ne olvasd és ne írd
 
    Ha bármelyik nem `<status:done>`, a validálás még nem futott le sikeresen — térj vissza a `07` fázishoz (quick-flow ciklusban: `/as-validate-quick-flow`).
 
@@ -366,6 +368,10 @@ A bukás **nem visszanyitás**, hanem a még nyitott ciklus folytatása — és 
 5. **Zöld hurok után:** a teljes flow-ban a generált dokumentáció kapuja (a kód változott) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → a generált dokumentációt nem javítod: hibaleírás a `08`-nak (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <a kimenet fájlja>`), és *Megállás* — a `08` a lezárt fázis utáni újrafuttatás ágán dolgozza fel. Zöld kapu után **a 3/e lépés** jön — újra-megerősítés és újra-deploy nélkül: a hurok utolsó, zöld köre már a javított kódot telepítette és dev-tesztelte (a `dev-test-report.md` legutolsó kísérlet-blokkja `PASS`, az eredmény a mappa gyökerében). **A 3/e előtt az `after_deploy` pont még egyszer**, a futó, javított példány ellen — a 09 itt nem telepít, ezért a `before_deploy` nem fut: `python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>`, ahol `<N>` a `dev-test-report.md` legutolsó `## Kísérlet N` száma (a hurok is új blokkot nyit; a `--deploy-skip` ágon ez az első deploy-pont futás); `exit 2` → megállás (lásd *Plugin-pontok*). A 3/e a riport-kapuval, a `DEPLOY_LAST_SUCCESS`-szel (a léptetett verzióval) és a `dev-test/` nyitott hibaleírásainak lezárásával folytat.
 
 ### Megállás — a hurok kimerült, nem javítható, vagy környezeti hiba
+
+<!-- INCLUDE-TRAINING:shared/training-stop-accept.md -->
+
+**A gyakorló elfogadás itt (csak gyakorló telepítésben):** a kérdés a 3. pont (a hibaleírás) után jön, a 2. pont előtt. **Igen esetén:** az 1. pont (a teszt-környezet visszaállítása) lefut, mint máskor; a 2. pont (a verzió-léptetés visszaállítása) **kimarad** — a ciklus a léptetett verzióval olvad be; a `DEPLOY_LAST_SUCCESS` nem íródik; a 4. pont commitja a rekorddal együtt; utána a 4. lépés (a beolvasztás) jön, a kérdése a „dev-teszt nélkül (gyakorló elfogadás)” sorral. **Nem esetén** a pontok sorrendben.
 
 1. **A teszt-környezet visszaállítása** — diagnosztika, utána a **<field:f_deploy_rollback_command>** szó szerint, egy hívással (a kísérlet-blokkba a **Visszaállítás** sora, a fejléc `FAIL`):
    ```bash

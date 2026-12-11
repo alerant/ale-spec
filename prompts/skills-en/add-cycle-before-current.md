@@ -77,7 +77,7 @@ Propose a short kebab-case name (`[a-z0-9-]`), and confirm it. Then the plan, wi
 python3 <platform-scripts-mappa>/cycle-renumber.py --insert <name> [--flow quick-flow] --dry-run --json
 ```
 
-The script finds the running cycle (the active open cycle in the `06`–`09` band, from its commits; if the band is empty, the cycle of the current branch), and prints what moves: old → new folder and branch, the threshold, the folder of the new cycle. **`exit 1` → it stopped**, the output with what to do — pass it on verbatim: a dirty working tree; a sub-numbered running cycle, or an open bugfix cycle before it (that one has to be closed first); a running cycle at its end; if it is not unambiguous which one is running, ask the user, and call again with `--running NN`. The phase of the running cycle:
+The script finds the running cycle (the active open cycle in the `06`–`09` band, from its commits; if the band is empty, the cycle of the current branch), and prints what moves: old → new folder and branch, the threshold, the folder of the new cycle. **`exit 1` → it stopped**, the output with what to do — pass it on verbatim: an open external review of a cycle that would move (it has to be finished or closed first); in the quick flow the project's first full cycle not closed yet (the first cycle can only be a full one — then recommend the full flow); a sub-numbered running cycle, or an open bugfix cycle before it (that one has to be closed first); a running cycle at its end; if it is not unambiguous which one is running, ask the user, and call again with `--running NN`. The phase of the running cycle:
 
 ```bash
 python3 <platform-scripts-mappa>/cycle-status.py specs/<the running cycle's folder>
@@ -85,17 +85,19 @@ python3 <platform-scripts-mappa>/cycle-status.py specs/<the running cycle's fold
 
 ## 3. The flow — full or quick-flow
 
-Recommend, with a reason, by the flow-size rule of `as-add-cycles`: **`quick-flow`** if the task can be done in 3–4 steps, in one go, touches one component and needs no architectural decision; otherwise **the full flow**. The decision is the user's. In one question show the `--dry-run` plan too — the cycles that move —, and ask for the approval.
+Recommend, with a reason, by the flow-size rule of `as-add-cycles`: **`quick-flow`** if the task can be done in 3–4 steps, in one go, touches one component and needs no architectural decision; otherwise **the full flow**. **The quick flow can be chosen only if the project already has a closed full cycle** (`docs-generated/system-overview.md` exists): the first cycle is always a full one — the quick flow only updates the generated documentation, it does not build it; if it does not exist yet, recommend only the full flow, and say why. The decision is the user's. When the quick flow is chosen, run the `--dry-run` again with the `--flow quick-flow` switch — the guard stops before the renumbering. In one question show the `--dry-run` plan too — the cycles that move —, and ask for the approval.
+
+**Does the task build on the running cycle's code?** The new cycle starts from the main branch: it does not see what the running cycle has made but not merged yet. Compare the task with the running cycle's `spec.md` / `plan.md` and its changed files (`git diff --stat <main branch>...<running cycle branch>`). If the task needs that code, say so in the same question, with a recommendation: the task goes **after** the running cycle, as a planned cycle (`/as-add-cycles`), not before it — inserted before, the new cycle would have to make that code again. The decision is the user's; if they still insert it, the dependency goes into the cycle's input (step 6).
 
 ## 4. The running cycle's work committed (`PE1`)
 
-`git status --short` — with uncommitted work ask whether you may commit it; if yes:
+**Uncommitted work does not stop the entry and the `--dry-run`:** their output names it (the `⚠ uncommitted work` line, in `--json` the `uncommitted` list). The insertion switches branches, so everything has to be committed before step 5. Say it in the approval question of step 3 — which files, why (the branch switch), with the recommendation: commit them on the running cycle's branch — and offer the commit; if the user declines, stop: the renumbering does not start with uncommitted work. With approval:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/<the running cycle's folder> --message "cycle-NN: <phase tag> — before the suspension"
 ```
 
-With uncommitted work the renumbering does not start (the script switches branches).
+The commit takes the cycle's folder and every tracked change (the code); a new, not yet tracked file goes with the `--add <file>` switch (one per file). With uncommitted work the renumbering does not start (the script switches branches).
 
 ## 5. The renumbering — one call
 
@@ -105,7 +107,7 @@ python3 <platform-scripts-mappa>/cycle-renumber.py --insert <name> [--flow quick
 
 The script renumbers every cycle that moves **on its own branch** (folder, branch, the roadmap and the `specs/renumber-log.md` log, on the running cycle the `suspended.md` with the `<field:f_priority_cycle>` field, a `cycle-<new>: renumber (…)` commit), deletes the old cycle data of the bound plugins (for example the old keys of the Sonar plugin in `local` mode), finally switches back to the main branch and opens the branch of the new cycle — it takes the roadmap and the log from the running cycle's branch. In its output the `opened` (`folder`, `branch`, `roadmap_insert_before`). Do not rename a branch or a folder by hand.
 
-- **Pushed branches** (`pushed`): on the remote they stand under the old name. You run the commands of the output's code block (`git push -u origin <new branch>`, `git push origin --delete <old branch>`) **after a separate approval** — without a push the framework skips the old remote branch (`cycle-open.py --list-open`), but the team sees it under the old name.
+- **Pushed branches** (`pushed`): on the remote they stand under the old name. For every pair of the `pushed` list you run two commands (`git push -u origin <new>`, `git push origin --delete <old>`; the output without `--json` prints the same in its code block) **after a separate approval** — without a push the framework skips the old remote branch (`cycle-open.py --list-open`), but the team sees it under the old name.
 - **A branch in a worktree** (`worktrees`): it was renumbered there; renaming the worktree folder (`git worktree move`) only with the user's approval.
 - **`exit 1` at opening the new branch:** the renumbering is done, the new branch did not open — after fixing the error run the command of the output, standing on the main branch.
 
@@ -116,6 +118,8 @@ On the new branch, in the `opened.folder` folder the **`cycle-design-input.md`**
 ```md
 <!-- INCLUDE:lang/add-cycle-before-current.md#design-input-sablon -->
 ```
+
+**🔴 The dependency on the running cycle — mandatory, if step 3 found one** and the user still asked for the insertion: a separate paragraph in `cycle-design-input.md`, after the task — which part of the running cycle's code the task builds on (the components, the files, the classes), and that it is not on the main branch: this cycle has to make what it needs of it itself, and the suspended cycle reconciles it at its return (`/as-synchronize`). `02` and `03a` plan from this; without it they would assume code that is not there.
 
 **The cycle's input and sources** (only in the full flow; the quick flow gets no source anchor): before the roadmap entry, by the *The cycle's input and sources* section of `01` — if an instance is bound to the `cycle_open_sources` anchor, the question of the Jira input and the given pages, `<opened.folder>/cycle-sources.md`, then `python3 <platform-scripts-mappa>/plugin-run.py --point cycle_open_sources --cycle-dir <opened.folder>`; the reports are the sources of the cycle block, and the block gets the `**<sec:cycle_open_sources>:**` field. The commit of step 7 carries the file and the anchor's folder (with the cycle's folder).
 

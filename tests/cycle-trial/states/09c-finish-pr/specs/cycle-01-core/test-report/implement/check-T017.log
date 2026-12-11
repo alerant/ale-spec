@@ -1,0 +1,5 @@
+$ mvn -q test -Dgroups=unit '-Dtest=OrderRulesTest#m1_1_02_customerIdRefused' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:30:29
+# exit: 0 (2.7 s)
+

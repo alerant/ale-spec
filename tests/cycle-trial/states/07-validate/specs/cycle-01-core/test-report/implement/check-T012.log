@@ -1,0 +1,142 @@
+$ mvn -q test -Dgroups=unit -Dtest=OrderServiceTest -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:29:41
+# exit: 1 (2.1 s)
+
+[ERROR] Tests run: 10, Failures: 2, Errors: 8, Skipped: 0, Time elapsed: 0.085 s <<< FAILURE! -- in org.example.tariffchange.order.domain.OrderServiceTest
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_06_listNewestFirst -- Time elapsed: 0.021 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_06_listNewestFirst(OrderServiceTest.java:136)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_01b_idsConsecutive -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_01b_idsConsecutive(OrderServiceTest.java:47)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_05_unknownIdNotFound -- Time elapsed: 0.030 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting actual throwable to be an instance of:
+  org.example.tariffchange.order.domain.OrderNotFoundException
+but was:
+  java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.get(OrderService.java:28)
+	at org.example.tariffchange.order.domain.OrderServiceTest.lambda$m1_1_05_unknownIdNotFound$6(OrderServiceTest.java:118)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:66)
+	...(79 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_05_unknownIdNotFound(OrderServiceTest.java:119)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_02_refusedSavesNothing -- Time elapsed: 0.002 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting actual throwable to be an instance of:
+  org.example.tariffchange.order.domain.ValidationException
+but was:
+  java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.lambda$m1_1_02_refusedSavesNothing$2(OrderServiceTest.java:62)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:66)
+	...(79 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_02_refusedSavesNothing(OrderServiceTest.java:63)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_06_listEmptyAndInvalid -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.listByCustomer(OrderService.java:33)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_06_listEmptyAndInvalid(OrderServiceTest.java:154)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_duplicateRefused -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_duplicateRefused(OrderServiceTest.java:74)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_lineIsCustomerAndPhone -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_lineIsCustomerAndPhone(OrderServiceTest.java:89)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_01_validOrderSaved -- Time elapsed: 0.002 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_01_validOrderSaved(OrderServiceTest.java:36)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_04_getReturnsOrder -- Time elapsed: 0.001 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_04_getReturnsOrder(OrderServiceTest.java:110)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_validationBeforeDuplicate -- Time elapsed: 0 s <<< ERROR!
+java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.m1_1_03_validationBeforeDuplicate(OrderServiceTest.java:100)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] Failures: 
+[ERROR]   OrderServiceTest.m1_1_02_refusedSavesNothing:63 
+Expecting actual throwable to be an instance of:
+  org.example.tariffchange.order.domain.ValidationException
+but was:
+  java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.create(OrderService.java:23)
+	at org.example.tariffchange.order.domain.OrderServiceTest.lambda$m1_1_02_refusedSavesNothing$2(OrderServiceTest.java:62)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:66)
+	...(79 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)
+[ERROR]   OrderServiceTest.m1_1_05_unknownIdNotFound:119 
+Expecting actual throwable to be an instance of:
+  org.example.tariffchange.order.domain.OrderNotFoundException
+but was:
+  java.lang.UnsupportedOperationException: not implemented
+	at org.example.tariffchange.order.domain.OrderService.get(OrderService.java:28)
+	at org.example.tariffchange.order.domain.OrderServiceTest.lambda$m1_1_05_unknownIdNotFound$6(OrderServiceTest.java:118)
+	at org.assertj.core.api.ThrowableAssert.catchThrowable(ThrowableAssert.java:66)
+	...(79 remaining lines not displayed - this can be changed with Assertions.setMaxStackTraceElementsDisplayed)
+[ERROR] Errors: 
+[ERROR]   OrderServiceTest.m1_1_01_validOrderSaved:36 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_01b_idsConsecutive:47 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_03_duplicateRefused:74 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_03_lineIsCustomerAndPhone:89 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_03_validationBeforeDuplicate:100 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_04_getReturnsOrder:110 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_06_listEmptyAndInvalid:154 » UnsupportedOperation not implemented
+[ERROR]   OrderServiceTest.m1_1_06_listNewestFirst:136 » UnsupportedOperation not implemented
+[ERROR] Tests run: 10, Failures: 2, Errors: 8, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project order-service: There are test failures.
+[ERROR] 
+[ERROR] See /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException

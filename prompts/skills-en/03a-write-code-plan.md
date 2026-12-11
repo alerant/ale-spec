@@ -120,7 +120,7 @@ _A note: if the spec is `<status:ready_for_plan>`, `specs/roadmap.md` is implici
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | your document already stands at a closed status, and an open input waits in the cycle (a failure description, a bug ticket, a drift, a sent-back item — `*-input-from-next.md`) -->
 
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review of your phase, or an `external-review/pr-*.md` digest stands in the folder of the cycle (the draft is under review in a PR / MR) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | the entry wrote a line about the external review (PR / MR) of the spec or the plan, or a `spec-pr-result-*.md` / `plan-pr-result-*.md` result file stands in the folder of the cycle -->
 
 ---
 ---
@@ -206,7 +206,7 @@ Always append a new question to the end of the list, with the next sequential `Q
 
 3. **Continuation:** only start writing plan sections if every question of `plan-questions.md` is in `[x]` status.
 
-4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.** **External review (opt-in):** instead of the confirmation the user may also ask for an external review on the complete draft (`/as-external-review-create` — a PR / MR to the cycle branch); then the phase closes only after the acceptance, on the cycle branch, by *External review on the draft* (after the closing the local review branch is deleted, the closing message gives one line about the remote review branch). If they do not ask, the usual way is the confirmation.
+4. **Closing:** if every section is done, every question is closed and the quality check passed, put the question to the user: <!-- INCLUDE:lang/03a-write-code-plan.md#statusz-megerosites --> — Do not switch the status before the confirmation. **At the end of the answer, place the direct, clickable link of `plan.md`.** **External review:** the code plan does not go to external review on its own — the plan is reviewed as a whole, at the end of `03b` (its closing question offers it). Here the usual way is the confirmation.
 
 5. **A restart in a new context:** if the plan phase is interrupted and continues in a new session, the first step is reading `plan-questions.md` (if it exists). Go through all the questions in order — you may skip the `[x]`s, clarify the `[ ]`s in one question round according to the above. If a new question comes up while reviewing an already closed question (`[x]`), add it to the end of the list with a new `Qnn` number, and clarify it before you move on.
 
@@ -389,9 +389,11 @@ _**The cycle that builds the deployer** (the `<field:f_deploy_state>` field of t
 
 _**The cycle that builds the build system** (a row of `conventions.md` is `planned — <the planned command>` — the build or a part of it does not exist yet; `python3 <platform-scripts-mappa>/conventions-check.py planned` lists them —, and this cycle builds it): the plan states it in its header — `**<field:f_builds_build>:** yes` —, and `<sec:planned_changes>` gets a `[P-…]` section for the build files (for example `pom.xml`, `package.json`, the reporter) and the **planned rows of `conventions.md`**: `06` rewrites the row to the real command (the gate configuration moves together), the probe runs in the validation of `07`. While such a row is open, `07` and `09` stop on it._
 
+_**The build consumer inventory.** The build section of a building cycle carries the ID `[P-BUILD]`, and under it stands a `**<field:f_build_consumers>:**` list: one line per command the planned build has to run — (a) the commands of the `planned` rows of `conventions.md` (`conventions-check.py planned`), (b) the command of every enabled plugin instance bound to an anchor that runs until the end of the cycle (`implement_check`, `validate_scan`) (`.alespec-plugins/instance/*/config.json`), (c) the test framework of `<sec:cv_test_framework>` (the recommended default too, if the project decided nothing else). Every line names the planned dependency or build plugin that makes it runnable (for example `mvn -B -ntp spotless:check` — the `spotless-maven-plugin`), or: `not in this cycle — <reason>`; the command of a tool that is not a build tool (a standalone scanner) can be filled with a tool prerequisite. The gate (`BC1`, `Must fix`, in training mode too) measures that the inventory exists and that the Maven, Gradle and npm plugins and goals of the commands stand in the build section or under `<sec:new_dependencies>`; the measure is text level, the main control is the inventory — you fix the gap yourself, there is no send-back._
+
 #### <sec:plan_tls_connections>
 
-_**Mandatory if `conventions.md` says `<field:f_https_everywhere>: yes`** (and with `no` too, if any address of the plan is `https://`). One row per connection — **the mocks and the helper components too** —, with an answer to every certificate question (what the spec does not answer is not decided here: back to the questions of the spec). The test plan (`03b`) suggests a positive and a negative scenario per row (`**<field:f_tls_ref>:** TLS-NN positive|negative`; the gate's `HT3` is `Suggested`). The gate (`HT2`) measures: every `https://` target of the coordinates and of the machine table is in the `<field:f_tls_target>` cell of a row, there is a cell that does not apply may be empty or `—`, and the parameter named in the `<field:f_tls_deploy_source>` cell is injected at deploy time in the `<sec:config_lifecycle>` table._
+_**Mandatory if `conventions.md` says `<field:f_https_everywhere>: yes`** (and with `no` too, if any address of the plan is `https://`). One row per connection — **the mocks and the helper components too** —, with an answer to every certificate question (what the spec does not answer is not decided here: back to the questions of the spec). The test plan (`03b`) suggests a positive and a negative scenario per row (`**<field:f_tls_ref>:** TLS-NN positive|negative`; the gate's `HT3` is `Suggested`). The gate (`HT2`) measures: every `https://` target of the coordinates and of the machine table is in the `<field:f_tls_target>` cell of a row, there is a cell that does not apply may be empty or `—`, and the parameter named in the `<field:f_tls_deploy_source>` cell is injected at deploy time in the `<sec:config_lifecycle>` table._ **A `<sec:plan_code_sources>` link or another documentation reference is not an address of the system:** it is not a row of the table, and it does not make the table mandatory (the gate does not measure the bodies of the `Sources — …` subsections and the `- <instance>: <title> — <URL>` lines).
 
 _**A connection that cannot be exercised.** What the project does not build (the platform's own component, for example Argo CD → `kubernetes.default.svc:443`) stays a row too, and its `<field:f_tls_local>` cell says `— (not exercisable: <reason>)`. For such a row the test plan asks for no test pair (`HT3`), and `HT2` is satisfied because the address is in the table; a marking without a reason is `Must fix`. If the `<field:f_tls_local>` cell of a row is empty or `—` without the marking, ask the user, with a recommendation: either the recipe of the local certificate goes there, or the marking — the gate (`--plan-code-only`) shows such a row as `Suggested`._
 
@@ -502,6 +504,8 @@ _New packages and external dependencies, if the cycle requires them — regardle
 ## <sec:config_build_changes>
 
 _New env vars, docker modifications, configuration file changes. If there are none, write it out explicitly: "There is no configuration change."_
+
+_**The build output goes into `.gitignore` (BO1).** If the plan names a build tool's file (`pom.xml`, `build.gradle`, `package.json`, `Cargo.toml`, a `.csproj`) and the project's `.gitignore` does not exclude its output yet (`target/`, `build/` + `.gradle/`, `node_modules/`, `target/`, `bin/` + `obj/`), a line here names the `.gitignore` rule (for example `` `.gitignore`: `/target/` ``), and a task writes it. The framework writes only its own lines into `.gitignore`: without this line the build output lands in the commits._
 
 _**The configuration lifecycle (KF1) — a mandatory row for every new/modified parameter.** Introducing a parameter does not end at reading the code: **in every run mode** it has to reach the running process, otherwise the test runs with a different configuration than the development._
 
@@ -623,7 +627,7 @@ The plan phase is the first step where the requirements of the spec collide with
 3. Is there a behavior that the spec assumes but does not describe?
 4. **Am I planning a capability at this component for which there is NO spec sentence and `DoD-NN`?** (a scope overreach — SC1). If yes: you either ask for a DoD from 02, or you take it out of the plan and write it into the `<sec:out_of_scope>`. On the basis of "we will need it anyway" it **cannot be planned in**.
 
-If you find a deficiency or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the reason for the gap goes into an item of `spec-input-from-next.md` (see below, and the send-back rule, NX3).
+If you find a deficiency or a contradiction, **do not decide it yourself** — send it back to the spec phase (`02`): the reason for the gap goes into an item of `spec-input-from-next.md` — written by `input-from-next.py add`, in one batch with the other gaps (NX3) (see below, and the send-back rule, NX3).
 
 ### The spec is TOO technical — coordinate feedback (the mirror of KX)
 
@@ -665,7 +669,7 @@ If any of the following holds while writing the plan, **STOP — stop and tell t
 
 - **An implementation decision point**: several equal-rank technical approaches exist and the choice is not unambiguous based on the spec. → Add it as a question, put it in the next question round, wait for the answer, then continue the plan.
 
-- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** If the user can decide it with one answer, a `[ ] Qnn` question into `plan-questions.md`; if the spec has to be extended, send it back to `02`: the gap goes into an item of `spec-input-from-next.md`, the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). `02` reopens, works it in, closes, and sends back here.
+- **A spec deficiency**: the spec does not define a necessary behavior, error case or boundary. → **Do not fill it in yourself.** If the user can decide it with one answer, a `[ ] Qnn` question into `plan-questions.md`; if the spec has to be extended, send it back to `02`: the gap goes into an item of `spec-input-from-next.md` — written by `input-from-next.py add`, in one batch with the other gaps (NX3), the user gets the path of the file, the identifier and the command of `02`, and you stop (NX3). `02` reopens, works it in, closes, and sends back here.
 
 - **A spec contradiction / outdated code**: two points of the spec, or the spec and the existing code, contradict each other. (For example: if the specification asks for the modification of a component that is outdated, out of use, or contradicts the reality of the current code, stop, and ask about it in `plan-questions.md`, do not plan a needless modification with notes!) → State both sides, and wait for the decision of the user. Do not choose.
 

@@ -1,5 +1,5 @@
-"""T0/scripts — a `trivy-fs` gyári plugin, token nélkül; a hamis konténer-futtató a
-`t0plugins_gitleaks.py`-é."""
+"""T0/scripts — the `trivy-fs` factory plugin, without a token; the fake container runtime is
+`t0plugins_gitleaks.py`'s."""
 
 import json
 
@@ -21,11 +21,11 @@ def _report(fixed="1.2.6", installed="1.2.3"):
 
 
 def _trivy(ctx):
-    """E9 — a `trivy-fs`: a `validate` és a `selftest` zöld; a `HIGH`, javított verzióval bíró
-    sebezhetőség egy `FAIL_FIXABLE` tétel (`trivy:<CVE>:<csomag>:<lock-fájl>`, a telepített verzió
-    változásakor is ugyanaz), a javítás nélküli `CRITICAL` és a `MEDIUM` csak a riportban; az
-    `ignore_unfixed: false` a javítás nélkülit is tétellé teszi; a scan `fs --scanners vuln`;
-    tiszta → `PASS`; futtató nélkül és olvashatatlan riportnál `FAIL_FATAL`."""
+    """E9 — `trivy-fs`: `validate` and `selftest` are green; a `HIGH` vulnerability with a fixed
+    version is one `FAIL_FIXABLE` item (`trivy:<CVE>:<package>:<lock file>`, the same when the installed
+    version changes), the unfixed `CRITICAL` and the `MEDIUM` only in the report;
+    `ignore_unfixed: false` makes the unfixed one an item too; the scan is `fs --scanners vuln`;
+    clean → `PASS`; without a runtime and with an unreadable report `FAIL_FATAL`."""
     problems = []
     shape(ctx, "trivy-fs", problems)
     root, _ = _project(ctx)
@@ -38,34 +38,34 @@ def _trivy(ctx):
         out.write_text(json.dumps(_report(installed=installed)), encoding="utf-8")
         r, rd = run_point(ctx, root, "validate_scan", n, env)
         expect(r, 1, "04-trivy-fs (trivy-fs, command): FAIL_FIXABLE", "CVE-2024-0001", "fixed in 1.2.6",
-               problems=problems, label=f"{n}. kör")
+               problems=problems, label=f"round {n}")
         try:
             res = _result(root, f"{rd}/plugins/validate_scan/04-trivy-fs/result.json")
             ids.append([it["id"] for it in res.get("items", [])])
             report = (root / rd / "plugins/validate_scan/04-trivy-fs/trivy-report.md").read_text(encoding="utf-8")
             if "CVE-2024-0002" not in report or "CVE-2024-0003" not in report:
-                problems.append(f"{n}. kör: a nem-tétel sebezhetőségek nincsenek a riportban")
+                problems.append(f"round {n}: the non-item vulnerabilities are not in the report")
         except (OSError, ValueError) as e:
-            problems.append(f"{n}. kör: a válasz nem olvasható: {e}")
+            problems.append(f"round {n}: the response is not readable: {e}")
     if ids != [["trivy:CVE-2024-0001:lodash:package-lock.json"]] * 2:
-        problems.append(f"a tételek: {ids}")
+        problems.append(f"the items: {ids}")
     log = (ctx.workdir / "runtime.log").read_text(encoding="utf-8") if (ctx.workdir / "runtime.log").is_file() else ""
     if " fs --scanners vuln " not in log:
-        problems.append(f"a scan nem `fs --scanners vuln`: {log[-200:]}")
+        problems.append(f"the scan is not `fs --scanners vuln`: {log[-200:]}")
     _instance(root, "04-trivy-fs", "trivy-fs", run=[("validate_scan", 40)], settings={"ignore_unfixed": False})
     r, rd = run_point(ctx, root, "validate_scan", 3, env)
     expect(r, 1, "CVE-2024-0002", "no fixed version yet", problems=problems, label="ignore_unfixed: false")
     out.write_text(json.dumps({"SchemaVersion": 2, "Results": [{"Target": "package-lock.json"}]}), encoding="utf-8")
     r, _ = run_point(ctx, root, "validate_scan", 4, env)
-    expect(r, 0, "04-trivy-fs (trivy-fs, command): PASS", problems=problems, label="tiszta")
+    expect(r, 0, "04-trivy-fs (trivy-fs, command): PASS", problems=problems, label="clean")
     out.write_text("{not json", encoding="utf-8")
     r, _ = run_point(ctx, root, "validate_scan", 5, env)
-    expect(r, 2, "FAIL_FATAL", "no readable report", problems=problems, label="olvashatatlan riport")
+    expect(r, 2, "FAIL_FATAL", "no readable report", problems=problems, label="unreadable report")
     r, _ = run_point(ctx, root, "validate_scan", 6, no_runtime_env(ctx))
     expect(r, 2, "04-trivy-fs (trivy-fs, command): FAIL_FATAL", "Install podman or docker", problems=problems,
-           label="nincs futtató")
+           label="no runtime")
     r = _run(ctx, root, PLUGINS, "--check", "04-trivy-fs", env=no_runtime_env(ctx))
-    expect(r, 2, "FAIL_FATAL", problems=problems, label="check nincs futtató")
+    expect(r, 2, "FAIL_FATAL", problems=problems, label="check, no runtime")
     return done(ctx, problems)
 
 

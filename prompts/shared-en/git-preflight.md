@@ -31,7 +31,7 @@ The script measures the working tree once, mechanically (the No-VCS flag, the wo
 | `foreign-cycle` | HEAD is on the branch of another cycle that is not closed | **decision gate (PW3)** — below |
 | `resume` | HEAD is already on the branch of the own cycle | a resume: `git switch -c`, `git switch` and `git pull` are **forbidden**, you do not warn |
 | `push-first` | unpushed commits on the main branch | ask the user to sort them out (push / move), and wait; `git pull` and branching off only after that |
-| `pull` | the main branch is not fresh | `git pull --ff-only`, then branching off can go |
+| `pull` | the main branch is not fresh | `python3 <platform-scripts-mappa>/git-preflight.py --pull` (a `git pull --ff-only` that writes back a local secret file the pull would delete), then branching off can go |
 | `branch` | a clean, fresh main branch (or a linked worktree with a detached HEAD on a fresh `origin/<main branch>`) | branching off can go — the phase opens the branch of the cycle by its own logic (`00` at once, `01` AFTER the cycle name is settled — BD5) |
 | `detached` | a detached HEAD somewhere else | pass on the recommendation, and wait for the user's decision |
 

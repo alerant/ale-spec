@@ -72,6 +72,11 @@ Használat:
                 kivétel a `HEAD` ágán álló quick-flow ciklus (a saját ciklus folytatása, a
                 hibajavító quick-flow is). Megállásnál `exit 2`, a `/as-report-bug` és a ciklus
                 zárásának javaslatával, a JSON `blocked_by` (`[{branch, folder, id}]`) mezőjével.
+                Az első-ciklus őr: quick-flow (`--flow quick-flow`, előrevett és hibajavító is) és
+                hibajavító (`--bugfix`) ciklus csak egy teljes ciklus után nyílik — a jele a
+                `docs-generated/system-overview.md` (a teljes ciklus `08-doc-sync`-je hozza létre).
+                Hiánya: `exit 2`, a JSON `first_cycle: true` mezőjével; a `--next --flow quick-flow`
+                ugyanígy. A meglévő mappa folytatását nem érinti.
                 A `--bugfix` nyitást, a meglévő mappa folytatását, a `--flow` nélküli nyitást (a
                 teljes flow tervezési ablaka) és a No-VCS projektet nem érinti.
                 Az árva ciklusmappa: az ágváltás előtt (minden megálló ellenőrzés után; a saját ágán
@@ -143,7 +148,7 @@ sys.dont_write_bytecode = True
 from lang_keys import doc, fld, ui  # noqa: E402
 import cycle_ids  # noqa: E402
 from cycle_ids import fmt, heading_id, parse, parse_all, to_id  # noqa: E402
-from roadmap_ids import (DELETED_MARK, ENTRY_RE, H2_RE, REF_RE, _renumber_refs,  # noqa: E402,F401
+from roadmap_ids import (DELETED_MARK, ENTRY_RE, H2_RE, REF_RE, _renumber_refs, iter_refs,  # noqa: E402,F401
                          apply_renumber, deleted_title, deleted_titles, plan_renumber, ref_id,
                          roadmap_segments)
 
@@ -356,6 +361,41 @@ def list_open(root, text, vcs):
 BUGFIX_FIELD_NAMES = ("Hibajavító ciklus", "Bugfix cycle")
 
 
+_SUSPENSION_FIELDS = ("Hibajavító ciklus", "Bugfix cycle", "Előrevett ciklus", "Priority cycle")
+
+
+def resumable(root, text, vcs):
+    """The suspended open cycles whose cause (the priority or bugfix cycle in its `suspended.md`) is already
+    closed on the main branch's roadmap (`✅`) or merged into the main branch: they wait only for their
+    continuation (`/as-synchronize` on their branch). [{branch, folder, cause}]; a cause still open — none."""
+    main, items = list_open(root, text, vcs)
+    if not items:
+        return []
+    base = next((ref for ref in (f"refs/remotes/origin/{main}", f"refs/heads/{main}")
+                 if out(["rev-parse", "--verify", "--quiet", ref], root)), None)
+    if base is None:
+        return []
+    rm = out(["show", f"{base}:specs/roadmap.md"], root) or ""
+    rx = re.compile(r"^\s*\*\*(?:" + "|".join(re.escape(n) for n in _SUSPENSION_FIELDS) + r"):\*\*(.*)$", re.MULTILINE)
+    found = []
+    for i in items:
+        if not i.get("suspended") or not i.get("folder"):
+            continue
+        marker = out(["show", f"{i['ref']}:{i['folder']}/suspended.md"], root) or ""
+        m = rx.search(marker)
+        hit = re.search(r"\b(cycle-\d+(?:\.\d+)?[\w.-]*)", m.group(1) if m else marker)
+        if not hit:
+            continue
+        cause = hit.group(1).rstrip(".-")
+        merged = out(["cat-file", "-e", f"{base}:specs/{cause}"], root) is not None
+        cid = parse(cause)
+        closed = bool(cid) and any(line.lstrip().startswith("#") and cycle_ids.heading_matches(line.strip(), cid)
+                                   and "✅" in line for line in rm.splitlines())
+        if merged or closed:
+            found.append({"branch": i["branch"], "folder": i["folder"], "cause": cause})
+    return found
+
+
 def bugfix_suspended(root, ref, folder):
     """Egyszer már felfüggesztve egy HIBAJAVÍTÓ ciklus miatt: a `suspended.md` valamelyik változata
     az ág történetében a `Hibajavító ciklus` mezőt hordozta (a szinkron törli a jelölőt; az
@@ -384,6 +424,20 @@ def qf_blockers(root, text, vcs):
                 (i["folder"] or "").split("/", 1)[-1] or i["branch"].rsplit("/", 1)[-1]))]
 
 
+SYSTEM_OVERVIEW = "docs-generated/system-overview.md"
+
+
+def first_cycle_block(root, args):
+    """A quick-flow or a bugfix cycle opens only after a full cycle: the project's first cycle is always a
+    full one, whose `08-doc-sync` makes `docs-generated/system-overview.md` (the quick-flow's narrow doc-sync
+    only updates the generated documentation, it never builds it). The message, or None."""
+    if not (args.flow == "quick-flow" or args.bugfix):
+        return None
+    if (root / SYSTEM_OVERVIEW).is_file():
+        return None
+    return ui("co_first_cycle_full", path=SYSTEM_OVERVIEW)
+
+
 def qf_blocked_message(blockers):
     cycles = ", ".join(f"`{b['folder'] or b['branch']}` (`{b['branch']}`)" for b in blockers)
     return ui("co_qf_running_cycle", cycles=cycles, folder=blockers[0]["folder"] or blockers[0]["branch"])
@@ -397,9 +451,26 @@ RUNTIME_DIRS = ("test-report/", "analyze/slices/")
 OS_METADATA = (".DS_Store", "Thumbs.db", "desktop.ini")
 
 
-def runtime_product(folder, path):
+def runtime_product(folder, path, root="."):
     rel = path[len(folder) + 1:] if path.startswith(folder + "/") else path
-    return rel.startswith(RUNTIME_DIRS) or rel.rsplit("/", 1)[-1] in OS_METADATA
+    return (rel.startswith(RUNTIME_DIRS) or rel.rsplit("/", 1)[-1] in OS_METADATA
+            or (rel.startswith("plugins/") and _self_hidden(Path(root), folder, rel)))
+
+
+def _self_hidden(root, folder, rel):
+    """Egy plugin saját magát elrejtő mappájában áll-e (a mappa `.gitignore`-ja egyetlen `*`, pl. a
+    docbridge `pages/`-e: a beolvasott oldal szövege, sosem commitolódik) — a pont futási terméke."""
+    base = root / folder
+    p = base / rel
+    for parent in ([p] if p.is_dir() else []) + list(p.parents):
+        if parent == base or base not in parent.parents:
+            break
+        try:
+            if (parent / ".gitignore").read_text(encoding="utf-8").strip() == "*":
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def orphan_scan(root, keep):
@@ -421,7 +492,7 @@ def orphan_scan(root, keep):
             continue
         others = [line[3:] for line in status.splitlines() if line.strip()]
         ignored = [f for f in ignored.splitlines() if f.strip()]
-        bad = others + [f for f in ignored if not runtime_product(rel, f)]
+        bad = others + [f for f in ignored if not runtime_product(rel, f, root)]
         (blocking if bad else clean).append({"folder": rel, "files": bad[:20] if bad else ignored})
     return clean, blocking
 
@@ -528,7 +599,7 @@ def roadmap_state(text, started):
         if seg["kind"] == "deleted":
             continue
         for i in range(seg["start"], seg["end"]):
-            for m in REF_RE.finditer(lines[i]):
+            for m in iter_refs(lines[i]):
                 if ref_id(m) not in known:
                     errors.append(ui("co_rm_dangling", line=i + 1, ref=m.group(0), text=lines[i].strip()[:120]))
     behind = [e for e in planned if e["n"] <= top]
@@ -662,7 +733,7 @@ def roadmap_mode(args, root, vcs):
             if seg["kind"] == "deleted" or seg is target:
                 continue
             for i in range(seg["start"], seg["end"]):
-                if any(ref_id(m) == drop for m in REF_RE.finditer(st["lines"][i])):
+                if any(ref_id(m) == drop for m in iter_refs(st["lines"][i])):
                     refs.append(ui("co_rm_ref_line", line=i + 1, text=st["lines"][i].strip()[:160]))
         if refs:
             return fail(args, 1, "\n".join([ui("co_rm_drop_referenced", n=fmt(drop))] + refs), data)
@@ -868,6 +939,14 @@ def main():
             lines += [f"⚠ {x}" for x in st["errors"] + st["fixable"]] + [f"· {x}" for x in st["info"]]
             if st["errors"]:
                 lines.append(ui("co_rm_fix_by_hand"))
+        # a suspended cycle whose cause is already done waits only for its continuation: the skill asks
+        # (continue it first — the recommendation — or open a new cycle next to it)
+        data["resumable"] = resumable(root, text, vcs)
+        for r in data["resumable"]:
+            lines.append(ui("co_next_resumable", branch=r["branch"], folder=r["folder"], cause=r["cause"]))
+        first = first_cycle_block(root, args)
+        if first:
+            return fail(args, 2, first, dict(data, first_cycle=True))
         if args.flow == "quick-flow":
             data["blocked_by"] = qf_blockers(root, text, vcs)
             if data["blocked_by"]:
@@ -914,6 +993,9 @@ def main():
     else:
         if not NAME_RE.match(name):
             return fail(args, 2, ui("co_bad_name", name=name))
+        first = first_cycle_block(root, args)
+        if first:
+            return fail(args, 2, first, {"first_cycle": True})
         if args.flow == "quick-flow" and not (args.bugfix or args.priority):
             blockers = qf_blockers(root, text, vcs)
             if blockers:

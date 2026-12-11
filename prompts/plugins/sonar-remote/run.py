@@ -168,7 +168,7 @@ def resolve(ctx, s, need_cycle, community=False):
             raise Fatal("the input has no cycle id; the version of the analysis (the new code of the cycle) "
                         "cannot be set", "Run the plugin through plugin-run.py with the round folder of a cycle.")
     return {"url": url, "key": key, "base_key": base_key, "organization": organization, "token": token,
-            "token_name": token_name, "pr": pr, "ci": ci, "community": community,
+            "token_name": token_name, "pr": pr, "ci": ci, "community": community, "instance": ctx.instance,
             "wait": int(s.get("analysis_wait") or 300)}
 
 
@@ -210,6 +210,34 @@ def server_error(t, code, path):
                  "administrator), then run the validation again.")
 
 
+# Where a Sonar server usually runs under a path (behind a reverse proxy): tried when the configured URL
+# answers 404 on `/api/system/status`, to name the `path_prefix` instead of a server error.
+USUAL_PREFIXES = ("sonar", "sonarqube")
+
+
+def not_found(t):
+    """HTTP 404 on `/api/system/status`: nothing is at this path — the URL is wrong, not the server. If Sonar
+    answers UP under a usual prefix of the same host, that prefix is named."""
+    base = re.match(r"^[a-z]+://[^/]+", t["url"]).group(0)
+    inst = t.get("instance") or "<instance>"
+    for prefix in USUAL_PREFIXES:
+        url = f"{base}/{prefix}"
+        if url == t["url"].rstrip("/"):
+            continue
+        try:
+            if http(url, "/api/system/status", timeout=10).get("status"):
+                return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404), but a Sonar server "
+                             f"answers at {url}: it runs under the path /{prefix}",
+                             f"Set the instance's `path_prefix` setting to `/{prefix}`: `./alespec plugin update "
+                             f"{inst} --set path_prefix=/{prefix}` — it checks the instance again at its end.")
+        except Exception:  # noqa: BLE001 — a probe only: any failure means "not here"
+            continue
+    return Fatal(f"nothing answers at {t['url']}/api/system/status (HTTP 404): no Sonar server at this URL",
+                 "The URL is wrong, not the server: open it in a browser. If Sonar runs under a path (e.g. "
+                 f"/sonar), set it in the instance's `path_prefix` setting (`./alespec plugin update {inst}`); "
+                 "the host, the scheme and the port have their own settings.")
+
+
 def refused(t, code):
     return Fatal(f"the Sonar server refused the token (HTTP {code})",
                  f"The token in `{t['token_name']}` is wrong, expired, or lacks the Browse / Execute Analysis "
@@ -224,6 +252,8 @@ def probe(t, strict):
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise refused(t, e.code)
+        if e.code == 404:
+            raise not_found(t)
         raise server_error(t, e.code, "/api/system/status")
     except Exception as e:  # noqa: BLE001 — every network error is the same answer
         raise unreachable(t, getattr(e, "reason", None) or e)

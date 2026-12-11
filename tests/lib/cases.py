@@ -1,8 +1,8 @@
-"""Az eset-modell, a futtatási környezet és a rétegek regisztere.
+"""The case model, the run context and the register of the layers.
 
-Egy réteg-modul (`t0.py`, `t1.py`, `t1p.py`, `e2e.py`) egy
-`cases(selection) -> list[Case]` függvényt ad. Minden eset a saját ideiglenes
-másolatában fut (`ctx.workdir`), így a párhuzamos esetek nem írják egymás fájljait.
+A layer module (`t0.py`, `t1.py`, `t1p.py`, `e2e.py`) provides a
+`cases(selection) -> list[Case]` function. Every case runs in its own temporary
+copy (`ctx.workdir`), so parallel cases do not write each other's files.
 """
 
 import importlib
@@ -29,17 +29,17 @@ class Result:
 
 @dataclass
 class Case:
-    id: str                        # pl. `T0/install/claude/hu-en/isolated`
+    id: str                        # e.g. `T0/install/claude/hu-en/isolated`
     layer: str                     # T0 | T1 | T1p | E2E
     run: Callable                  # run(ctx) -> Result
-    queue: str = "local"           # `local`, vagy `e2e` (a végigfutás lépései)
-    timeout: Optional[int] = None  # alapból a `config.CASE_TIMEOUT[layer]`
-    retry: int = 0                 # bukás után ennyi újrapróbálás (alapból nincs)
+    queue: str = "local"           # `local`, or `e2e` (the end-to-end steps)
+    timeout: Optional[int] = None  # `config.CASE_TIMEOUT[layer]` by default
+    retry: int = 0                 # this many retries after a failure (none by default)
     tags: dict = field(default_factory=dict)
 
 
 class CaseContext:
-    """Egy eset futása: ideiglenes munkamappa, napló, határidő, gyerekfolyamatok."""
+    """One case's run: temporary work folder, log, deadline, child processes."""
 
     def __init__(self, case, log_path, deadline, registry):
         self.case = case
@@ -49,7 +49,7 @@ class CaseContext:
         self._tmp = None
         self._log = open(log_path, "a", encoding="utf-8")
 
-    # ── munkamappa ──
+    # ── work folder ──
     @property
     def workdir(self):
         if self._tmp is None:
@@ -57,9 +57,9 @@ class CaseContext:
         return self._tmp
 
     def keep_workdir(self):
-        """A bukott eset mappája megmarad a hibakereséshez (a napló megnevezi)."""
+        """The failed case's folder is kept for debugging (the log names it)."""
         if self._tmp is not None:
-            self.log(f"[munkamappa megtartva: {self._tmp}]")
+            self.log(f"[work folder kept: {self._tmp}]")
             self._tmp_keep = True
 
     def close(self, success):
@@ -67,7 +67,7 @@ class CaseContext:
         if self._tmp is not None and success and not getattr(self, "_tmp_keep", False):
             shutil.rmtree(self._tmp, ignore_errors=True)
 
-    # ── napló ──
+    # ── log ──
     def log(self, text):
         self._log.write(text.rstrip("\n") + "\n")
         self._log.flush()
@@ -75,10 +75,10 @@ class CaseContext:
     def remaining(self):
         return max(1.0, self.deadline - time.monotonic())
 
-    # ── parancs ──
+    # ── command ──
     def run(self, argv, cwd=None, env=None, input=None, timeout=None, stdin_devnull=False):
-        """Gyerekfolyamat a határidőn belül; a kimenet a naplóba is. Időtúllépésnél a
-        teljes folyamatcsoport leáll, és `TimeoutError` jön."""
+        """A child process within the deadline; the output goes to the log too. On a timeout the
+        whole process group is killed, and a `TimeoutError` is raised."""
         limit = min(timeout or self.remaining(), self.remaining())
         self.log(f"$ {' '.join(map(str, argv))}" + (f"   (cwd={cwd})" if cwd else ""))
         stdin = subprocess.PIPE if input is not None else (subprocess.DEVNULL if stdin_devnull else None)
@@ -93,7 +93,7 @@ class CaseContext:
             out, err = proc.communicate()
             self.log(out or "")
             self.log(err or "")
-            raise TimeoutError(f"időtúllépés ({limit:.0f} s): {' '.join(map(str, argv))[:200]}")
+            raise TimeoutError(f"timeout ({limit:.0f} s): {' '.join(map(str, argv))[:200]}")
         finally:
             self._registry.discard(proc)
         if out:
@@ -112,7 +112,7 @@ def _kill_group(proc):
 
 
 class ProcessRegistry:
-    """A futó gyerekfolyamatok — a 60 perces leállításnál mind leáll."""
+    """The running child processes — all of them are killed at the 60-minute stop."""
 
     def __init__(self):
         import threading
@@ -135,7 +135,7 @@ class ProcessRegistry:
 
 
 def layer_module(layer):
-    """A réteg modulja, vagy `None`, ha még nincs megírva."""
+    """The layer's module, or `None` if it is not implemented yet."""
     name = LAYER_MODULES[layer]
     try:
         return importlib.import_module(f"lib.{name}")
@@ -146,7 +146,7 @@ def layer_module(layer):
 
 
 def collect(layers, selection):
-    """A futó rétegek esetei; a hiányzó réteg-modul a listában jelölve."""
+    """The cases of the layers that run; a missing layer module is marked in the list."""
     out, missing = [], []
     for layer in LAYERS:
         if layer not in layers:

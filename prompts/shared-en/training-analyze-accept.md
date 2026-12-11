@@ -1,0 +1,3 @@
+<!-- Source note: it goes ONLY into a training installation (the `INCLUDE-TRAINING:shared/training-analyze-accept.md`
+     marker of `06-implement` and `manual-test-plan`); in a production installation the marker disappears without a trace. -->
+**Training installation — the training acceptance of the analysis.** In this installation the status of `analyze-report.md` may also be `<status:pass_training>`: the training `05` passed on after one round, and the file `implement-input-from-prev.md` in the cycle folder lists the `<status:must_fix>` items that stayed open. You take this status as `PASS`.

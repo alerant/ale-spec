@@ -421,7 +421,7 @@ TI_ID_RE = re.compile(r"\bTI-(?:[A-Z][A-Z0-9]*-)+?\d{4}\b")  # a leltár azonos�
 def manual_test_groups(text):
     """A `manual-test-plan.md` gépi adatai (a pluginok bemenete):
     {status, environment: [{component, startup}], groups: [{id, name, dods, ts, tl, what,
-    prerequisite, cleanup, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
+    prerequisite, cleanup, auto_covered, steps: [{step, call, expected}], http: [<a ```http blokkok szövege>]}]}.
 
     A csoport fejléce `### TG-NN — <név>  (DoD-NN[, …][ · TS-NN[, …]][ · TI-<PREFIX>-NNNN[, …]])`; a csoport
     a következő `###`/`##` címsorig tart (a `Nem kézzel tesztelhető` alszakasz nem csoport). A
@@ -490,6 +490,7 @@ def manual_test_groups(text):
                     "what": _ts_field(g["lines"], "f_what_we_test"),
                     "prerequisite": _ts_field(g["lines"], "f_prerequisite"),
                     "cleanup": _ts_field(g["lines"], "f_cleanup"),
+                    "auto_covered": _ts_field(g["lines"], "f_auto_covered"),
                     "steps": steps, "http": g["http"]})
     return {"status": status, "environment": env, "groups": out}
 
@@ -1945,22 +1946,6 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # megszűnt (`not-needed — <indok>` lesz belőle); a frissítés soronként átírható táblát kérdez.
 CONVENTIONS_FORMAT = 10
 
-# A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
-# üres projektben a plugin-beállítás (`./alespec plugin setup <kód>`) hozza létre a fájlt
-# a saját soraival, ezzel a mezővel; a projekt-beállítás a minőségi ellenőrzés után törli. Amíg áll,
-# a `main-ahead-check.py` minden fázist megállít (a `/as-project-setup` átmegy).
-SETUP_STATE_FIELD = "Setup state"
-SETUP_PLUGINS_ONLY = "plugins-only"
-_SETUP_STATE_RE = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(SETUP_STATE_FIELD) + r":\*\*[ \t]*`?([\w-]+)",
-                             re.MULTILINE)
-
-
-def setup_state(conventions_text):
-    """A `**Setup state:**` mező értéke (pl. `plugins-only`), vagy None, ha a mező nincs (a kész fájl)."""
-    m = _SETUP_STATE_RE.search(conventions_text or "")
-    return m.group(1) if m else None
-
-
 def format_marker(conventions_text):
     """A formátum-jelölő értéke (szám), vagy None, ha nincs jelölő."""
     labels = set(_FORMAT_LABELS) | {fld("f_conventions_format")}
@@ -1989,21 +1974,40 @@ _SEND_BACK_TARGET_RE = re.compile(r"(?:célfázis|target phase)\s*:\s*`?(02|03a|
 _SEND_BACK_SOURCE_RE = re.compile(r"(?:forrás|source)\s*:\s*`?(03a|03b|04)\b", re.IGNORECASE)
 
 
-def open_send_back_items(cycle_dir):
-    """A ciklus nyitott visszaküldött tételei: [{file, id, source, target}], a fájlok sorrendjében."""
+_SEND_BACK_ANY_RE = re.compile(r"^- \[([ xX])\] (N\d+)\b(.*)$", re.MULTILINE)
+# The machine line `input-from-next.py add` writes under every item: the pair and the batch number.
+_SEND_BACK_NX_RE = re.compile(r"<!--\s*nx:\s*(03a|03b|04)\s*→\s*(02|03a|03b)\s+batch=(\d+)\s*-->")
+
+
+def send_back_items(cycle_dir):
+    """Every sent-back item of the cycle: [{file, id, status (open/closed), source, target, pair, batch}], in
+    the order of the files. `batch` is the number of the machine line (`<!-- nx: <sender>→<target>
+    batch=<n> -->`), or None if the item has none (a hand-written item — the gate's `NX6`)."""
     out = []
     for name, default in SEND_BACK_FILES:
         try:
             text = (Path(cycle_dir) / name).read_text(encoding="utf-8")
         except OSError:
             continue
-        for m in _SEND_BACK_ITEM_RE.finditer(text):
-            target = _SEND_BACK_TARGET_RE.search(m.group(2))
-            source = _SEND_BACK_SOURCE_RE.search(m.group(2))
-            out.append({"file": name, "id": m.group(1),
-                        "target": default if default == "02" or not target else target.group(1).lower(),
-                        "source": source.group(1).lower() if source else "?"})
+        heads = list(_SEND_BACK_ANY_RE.finditer(text))
+        for i, m in enumerate(heads):
+            body = text[m.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+            target = _SEND_BACK_TARGET_RE.search(m.group(3))
+            source = _SEND_BACK_SOURCE_RE.search(m.group(3))
+            nx = _SEND_BACK_NX_RE.search(body)
+            tgt = default if default == "02" or not target else target.group(1).lower()
+            src = source.group(1).lower() if source else "?"
+            out.append({"file": name, "id": m.group(2), "status": "open" if m.group(1) == " " else "closed",
+                        "target": tgt, "source": src,
+                        "pair": f"{nx.group(1)}→{nx.group(2)}" if nx else f"{src}→{tgt}",
+                        "batch": int(nx.group(3)) if nx else None})
     return out
+
+
+def open_send_back_items(cycle_dir):
+    """A ciklus nyitott visszaküldött tételei: [{file, id, source, target, pair, batch}], a fájlok sorrendjében."""
+    return [{k: v for k, v in it.items() if k != "status"} for it in send_back_items(cycle_dir)
+            if it["status"] == "open"]
 
 
 def send_back_command(target, cycle_dir):
@@ -2361,6 +2365,7 @@ _INV_HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
 # a régi, egyfájlos leltár tétele (`### TI-NNN` / `### TL-NNN`) — csak az átalakítás olvassa
 _INV_ITEM_RE = re.compile(r"^###\s+(T[IL]-\d{3})\b\s*(?:[—–-]\s*(.*))?$")
 _INV_FILE_ITEM_RE = re.compile(r"^#\s+(" + TI_PATTERN + r")\b\s*(?:[—–-]\s*(.*))?$")
+_INV_STEP_DETAIL_RE = re.compile(r"^\s{3,}[-*]\s+\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
 _INV_FIELD_RE = re.compile(r"^\s*[-*]?\s*\*\*(?P<name>[^:*]+?)\s*:?\s*\*\*\s*:?\s*(?P<value>.*)$")
 # A parancsban / lépésekben szereplő ÚTVONAL-jelöltek. A `::`-t előbb levágjuk
 # (`pytest test/unit/test_a.py::test_b`), a `#`-et is (`file.ts#L3`).
@@ -2532,10 +2537,22 @@ def parse_item_file(text, category, path=None):
             m = _INV_FILE_ITEM_RE.match(line)
             if m and not fenced[i]:
                 item = {"id": m.group(1), "title": (m.group(2) or "").strip(), "category": category,
-                        "fields": {}, "line": i + 1, "body": [], "steps": [], "path": path}
+                        "fields": {}, "line": i + 1, "body": [], "steps": [], "step_details": [], "path": path}
             continue
         item["body"].append(line)
         if fenced[i]:
+            continue
+        # a lépés alatti, mélyebbre húzott `- **Elvárt eredmény:** …` / `- **Ellenőrző tesztek:** …` sor a lépésé
+        # (lépésenkénti elvárás és a lépést ellenőrző tesztmetódusok), nem a tételé
+        d = _INV_STEP_DETAIL_RE.match(line)
+        if d and item["steps"] and item.get("_last_field") == fld("f_steps"):
+            name, value = d.group("name").strip().strip("`*_"), d.group("value").strip()
+            detail = item["step_details"][-1]
+            if name.lower() == fld("f_expected_result").lower():
+                detail["expected"] = value
+            elif name.lower() == fld("f_step_tests").lower():
+                quoted = re.findall(r"`([^`]+)`", value)        # a JS/Playwright teszt címe szóközös is lehet
+                detail["tests"] = [x.strip() for x in (quoted or value.split(",")) if x.strip()]
             continue
         f = _INV_FIELD_RE.match(line)
         if f:
@@ -2545,6 +2562,7 @@ def parse_item_file(text, category, path=None):
             continue
         if re.match(r"^\s+\d+\.\s+\S", line) and item.get("_last_field") == fld("f_steps"):
             item["steps"].append(line.strip())
+            item["step_details"].append({"expected": "", "tests": []})
     if item is None:
         return None
     item.pop("_last_field", None)
@@ -2556,6 +2574,91 @@ def parse_item_file(text, category, path=None):
                            head, flags=re.IGNORECASE).strip()
     item["blob"] = blob
     return item
+
+
+def step_expected_complete(item):
+    """Minden lépésnek van-e saját elvárt eredménye (a lépésenkénti alak)."""
+    det = item.get("step_details") or []
+    return bool(det) and all(d.get("expected") and not is_empty_value(d["expected"]) for d in det)
+
+
+def is_empty_value(text):
+    return str(text or "").strip() in ("", "—", "-", "...", "…")
+
+
+# Egy tesztfájl tesztmetódusai — a leltár-tétel lépéseinek teljességi ellenőrzéséhez és a Testmo
+# linkeléséhez (a JUnit-eredmény neve a metódus neve). Java/Kotlin/C#: az annotált/attribútumos
+# metódus; Python: `def test_…`; JS/TS: az `it("…")` / `test("…")` címe; Go: `func TestX(`.
+_JVM_TEST_ANNOT_RE = re.compile(r"@(?:Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate)\b"
+                                r"|\[(?:Fact|Theory|Test|TestMethod|TestCase(?:Source)?)\b")
+_JVM_METHOD_RE = re.compile(r"(?:\bvoid|\bfun|\bdef|\bTask|\bpublic\s+async\s+Task)\s+`?([A-Za-z_][\w ]*?)`?\s*\(")
+_CS_METHOD_RE = re.compile(r"\bpublic\s+(?:async\s+)?(?:void|Task)\s+(\w+)\s*\(")
+
+
+def test_methods(text, suffix):
+    """[a tesztek neve] egy tesztfájlból, a forrás sorrendjében (ismétlés nélkül)."""
+    suffix = str(suffix or "").lower().lstrip(".")
+    out = []
+    if suffix in ("java", "kt", "kts", "groovy", "scala", "cs"):
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            if not _JVM_TEST_ANNOT_RE.search(line):
+                continue
+            for nxt in lines[i:i + 8]:
+                m = (_CS_METHOD_RE if suffix == "cs" else _JVM_METHOD_RE).search(nxt)
+                if m:
+                    out.append(m.group(1).strip())
+                    break
+    elif suffix == "py":
+        out = re.findall(r"^\s*(?:async\s+)?def\s+(test_\w+)\s*\(", text, re.MULTILINE)
+    elif suffix in ("js", "jsx", "ts", "tsx", "mjs", "cjs"):
+        for m in re.finditer(r"\b(?:it|test)(\.\w+)?\s*\(\s*(['\"`])(.+?)\2\s*,", text):
+            if m.group(1) and m.group(1)[1:] in ("step", "describe", "beforeEach", "afterEach",
+                                                  "beforeAll", "afterAll"):
+                continue
+            out.append(m.group(3))
+    elif suffix == "go":
+        out = re.findall(r"^func\s+(Test\w+)\s*\(", text, re.MULTILINE)
+    seen = []
+    for n in out:
+        if n not in seen:
+            seen.append(n)
+    return seen
+
+
+QUICK_FLOW_TESTS = "quick-flow-tests.md"
+_QF_LINE_RE = re.compile(r"^\s*-\s+`([^`]+)`(?:\s+[—-]+\s+(.*))?$")
+
+
+def quick_flow_tests(text):
+    """{test file: set of methods} of one `quick-flow-tests.md`; an empty set = the whole file is the
+    cycle's (a new file), a non-empty set = only these methods (new methods in an inventoried file)."""
+    out = {}
+    for line in (text or "").splitlines():
+        m = _QF_LINE_RE.match(line)
+        if not m:
+            continue
+        names = set(re.findall(r"`([^`]+)`", m.group(2) or ""))
+        out.setdefault(m.group(1).strip(), set()).update(names)
+    return out
+
+
+def quick_flow_exempt(project_root="."):
+    """(files, methods): what the quick-flow cycles wrote and the test inventory never takes in — the union
+    of every `specs/*_quick-flow_*/quick-flow-tests.md` (the narrow doc-sync writes it from the cycle's diff).
+    files = whole test files, methods = {file: set of method names}."""
+    files, methods = set(), {}
+    for f in sorted(Path(project_root).glob(f"specs/*_quick-flow_*/{QUICK_FLOW_TESTS}")):
+        try:
+            entries = quick_flow_tests(f.read_text(encoding="utf-8"))
+        except OSError:
+            continue
+        for path, names in entries.items():
+            if names:
+                methods.setdefault(path, set()).update(names)
+            else:
+                files.add(path)
+    return files, methods
 
 
 def inventory_index_name(category):

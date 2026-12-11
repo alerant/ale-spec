@@ -1,11 +1,11 @@
 {
-  "intro": "One Jira operation per instance (read, comment or transition), on the issue in the branch name or on the cycle's issues listed in cycle-sources.md. A failed call is SKIPPED with the reason; it never stops a phase.",
+  "intro": "One Jira operation per instance (read, comment or transition), on the issue in the branch name or on the cycle's issues listed in cycle-sources.md; the read instance also answers the questions of /as-brainstorm (the issues a question names, or a JQL search). A failed call is SKIPPED with the reason; it never stops a phase.",
   "fanout": {
     "label": "The role of Jira",
     "help": "Is Jira only the source of the cycles, or should the issues follow the cycle too? Recommended when the team tracks its work on a Jira board: the source and the moves — three instances: reading, moving with the phases, and Done after the merge (same server and secret names).",
     "choices": {
       "follow": "the source, and the issues follow the cycle (three instances)",
-      "source": "only the source of the cycles (one read instance)",
+      "source": "only the source of the cycles and the brainstorm's questions (one read instance)",
       "custom": "one instance with a chosen operation (e.g. a comment)"
     }
   },
@@ -73,7 +73,7 @@
     },
     "@run": {
       "label": "Where it is bound",
-      "help": "For a map: the anchors of its rows. Otherwise e.g. after_create_pr, after_merge (on central CI the close of the PR round: a merge-bound instance gets skip_in_ci), for read cycle_open_sources / spec_sources."
+      "help": "For a map: the anchors of its rows. Otherwise e.g. after_create_pr, after_merge (on central CI the close of the PR round: a merge-bound instance gets skip_in_ci), for read brainstorm_sources / cycle_open_sources / spec_sources."
     },
     "text": {
       "label": "Comment text",
@@ -82,6 +82,10 @@
     "fields": {
       "label": "Fields to read",
       "help": "Default summary,status,issuetype,priority,assignee,reporter,labels,description."
+    },
+    "search_limit": {
+      "label": "Issues per question",
+      "help": "The most issues one /as-brainstorm question reads with a search (1–50, default 10)."
     },
     "skip_issue_types": {
       "label": "Issue types left out",

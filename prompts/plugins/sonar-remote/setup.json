@@ -4,6 +4,7 @@
   "questions": [
     {
       "id": "scheme",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "https",
@@ -13,17 +14,19 @@
     {
       "id": "host",
       "type": "string",
-      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}},
+      "normalize": {"keep": "hostname", "path_until": ["/dashboard", "/project/", "/projects", "/component", "/code", "/issues", "/api/", "/sessions/", "/admin", "/security_hotspots", "/summary", "/account", "/coding_rules", "/quality", "/portfolio", "/organizations/"], "extract": {"scheme": "@scheme", "port": "@port", "path_prefix": "@path_until", "project_key": "[?&]id=([^&#]+)"}, "locate": {"path": "/api/system/status", "prefixes": ["sonar", "sonarqube"], "into": "path_prefix", "scheme_into": "scheme"}},
       "required": true,
       "pattern": "^[A-Za-z0-9.-]+$"
     },
     {
       "id": "port",
+      "advanced": true,
       "type": "string",
       "pattern": "^(|[0-9]{1,5})$"
     },
     {
       "id": "path_prefix",
+      "advanced": true,
       "type": "string",
       "pattern": "^(|/[^\\s]*[^/\\s])$"
     },
@@ -31,10 +34,11 @@
       "id": "project_key",
       "type": "string",
       "required": true,
-      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
+      "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}, "project_name"]
     },
     {
       "id": "organization",
+      "advanced": true,
       "type": "string"
     },
     {
@@ -45,12 +49,14 @@
     },
     {
       "id": "scanner_command",
+      "advanced": true,
       "type": "string",
       "required": true,
       "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
     },
     {
       "id": "where",
+      "advanced": true,
       "type": "enum",
       "key": null,
       "choices": [

@@ -1,7 +1,7 @@
-# A T1′ (Pester) futtató képe: a hivatalos PowerShell-kép rögzített címkével, mellé a
-# telepítő függőségei (python3, git) és a Pester rögzített verziója. A `pwsh` a tesztben
-# MINDIG ebből a konténerből fut — akkor is, ha a gépen van helyi `pwsh` —, így a futás
-# gépenként azonos.
+# The runner image of T1′ (Pester): the official PowerShell image with a pinned tag, plus the
+# installer's dependencies (python3, git) and a pinned Pester version. In the tests `pwsh`
+# ALWAYS runs from this container — even if the machine has a local `pwsh` —, so the run is
+# the same on every machine.
 FROM mcr.microsoft.com/powershell:lts-7.4-ubuntu-22.04
 RUN apt-get update \
  && apt-get install -y --no-install-recommends python3 git \

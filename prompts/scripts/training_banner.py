@@ -52,6 +52,65 @@ def training_mode(here=HERE):
     return isinstance(data, dict) and data.get("training_mode") is True
 
 
+IMPLEMENT_INPUT = "implement-input-from-prev.md"
+
+
+def is_training_pass(value):
+    """True if an analyze report's status value is the training acceptance
+    (`<status:pass_training>`, e.g. `PASS (training acceptance)`), in either language."""
+    norm = " ".join(str(value or "").replace("*", "").replace("`", "").split()).lower()
+    if not norm.startswith("pass") or norm == "pass":
+        return False
+    try:
+        from lang_keys import st
+        words = {st("pass_training").lower()}
+    except Exception:
+        words = set()
+    words |= {"pass (training acceptance)", "pass (gyakorló elfogadás)"}
+    return norm in words
+
+
+def analyze_passed(value, here=HERE):
+    """The analyze verdict for the readers (`06`, `manual-test-plan`, `cycle-status.py`,
+    `phase-close.py`): True for `PASS`; for the training acceptance only in a training
+    installation — in a production installation it is an unknown status, so not passed."""
+    if is_training_pass(value):
+        return training_mode(here)
+    return "pass" in str(value or "").lower()
+
+
+ACCEPT_RECORD = "training-accept.json"
+
+
+def training_accepted(cycle, folder="validate", here=HERE):
+    """The training acceptance of a round folder (`test-report/<folder>/training-accept.json`,
+    written by `training-accept.py`), or None.
+
+    The one reader every gate uses: a script that decides from the verdict of `validate/`,
+    `dev-test/` or `pr-validate/` asks this function, it does not load the record itself. Not in a
+    training installation → always None. The record holds for the last closed round it was written
+    for; after a newer round the gate is strict again."""
+    if not training_mode(here):
+        return None
+    path = Path(cycle) / "test-report" / folder / ACCEPT_RECORD
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    try:
+        import round_report as rr
+        report = rr.report_path(Path(cycle), folder)
+        closed = rr.closed_rounds(report.read_text(encoding="utf-8")) if report.is_file() else []
+    except Exception:
+        closed = []
+    last = closed[-1]["num"] if closed else None
+    if data.get("round") != last:
+        return None
+    return data
+
+
 def banner_block():
     """A blokk a projekt nyelvén, utána egy üres sor."""
     try:

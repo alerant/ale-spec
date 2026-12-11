@@ -1,43 +1,48 @@
 #!/usr/bin/env python3
-"""A `glab` CLI csonkja a GitLab-ágak T0-eseteihez — hálózat és token nélkül.
+"""A stub of the `glab` CLI for the T0 cases of the GitLab branches — without network and token.
 
-A `tests/tools/gh` párja. Egy helyi, csupasz `origin` tárolóval dolgozik (a projekt
-`git remote get-url origin` értéke), az állapota (merge requestek, jegyzetek, commit-státuszok)
-a tároló mellett egy JSON fájlban él (`<origin>.glab-stub.json`). A kapcsolók a valódi `glab`
-1.131.0 `--help`-jéből mérve (2026-11-19); a keret ennyit hív:
+The pair of `tests/tools/gh`. It works with a local, bare `origin` repository (the project's
+`git remote get-url origin` value); its state (merge requests, notes, commit statuses) lives in a
+JSON file next to the repository (`<origin>.glab-stub.json`). The switches are measured from the
+real `glab` 1.131.0 `--help` (2026-11-19); the framework calls this much:
 
     glab --version | glab auth status [--hostname H] | glab repo view [<repo>] [-F json]
     glab mr create --source-branch S --target-branch T --title X --description D --yes
     glab mr list [-s|--source-branch S] [-t|--target-branch T] [-A|--all | -M | -c] [-F|--output json]
-    glab mr view [<iid>|<ág>] [-F|--output json]
-    glab mr merge [<iid>|<ág>] --yes [--squash | --rebase] [--auto-merge=false]
-    glab mr note [create] [<iid>|<ág>] [-m TEXT]        (-m nélkül a szöveg a standard bemenetről)
-    glab mr close [<iid>|<ág>]
-    glab mr approve [<iid>|<ág>]
+    glab mr view [<iid>|<branch>] [-F|--output json]
+    glab mr merge [<iid>|<branch>] --yes [--squash | --rebase] [--auto-merge=false]
+    glab mr note [create] [<iid>|<branch>] [-m TEXT]        (without -m the text comes from standard input)
+    glab mr close [<iid>|<branch>]
+    glab mr approve [<iid>|<branch>]
     glab api [-X|--method M] projects/:id/statuses/<sha> -f state=… -f name=… [-f target_url=…] [-f description=…]
     glab api projects/:id/repository/commits/<sha>/statuses
-    glab api projects/:id/merge_requests/<iid>              (a REST MR-objektum: merge_status, has_conflicts …)
+    glab api projects/:id/merge_requests/<iid>              (the REST MR object: merge_status, has_conflicts …)
     glab api projects/:id/merge_requests/<iid>/approvals    (approved_by)
-    glab api [--paginate] projects/:id/merge_requests/<iid>/notes[?per_page=N]   (a jegyzetek, `system` mezővel)
+    glab api [--paginate] projects/:id/merge_requests/<iid>/notes[?per_page=N]   (the notes, with a `system` field)
+    glab api users/<id>                                     (the user, with a `bot` field)
 
-**A felhasználó:** a hívás a `GLAB_STUB_USER` nevében fut (alapból `alespec-test`, ő a saját MR-jeinek
-szerzője). Az MR REST-objektuma a `author`, `merge_user`, `merged_by`, `merge_commit_sha`,
-`squash_commit_sha`, `sha` mezőt is adja; a jóváhagyás, a lezárás és a beolvasztás a GitLab
-mintájára egy rendszer-jegyzetet (`system: true`) is ír, a cselekvő nevében. A szerző a saját MR-jét
-nem hagyhatja jóvá (`401`).
+**The user:** the call runs on behalf of `GLAB_STUB_USER` (`alespec-test` by default, the author of
+their own MRs). The MR's REST object also returns the `author`, `merge_user`, `merged_by`,
+`merge_commit_sha`, `squash_commit_sha`, `sha` fields; approving, closing and merging also write a
+system note (`system: true`) the way GitLab does, on behalf of the actor. The author cannot approve
+their own MR (`401`). A push to an open MR's source branch becomes an `added 1 commit` system
+note when the stub next looks at the MR (`seen_head`) — so an approval before it is older than the
+last push.
 
-A `--yes` nélküli `mr create` / `mr merge` a valódi `glab`-ban megerősítést kérne: a csonk
-ilyenkor `exit 1`-gyel áll meg (a nem-interaktív futás ezt nem engedheti meg). A commit-státusz
-`state`-je csak a GitLab értékkészletéből való lehet (`pending` · `running` · `success` ·
-`failed` · `canceled`; a GitHub `failure`-je `400 Bad Request`).
+Without `--yes`, `mr create` / `mr merge` would ask for confirmation in the real `glab`: the stub
+then stops with `exit 1` (a non-interactive run cannot allow that). A commit status's `state` can
+only come from GitLab's value set (`pending` · `running` · `success` · `failed` · `canceled`;
+GitHub's `failure` is `400 Bad Request`).
 
-Környezet: `GLAB_STUB_MERGE_STATUS` a nyitott MR `detailed_merge_status`-át írja felül (alapból
-`mergeable`) — a beolvasztás megállási ágaihoz; `GLAB_STUB_AUTH=fail` mellett az `auth status`
-`exit 1` (nincs bejelentkezés); `GLAB_STUB_GITLAB=14` egy 15.6 előtti GitLabot utánoz (mérve a 14.3.0-n,
-2026-11-19): a REST MR-objektumban nincs `detailed_merge_status`, a `glab mr view -F json` üresen adja; a
-`merge_status` csak a REST-ben áll (a `glab mr view` nem hozza).
+Environment: `GLAB_STUB_MERGE_STATUS` overrides the open MR's `detailed_merge_status` (`mergeable`
+by default) — for the stopping branches of the merge; with `GLAB_STUB_AUTH=fail`, `auth status` is
+`exit 1` (not logged in); `GLAB_STUB_BOTS` (comma-separated usernames) marks bots in `GET users/<id>` (`bot: true`, the way
+GitLab marks a GitLab Duo or a project token's user — the note's author object has no such field);
+`GLAB_STUB_GITLAB=14` imitates a GitLab before 15.6 (measured on 14.3.0,
+2026-11-19): the REST MR object has no `detailed_merge_status`, `glab mr view -F json` gives it
+empty; `merge_status` is only in the REST object (`glab mr view` does not return it).
 
-Minden hívás a `<origin>.glab-stub.log`-ba kerül; ismeretlen alparancs → `exit 1`.
+Every call goes to `<origin>.glab-stub.log`; an unknown subcommand → `exit 1`.
 """
 
 import json
@@ -51,7 +56,7 @@ PROJECT_ID = 1001
 NAMESPACE, REPO = "alespec", "fixture"
 WEB = f"https://gitlab.example.invalid/{NAMESPACE}/{REPO}"
 STATUS_STATES = ("pending", "running", "success", "failed", "canceled")
-# a kapcsolók, amelyeknek nincs értékük (a pozicionális argumentum keresésénél)
+# the switches that take no value (when looking for the positional argument)
 BOOL_FLAGS = ("--yes", "-y", "--squash", "-s", "--rebase", "-r", "--all", "-A", "--merged", "-M",
               "--closed", "-c", "--remove-source-branch", "-d", "--show-token", "-t")
 
@@ -67,6 +72,31 @@ def note_id(st):
 
 def system_note(st, mr, body):
     st["notes"].append({"mr": mr["iid"], "id": note_id(st), "body": body, "author": user(), "system": True})
+
+
+def sync_push(st, mr):
+    """A push to an open MR's source branch writes the `added 1 commit` system note the way GitLab
+    does (on behalf of the MR's author), when the stub next looks at the MR; True if it wrote one."""
+    if mr.get("state") != "opened":
+        return False
+    head = remote_head(mr["source_branch"])
+    if not head or head == mr.get("seen_head"):
+        return False
+    first = mr.get("seen_head") is None
+    mr["seen_head"] = head
+    if not first:
+        st["notes"].append({"mr": mr["iid"], "id": note_id(st), "body": "added 1 commit",
+                            "author": mr.get("author") or "alespec-test", "system": True})
+    return True
+
+
+def user_id(name):
+    """A stable user id per username (the notes' author object carries it, as GitLab's does)."""
+    return 9000 + sum(ord(c) for c in name)
+
+
+def is_bot_user(name):
+    return name in [x.strip() for x in (os.environ.get("GLAB_STUB_BOTS") or "").split(",") if x.strip()]
 
 
 def remote_head(branch):
@@ -125,7 +155,7 @@ def flags(args, *names):
 
 
 def positional(args, bool_flags=BOOL_FLAGS):
-    """Az első kapcsoló nélküli argumentum (a kapcsolók értékeit kihagyva)."""
+    """The first argument that is not a switch (skipping the switches' values)."""
     skip = False
     for a in args:
         if skip:
@@ -149,7 +179,7 @@ def mr_fields(mr):
     full.setdefault("draft", False)
     full["project_id"] = full["target_project_id"]
     if os.environ.get("GLAB_STUB_GITLAB") == "14":
-        full["detailed_merge_status"] = ""  # 15.6 előtt nincs: a `glab mr view` üresen adja (mérve)
+        full["detailed_merge_status"] = ""  # absent before 15.6: `glab mr view` gives it empty (measured)
     elif full["state"] == "opened":
         full["detailed_merge_status"] = os.environ.get("GLAB_STUB_MERGE_STATUS") or "mergeable"
     else:
@@ -158,8 +188,8 @@ def mr_fields(mr):
 
 
 def mr_rest(mr):
-    """A REST MR-objektum (`projects/:id/merge_requests/<iid>`): a `merge_status` csak itt áll; 15.6 előtt
-    nincs `detailed_merge_status` kulcs."""
+    """The REST MR object (`projects/:id/merge_requests/<iid>`): `merge_status` is only here; before 15.6
+    there is no `detailed_merge_status` key."""
     full = mr_fields(mr)
     full["author"] = {"username": mr.get("author") or "alespec-test"}
     full["merge_user"] = {"username": mr["merged_by"]} if mr.get("merged_by") else None
@@ -206,6 +236,7 @@ def cmd_mr(args):
                           "source_project_id": PROJECT_ID, "target_project_id": PROJECT_ID,
                           "author": user(), "approved_by": [],
                           "sha": git("rev-parse", source, check=False)})
+        sync_push(st, st["mrs"][-1])
         save(st)
         print(f"{WEB}/-/merge_requests/{iid}")
         return 0
@@ -281,6 +312,7 @@ def cmd_mr(args):
         if mr is None:
             sys.stderr.write("glab-stub: no merge request found\n")
             return 1
+        sync_push(st, mr)
         body = opt(rest, "-m", "--message")
         if body is None:
             body = sys.stdin.read()
@@ -304,6 +336,7 @@ def cmd_mr(args):
         if user() == mr.get("author"):
             sys.stderr.write("glab: 401 Unauthorized (the author cannot approve the merge request)\n")
             return 1
+        sync_push(st, mr)
         if user() not in mr.setdefault("approved_by", []):
             mr["approved_by"].append(user())
         system_note(st, mr, "approved this merge request")
@@ -343,12 +376,23 @@ def cmd_api(args):
         save(st)
         print(json.dumps(entry))
         return 0
+    # GET users/<id> (the `bot` field: the users of `GLAB_STUB_BOTS`)
+    if len(parts) == 2 and parts[0] == "users" and method == "GET":
+        names = {n.get("author") for n in st["notes"]} | {u for m in st["mrs"] for u in m.get("approved_by", [])}
+        hit = next((u for u in names if u and str(user_id(u)) == parts[1]), None)
+        if hit is None:
+            sys.stderr.write("glab: 404 Not Found\n")
+            return 1
+        print(json.dumps({"id": user_id(hit), "username": hit, "bot": is_bot_user(hit)}))
+        return 0
     # GET projects/<id>/merge_requests/<iid>
     if len(parts) == 4 and parts[0] == "projects" and parts[2] == "merge_requests" and method == "GET":
         mr = next((m for m in st["mrs"] if str(m["iid"]) == parts[3]), None)
         if mr is None:
             sys.stderr.write("glab: 404 Not Found\n")
             return 1
+        if sync_push(st, mr):
+            save(st)
         print(json.dumps(mr_rest(mr)))
         return 0
     # GET projects/<id>/merge_requests/<iid>/approvals | /notes
@@ -358,11 +402,15 @@ def cmd_api(args):
         if mr is None:
             sys.stderr.write("glab: 404 Not Found\n")
             return 1
+        if sync_push(st, mr):
+            save(st)
         if parts[4] == "approvals":
-            by = [{"user": {"username": u}} for u in mr.get("approved_by", [])]
+            by = [{"user": {"username": u, "id": user_id(u)}} for u in mr.get("approved_by", [])]
             print(json.dumps({"iid": mr["iid"], "approved": bool(by), "approved_by": by}))
             return 0
-        notes = [dict({"id": n.get("id"), "body": n["body"], "author": {"username": n.get("author") or "alespec-test"},
+        notes = [dict({"id": n.get("id"), "body": n["body"],
+                       "author": {"username": n.get("author") or "alespec-test",
+                                  "id": user_id(n.get("author") or "alespec-test")},
                        "system": bool(n.get("system"))},
                       **({"position": n["position"], "type": "DiffNote"} if n.get("position") else {}))
                  for n in st["notes"] if n.get("mr") == mr["iid"]]

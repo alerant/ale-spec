@@ -57,6 +57,8 @@ The command can be used in two ways:
      The script writes `cycle-status.md` into the root of the folder of the cycle, and prints the usual output as well.
 
 3. **Displaying the output**:
+   - **Check the branch — before interpreting the output.** Look at the current branch (`git rev-parse --abbrev-ref HEAD`). If the top of the output says "You are not on the cycle's branch" or "Stub folder", do **not** judge the cycle's status (a "NOT YET RUN" is not true here): tell the user the cycle's branch, and recommend: `git switch <branch>`, then the same command again. On the main branch the list of the open cycle branches shows which cycle lives on which branch.
+   - **"GATE GREEN":** the closing gate of the open planning phase is already green — the next step is the printed phase command; rerunning it closes the phase.
    - Show the result of the run to the user in the chat.
 
 ---

@@ -4,7 +4,7 @@ name: as-implement
 description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md státusz: <status:ready_for_implement>"
-  - "specs/cycle-NN-<name>/analyze/analyze-report.md státusz: PASS"
+  - "specs/cycle-NN-<name>/analyze/analyze-report.md státusz: PASS (gyakorló telepítésben <status:pass_training> is)"
 output:
   - "Implementált kód"
   - "specs/cycle-NN-<name>/test-report/implement/check-log.md — a [CHECK] futások append-only naplója (TR5)"
@@ -73,6 +73,9 @@ Ez a folyamat **6. fázisa (0–9)**: 0-init · 1-ciklusok · 2-spec · 3-plan �
    - **Ha linked worktree-ben vagyunk** (a `git rev-parse --git-common-dir` nem `.git`) → **STOP.** A `06`–`09` a **fő** worktree-ben fut (ott lakik a `main`, amit a `09` igényel). A visszaköltözés lépéssorát lásd a *Párhuzamos ciklusok* blokk PW2/3. pontjában.
    - **Ha a `main` előrement** a ciklus ágának elágazása óta (a `git log` nem üres), **vagy** ha az `analyze-report.md` **`<field:f_analyzed_state>`** mezőjében szereplő fő branch SHA nem egyezik a jelenlegivel (`git rev-parse origin/main`) → **STOP.** Az `analyze-report.md` `PASS`-a a **régi** alapon készült. Futtasd újra az `05-analyze`-t (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — az hozza be a friss fő branch-et (BR1) és validál rajta. `PASS` után térj vissza ide; magad ne rebase-elj.
    - **Egyébként** (egyetlen worktree, friss alap) → folytasd.
+
+<!-- INCLUDE-TRAINING:shared/training-analyze-accept.md -->
+<!-- INCLUDE-TRAINING:shared/training-implement-input.md -->
 
 <!-- INCLUDE:shared/parallel-cycles.md -->
 

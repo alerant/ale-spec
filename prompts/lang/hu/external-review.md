@@ -1,5 +1,5 @@
 <!--
-  A külső review (PR / MR) kivonat-fájljának PROJEKT-NYELVI blokkjai.
+  A külső review (PR / MR) eredményfájljának (`<spec|plan>-pr-result-<N>.md`) PROJEKT-NYELVI blokkjai.
   Ezt a fájlt a telepítő build-time emeli be az INCLUDE markerek helyére, a
   választott PROJEKT-nyelv (`PROJECT_LANG`) szerint; a marker alakja
   `lang/external-review.md#<horgony>`.
@@ -11,17 +11,17 @@
 -->
 
 <!-- ANCHOR:kivonat-fejlec -->
-# Külső review — PR #<N> (<spec | plan>)
+# PR review eredménye — PR #<N> (<spec | plan>)
 
 **<field:f_status>:** <status:er_waiting>
 **<field:f_er_pr>:** <a PR / MR URL-je> (#<N>)
 **<field:f_er_subject>:** <spec | plan>
-**<field:f_er_phase>:** <02 | 03a | 03b>
-**<field:f_er_branch>:** `<a ciklus ága>--review-<fázis>`
+**<field:f_er_phase>:** <02 | 03b>
+**<field:f_er_branch>:** `<a ciklus ága>--review-<02 | 03b>`
 **<field:f_er_commit>:** `<a review-ág feje a PR megnyitásakor>`
-**<field:f_er_previous>:** <— | `pr-<M>-<spec | plan>.md` (<status:er_rejected>)>
+**<field:f_er_previous>:** <— | `<spec | plan>-pr-result-<M>.md` (<status:er_rejected>)>
 
-A piszkozat külső review-ja: a fázis addig nem zár, amíg a PR-t a szerzőn kívül valaki el nem fogadta (beolvasztotta, vagy jóváhagyta és beolvasztották). A kivonat köreit az `/as-external-review-process` írja; a tételeket a fázis dolgozza be.
+A <spec | teljes terv> külső review-ja: amíg tart, a ciklus csak az `/as-external-review-process`-szel (interjú a megjegyzésekről → a lenti körök) és a tételek bedolgozásával megy tovább, a review-ágon. A kör akkor zárul, amikor egy kolléga a review-ág utolsó commitja után jóváhagyta a PR-t, és minden tétel be van dolgozva: ekkor az `/as-external-review-process` beolvasztja a PR-t, és lezárja a fázist.
 <!-- ANCHOR:kor-blokk -->
 ## <sec:round> <N> — <ÉÉÉÉ-HH-NN>
 
@@ -36,4 +36,4 @@ A piszkozat külső review-ja: a fázis addig nem zár, amíg a PR-t a szerzőn 
 
 - [ ] R01 — <mit módosítsunk, eldönthetően> (← <ki>)
 <!-- ANCHOR:felulbiralas-kerdes -->
-*„A PR-t (#<N>) a szerzője (<ki>) maga olvasztotta be, és más nem hagyta jóvá — a review így nincs elfogadva, a fázis nem zárhat. Felülbírálod? Ha igen: ki dönt így, és miért (a te szavaiddal kerül a kivonatba és a fázis-záró commitba). Ha nem: a kiút egy új review-kör (`/as-external-review-create`)."*
+*„A PR-t (#<N>) a szerzője (<ki>) maga olvasztotta be, és más nem hagyta jóvá — a review így nincs elfogadva, a fázis nem zárhat. Felülbírálod? Ha igen: ki dönt így, és miért (a te szavaiddal kerül az eredményfájlba és a fázis-záró commitba). Ha nem: a kiút egy új review-kör (`/as-external-review-create`)."*

@@ -49,6 +49,27 @@ except (ImportError, SystemExit):
     _LANG = "hu"
 
 
+PROBE = ".alespec-secrets/local.env"
+
+
+def secrets_not_ignored():
+    """True when the `.alespec-secrets/` folder exists but git would NOT ignore a secret file in it — the
+    `.gitignore` rule (`.alespec-secrets/*`) is missing or commented out (`#.alespec-secrets/*`): the next
+    `git add` would put the tokens into the history."""
+    if not Path(".alespec-secrets").is_dir():
+        return False
+    try:
+        inside = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True,
+                                timeout=60)
+        if inside.returncode != 0:
+            return False
+        proc = subprocess.run(["git", "check-ignore", "-q", "--no-index", PROBE], capture_output=True, text=True,
+                              timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return proc.returncode == 1
+
+
 def tracked_secret_files():
     try:
         proc = subprocess.run(["git", "ls-files", "--", ".alespec-secrets/"],
@@ -199,13 +220,17 @@ def main():
     except ImportError:
         pass
     bad = tracked_secret_files()
-    if not bad:
+    unignored = secrets_not_ignored()
+    if not bad and not unignored:
         return 0
     from lang_keys import ui
-    print(ui("sx_tracked"), file=sys.stderr)
-    for p in bad:
-        print(f"  - {p}", file=sys.stderr)
-    print(ui("sx_tracked_todo"), file=sys.stderr)
+    if unignored:
+        print(ui("sx_not_ignored"), file=sys.stderr)
+    if bad:
+        print(ui("sx_tracked"), file=sys.stderr)
+        for p in bad:
+            print(f"  - {p}", file=sys.stderr)
+        print(ui("sx_tracked_todo"), file=sys.stderr)
     return 1
 
 

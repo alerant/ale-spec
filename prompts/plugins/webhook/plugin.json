@@ -2,7 +2,7 @@
   "contract": 1,
   "name": "webhook",
   "type": "command",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "summary": "Slack / Teams notification",
   "description": "Posts a short message to a Slack or Microsoft Teams incoming webhook (for example at the end of a 09 phase); a failed delivery is SKIPPED with the reason, it never stops a phase.",
   "defaults": {

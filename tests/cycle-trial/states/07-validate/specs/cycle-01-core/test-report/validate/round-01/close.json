@@ -1,0 +1,21 @@
+{"steps": [
+  "08:45|code review|as-reviewer — the complete diff (main...cycle-01-core, 29 files)|✗ the review found 2 blocking items (MF-01, MF-02) — see the Findings; MF-02 is claimed to break spotless:check, but mvn -q spotless:check is green on the current code, so the fixer has to confirm it",
+  "08:46|heavy tests|—|skipped — the static layer failed (the run table has no heavy category)",
+  "08:46|test report check|—|skipped — the round failed before the heavy tests",
+  "08:46|Definition of done|—|skipped — the round failed in the static layer",
+  "08:46|the test review|—|skipped — the round is not green (it runs only at the end of the green full round)"],
+ "findings": [
+  {"id": "MF-01", "severity": "Must fix", "what": "only the three domain exceptions are mapped; 404/405/500 of the framework are not application/problem+json with a code — ApiExceptionHandler.java:16"},
+  {"id": "MF-02", "severity": "Must fix", "what": "lambda layout of existsByLineAndStatus and two lines of ServiceStartupTest said not to match google-java-format (spotless:check) — OrderStore.java:54"},
+  {"id": "SG-01", "severity": "Suggested", "what": "no test sends unknown extra fields (FT-06) — OrderApiTest.java:97"},
+  {"id": "SG-02", "severity": "Suggested", "what": "the ValidationException Javadoc omits the non-object body case — ValidationException.java:3"},
+  {"id": "SG-03", "severity": "Suggested", "what": "README debug example binds JDWP on all interfaces — README.md:26"},
+  {"id": "NH-01", "severity": "Nice to have", "what": "findByCustomerNewestFirst inserts at index 0 of an ArrayList — OrderStore.java:44 — not fixing: a non-blocking refinement outside this fix", "state": "not fixing — a non-blocking refinement, not chosen for this fix"},
+  {"id": "NH-02", "severity": "Nice to have", "what": "ACCEPTED constant repeats the enum value — OrderService.java:19", "state": "not fixing — a non-blocking refinement, not chosen for this fix"},
+  {"id": "NH-03", "severity": "Nice to have", "what": "duplicate check and save are two synchronized calls — OrderService.java:36", "state": "not fixing — simultaneous requests are out of scope of the spec"},
+  {"id": "NH-04", "severity": "Nice to have", "what": "the invalid-input loop stops at the first failing row — OrderApiTest.java:148", "state": "not fixing — a non-blocking refinement, not chosen for this fix"},
+  {"id": "NH-05", "severity": "Nice to have", "what": "the fixed-clock literal is repeated — OrderApiTest.java:76", "state": "not fixing — a non-blocking refinement, not chosen for this fix"},
+  {"id": "NH-06", "severity": "Nice to have", "what": "raw Map types in ServiceStartupTest — ServiceStartupTest.java:43", "state": "not fixing — a non-blocking refinement, not chosen for this fix"},
+  {"id": "NH-07", "severity": "Nice to have", "what": "single-value @ValueSource in OrderRulesTest — OrderRulesTest.java:60", "state": "not fixing — a non-blocking refinement, not chosen for this fix"}],
+ "dod": [],
+ "decision": "FAIL → fix 1/3 (MF-01, MF-02, SG-01, SG-02, SG-03), then a quick round."}

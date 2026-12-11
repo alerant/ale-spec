@@ -29,6 +29,7 @@ scripts:
   - "scripts/secrets-check.py — before every commit: no tracked secret file, no private key; no secret-looking line in the dev test evidence (--paths)"
   - "scripts/roadmap-close.py — closing the cycle on the roadmap (✅), before the merge, on the cycle branch"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/drift.md"
   - "shared/list-format.md"
 ---
@@ -81,6 +82,7 @@ This is **phase 9 of the process (0–9)**: 0-init · 1-cycles · 2-spec · 3-pl
 3. **Status gate:** on a PASS the validation sets the status of the cycle's documents to `<status:done>`. Check:
    - the status of `tasks.md`: `<status:done>` — and **no `[validate-loop]` marker** on it (the marker means a stuck loop)
    - in the full flow the status of `plan.md` and `spec.md` is also `<status:done>` (in a quick-flow cycle this point is skipped: there the status of `tasks.md` is the entry gate)
+   - in a training installation the validation can also close with a training acceptance (with open items): the status is `<status:done>` then too, `cycle-status.py` shows the validation as done, the open items stay as ⚠ lines — the gates know this from one common reader (`training_banner.py`); do not read or write the record (`training-accept.json`) by hand
 
    If any of them is not `<status:done>`, the validation has not run successfully — go back to phase `07` (in a quick-flow cycle: `/as-validate-quick-flow`).
 
@@ -366,6 +368,10 @@ A failure is **not a reopening**, it is the continuation of the still open cycle
 5. **After a green loop:** in the full flow the gate of the generated documentation (the code changed) — `python3 <platform-scripts-mappa>/ds22-gate-check.py docs-generated/ --marker cycle-NN --spec-file specs/cycle-NN-<cycle-name>/spec.md --plan-file specs/cycle-NN-<cycle-name>/plan.md`; `exit 1` → you do not fix the generated documentation: a failure description for `08` (`python3 <platform-scripts-mappa>/pr-round.py describe specs/cycle-NN-<cycle-name> --kind ds22 --folder dev-test --details-file <the file of the output>`), and *Stop* — `08` processes it on its re-run-after-a-closed-phase branch. After a green gate **step 3/e** comes — without a new confirmation and a new deploy: the last, green round of the loop has already deployed and dev-tested the fixed code (the last attempt block of `dev-test-report.md` is `PASS`, the result in the root of the folder). **Before 3/e the `after_deploy` anchor once more**, against the running, fixed instance — `09` does not deploy here, so `before_deploy` does not run: `python3 <platform-scripts-mappa>/plugin-run.py --point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>`, where `<N>` is the last `## Attempt N` number of `dev-test-report.md` (the loop opens a new block too; on the `--deploy-skip` branch this is the first run of a deploy anchor); `exit 2` → stop (see *Plugin anchors*). Step 3/e continues with the report gate, `DEPLOY_LAST_SUCCESS` (with the bumped version) and the closing of the open failure descriptions of `dev-test/`.
 
 ### Stop — the loop ran out, not fixable, or an environment error
+
+<!-- INCLUDE-TRAINING:shared/training-stop-accept.md -->
+
+**The training acceptance here (only in a training installation):** the question comes after point 3 (the failure description), before point 2. **On a yes:** point 1 (restoring the test environment) runs as always; point 2 (restoring the version bump) is **left out** — the cycle merges with the bumped version; `DEPLOY_LAST_SUCCESS` is not written; the commit of point 4 goes with the record; then step 4 (the merge) comes, its question with the line "without the dev test (training acceptance)". **On a no** the points in order.
 
 1. **Rolling back the test environment** — the diagnostics, then the **<field:f_deploy_rollback_command>** verbatim, with one call (the **Rollback** line into the attempt block, the header `FAIL`):
    ```bash

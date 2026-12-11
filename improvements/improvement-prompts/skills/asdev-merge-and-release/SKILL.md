@@ -26,10 +26,10 @@ argument-hint: "<list, e.g. improve-list23 or bugfix-2026-10-10-slug>"
    ```
    `exit 1` → **stop**, with the reason (the round is not at `Implementation done` /
    `Végrehajtás kész`, there is an open item in the Execution section, the table is out of
-   date, or there is no green framework-test run of the plan's type for this list on the
-   branch's current state — for a `type: e2e` plan with the end-to-end run —, then the run is
-   the task: `python3 tests/run-framework-test.py --auto --plan <list>`), and recommend the
-   task.
+   date, a page of an affected row of the Documentation section did not change in the round's diff, or there is no green **targeted** framework-test run for this list that covers the
+   round's diff up to the branch's current state — for a `type: e2e` plan with the end-to-end
+   run —, then the run is the task: `python3 tests/run-framework-test.py --auto --plan <list>`),
+   and recommend the task. A full-matrix run (`--type auto`) does not count: it is a manual tool.
 4. The working tree is clean (`git status --porcelain` empty), otherwise stop.
 
 ## 2. The merge
@@ -64,7 +64,7 @@ In the `-tasks.md` D section the `chore: improvement-status` line ticked (in the
 python3 improvements/scripts/improvement-gate.py issues <list>    # the URLs of the header's Source: / Forrás: line
 ```
 
-Empty output → nothing to do. `ZÁR` (`exit 1`) → an item of the `Source:` line is not an issue
+Empty output → nothing to do. `BLOCKED` (`exit 1`) → an item of the `Source:` line is not an issue
 URL: stop and say which. Otherwise check the token (`asdev-common.md` 5.), and **after one
 confirmation**, per issue: close it with the reason `completed`, a comment with the merge
 commit's short SHA (in the round's language), and remove the `in-progress` label (if it is not

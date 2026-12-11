@@ -98,16 +98,20 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           módosított követett fájlok + --add
   validate-quick-flow --message           előtte `alespec-version --stamp`; ugyanígy
   synchronize-cycle  synchronize-cycle    a `suspended.md` törlése (a script törli és stage-eli)
-  report-bug-presuspend --message         a futó ciklus mappája · záró üzenet nélkül
+  report-bug-presuspend --message         a futó ciklus mappája + minden követett változás (a kód;
+                                          új fájl: `--add`) · záró üzenet nélkül
   report-bug-suspend suspended (report-bug)  csak a suspended.md · záró üzenet nélkül
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
   report-bug-new     report-bug           az új mappa + specs/roadmap.md
   external-review    <fázis>-review [(PR #N)]  a spec / terv külső review-jának commitja a
-                                          review-ágon (`--review-of 02|03a|03b`, kötelező;
+                                          review-ágon (`--review-of 02|03b`, kötelező;
                                           `--pr N` → ` (PR #N)`): a mappa · a fázis írási
                                           határa · záró üzenet nélkül; megáll, ha a `HEAD` nem
                                           `<a ciklus ága>--review-<fázis>`
+  external-review-reject  <fázis>-review-rejected [(PR #N)]  az elutasított review piszkozata és
+                                          eredményfájlja a CIKLUS ágán (`--review-of`, `--pr`;
+                                          az `external-review-check.py reject` után)
   add-cycle-before-current  add-cycle-before-current  az előrevett ciklus mappája + specs/roadmap.md
                                           + specs/renumber-log.md (a `cycle-renumber.py` után)
   small-change       --message            ciklusmappa nélkül (`--cycle` nem kell): a munkafa
@@ -125,11 +129,10 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
                                           `--ff-only` a fő ágra és az ág törlése; PR-rel az ág
                                           marad, a push parancsát kiírja
 
-A `02` / `03a` / `03b` záró commitja előtt (a `02` `Kapu`-bélyegének őre előtt) a külső review
-kapuja: `external-review-check.py can-close --phase <fázis>` — a fázis kivonat-fájlja
-(`external-review/pr-<N>-*.md`) mellett csak elfogadott review-val (a ciklus ágán, a beolvasztó
-commit a `HEAD` alatt, a dokumentum a beolvasztás óta csak a fejléc lezáró soraiban változott,
-nyitott tétel nélkül) megy tovább; `exit 1` commit nélkül, az okkal és a paranccsal; a
+A `02` / `03b` záró commitja előtt (a `02` `Kapu`-bélyegének őre előtt) a külső review
+kapuja: `external-review-check.py can-close --phase <fázis>` — a fázis eredményfájlja
+(`spec-pr-result-<N>.md` / `plan-pr-result-<N>.md`) mellett csak elfogadott review-val (a
+ciklus ágán, a beolvasztó commit a `HEAD` alatt, nyitott tétel nélkül) megy tovább; `exit 1` commit nélkül, az okkal és a paranccsal; a
 szolgáltató hibája `exit 2`. Kivonat-fájl nélkül a mai út, szolgáltató-hívás nélkül.
 
 Kilépő kódok: 0 = commitolva (vagy No-VCS) · 1 = megállás commit nélkül (`OUTSIDE`, titok,
@@ -172,11 +175,15 @@ PHASES = {
     "quick-flow-impl": (None, False, "cycle+tracked", "quick-flow", "quick-flow-implement"),
     "validate-quick-flow": (None, False, "cycle+tracked", "validate-quick-flow", "validate-quick-flow"),
     "synchronize-cycle": ("synchronize-cycle", False, "suspended-removed", "synchronize-cycle", None),
-    "report-bug-presuspend": (None, False, "cycle", None, None),
+    # the running cycle's work before the suspension: the folder AND every tracked change (the code of a
+    # cycle in 06–09) — the branch switch that follows needs a clean tree; a new file goes with `--add`
+    "report-bug-presuspend": (None, False, "cycle+tracked", None, None),
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
     "external-review": ("{review}-review{pr}", True, "cycle", None, None),
+    # the rejected review's draft and result file, back on the cycle branch (`external-review-check.py reject`)
+    "external-review-reject": ("{review}-review-rejected{pr}", True, "cycle", None, None),
     "add-cycle-before-current": ("add-cycle-before-current", False, "cycle+roadmap+log",
                                  "add-cycle-before-current", None),
     "small-change": (None, False, "small-change", "small-change", None),
@@ -191,8 +198,12 @@ LOOP_MARKERS = ("[analyze-loop]", "[validate-loop]")
 # és kézzel `Kész`-re állított státusz különben fázis-commitot kapna.
 CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
 # A tervezési fázisok, amelyekre külső review (PR / MR) kérhető: a záró commitjuk előtt az
-# `external-review-check.py can-close` dönt (a fázis kivonat-fájlja nélkül nem hív szolgáltatót).
-REVIEW_PHASES = ("02", "03a", "03b")
+# `external-review-check.py can-close` dönt (a fázis eredményfájlja nélkül nem hív szolgáltatót).
+REVIEW_PHASES = ("02", "03b")
+# The phases with the `cycle` stage rule that may write the roadmap (closing their cycle's input items,
+# appending items for later cycles): a changed `specs/roadmap.md` is staged with them.
+ROADMAP_WRITERS = ("03a", "03b", "04", "05", "external-review", "external-review-reject", "quick-flow-1",
+                   "quick-flow-2")
 
 
 def git(args, cwd=None):
@@ -410,10 +421,16 @@ def stage_list(args, rule, cycle, root):
         paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] + sources if args.cycle and args.phase == "01-repair" else [])
     elif rule == "cycle":
         paths = [c]
+        # a planning phase (and its external review's draft) closes the roadmap's input items of its cycle
+        # (`→ incorporated`) and appends items for later cycles: a changed roadmap goes with the phase
+        # (adam-demo: the review's draft commit left it behind, uncommitted)
+        if args.phase in ROADMAP_WRITERS and "specs/roadmap.md" in changed_paths(root):
+            paths.append("specs/roadmap.md")
     elif rule == "cycle+tmp":
         paths = [c]
         spec = root / c / "spec.md"
-        if spec.is_file() and re.search(r"\bTMP-\d{2}\b", spec.read_text(encoding="utf-8")):
+        if (spec.is_file() and re.search(r"\bTMP-\d{2}\b", spec.read_text(encoding="utf-8"))) \
+                or "specs/roadmap.md" in changed_paths(root):
             paths.append("specs/roadmap.md")
     elif rule == "cycle+roadmap":
         paths = [c, "specs/roadmap.md"]
@@ -613,7 +630,7 @@ def main():
         return stop(2, ui("pcm_cycle_required", phase=args.phase))
     if tag is None and not args.message:
         return stop(2, ui("pcm_message_required", phase=args.phase))
-    if args.phase == "external-review" and not args.review_of:
+    if args.phase in ("external-review", "external-review-reject") and not args.review_of:
         return stop(2, ui("pcm_review_of_required"))
 
     top = out(["rev-parse", "--show-toplevel"])
@@ -643,11 +660,13 @@ def main():
         return stop(1, ui("pcm_on_main", branch=branch))
     if args.phase == "external-review" and not branch.endswith(f"--review-{args.review_of}"):
         return stop(1, ui("pcm_review_branch", branch=branch or "—", phase=args.review_of))
+    if args.phase == "external-review-reject" and re.search(r"--review-(02|03b)$", branch):
+        return stop(1, ui("pcm_review_reject_branch", branch=branch))
 
     # 2. Az írási határ.
     if scope_check:
         scope_phase = "quick-flow" if args.phase.startswith("quick-flow") else (
-            PHASES[args.review_of][0] if args.phase == "external-review" else tag)
+            PHASES[args.review_of][0] if args.phase in ("external-review", "external-review-reject") else tag)
         argv = [cycle.as_posix(), "--phase", scope_phase, "--conventions", args.conventions]
         for k in args.keep:
             argv += ["--keep", k]
@@ -696,7 +715,7 @@ def main():
         if left:
             return stop(1, ui("pcm_implement_code_left", files=", ".join(left[:8]) + (" …" if len(left) > 8 else "")))
 
-    # 2/b2r. A külső review kapuja (a `02` / `03a` / `03b` lezárása): a fázis kivonat-fájlja
+    # 2/b2r. A külső review kapuja (a `02` / `03b` lezárása): a fázis eredményfájlja
     # mellett csak elfogadott review-val — a 2/b3 előtt, hogy egy nyitott review a saját okával álljon meg.
     if args.phase in REVIEW_PHASES:
         if not (HERE / "external-review-check.py").is_file():

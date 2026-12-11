@@ -295,12 +295,14 @@ Kilépő kód: 0 = nincs BLOKKOLÓ megállapítás (javaslat és leltár lehet a
             2 = használati hiba (hiányzó mappa vagy dokumentum)
 """
 import argparse
+import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-from lang_keys import fld, lang, sec, st, ui
+from lang_keys import commands, fld, lang, sec, st, ui
 
 
 PLAN_ID_IN_HEADING_RE = re.compile(r"^#{2,4}\s+.*?\[(P-[A-Za-z0-9][A-Za-z0-9-]*)\]", re.MULTILINE)
@@ -357,6 +359,7 @@ class Findings:
         self.items = []
         self.suggestions = []
         self.inventory = []
+        self.demoted = []
 
     def add(self, code, phase, message):
         self.items.append((code, phase, message))
@@ -482,6 +485,58 @@ def check_parallel_symmetry(tasks_text, f):
             back = parallel.get(peer)
             if back is None or tid not in back[1]:
                 f.add("T4", "04", ui("ag_task_parallel_oneway", lineno=lineno, tid=tid, peer=peer))
+
+
+TASK_PATH_RE = re.compile(r"`([^`\s]+\.[A-Za-z0-9]{1,6})`")
+PARALLEL_RUN_MIN = 3
+
+
+def _no_parallel_line(line):
+    """The group's exception line: `<field:f_no_parallel>: <reason>` (with or without bold)."""
+    clean = line.strip().lstrip("-").strip().replace("**", "").replace("*", "").replace("`", "").strip()
+    return re.match(r"^" + re.escape(fld("f_no_parallel")) + r"\s*:", clean, re.IGNORECASE) is not None
+
+
+def check_parallel_missing(tasks_text, f):
+    """T7 — a missing parallel mark (a suggestion, not a block).
+
+    In a group (`## …`), a run of at least three consecutive `[RED]` tasks, each naming its file(s),
+    the file sets pairwise disjoint, none of them marked `⟂`, and no `<field:f_no_parallel>` line in the
+    group → `Suggested`. Only `[RED]`: separate test files rarely depend on each other, while a run of
+    `[GREEN]` tasks often does (a class uses another, the code needs a build dependency) and the file
+    column does not show it — measured on 57 real task lists, most `[GREEN]` signals would be noise.
+    The rule of the tasks phase covers both markers; the gate only suggests. A dependency is not a
+    `Must fix` either way: the exception line names it."""
+    group_exempt = False
+    run = []   # (lineno, tid, marker, files, marked)
+
+    def flush():
+        if len(run) >= PARALLEL_RUN_MIN and not group_exempt and not any(r[4] for r in run):
+            files = [r[3] for r in run]
+            if all(files) and all(not (a & b) for i, a in enumerate(files) for b in files[i + 1:]):
+                f.suggest("T7", "04", ui("ag_task_parallel_missing", lineno=run[0][0],
+                                         tids=", ".join(r[1] for r in run), n=len(run)))
+        run.clear()
+
+    for lineno, line in enumerate(tasks_text.splitlines(), start=1):
+        if GROUP_HEADING_RE.match(line):
+            flush()
+            group_exempt = False
+            continue
+        if _no_parallel_line(line):
+            group_exempt = True
+            continue
+        m = TASK_LINE_RE.match(line)
+        if not m:
+            continue
+        mk = MARKER_RE.search(line)
+        marker = mk.group(1) if mk else None
+        if marker != "RED":
+            flush()
+        else:
+            files = set(TASK_PATH_RE.findall(line.split(" — plan ", 1)[0]))
+            run.append((lineno, m.group(1), marker, files, bool(PARALLEL_RE.search(line))))
+    flush()
 
 
 PLACEHOLDER_CURLY_RE = re.compile(r"(?<!\$)\{([A-Za-z][\w-]*)\}")
@@ -1842,6 +1897,24 @@ def _without_section(text, body):
     return text.replace(body, "\n" * body.count("\n"), 1)
 
 
+# A reference line of a source point: `- <instance>: <title> — <URL>` (the `Sources — …` lists, and the same form
+# anywhere) — a link to documentation, not an address of the system.
+_REFERENCE_LINE_RE = re.compile(r"^\s*[-*] [^:\n]+:\s.*\s—\s<?https?://\S+>?\s*$")
+
+
+def _without_references(text):
+    """The plan without the bodies of the `Sources — …` subsections (both halves) and without the reference lines
+    (`- <instance>: <title> — <URL>`), the number of lines kept — their links are not targets of the TLS / HTTP
+    gates. Other free text (risks, reverse coverage) stays measured: a real service address counts there too."""
+    from doc_parsers import section_line_ranges
+    lines = (text or "").split("\n")
+    prefix = sec("plan_code_sources").split(" — ")[0] + " — "
+    for a, b in section_line_ranges(text, prefix):
+        for i in range(a, min(b, len(lines))):  # the heading line (a) stays, the body goes
+            lines[i] = ""
+    return "\n".join("" if _REFERENCE_LINE_RE.match(line) else line for line in lines)
+
+
 def check_http_everywhere(spec_text, plan_text, conventions_path, f):
     """HT1 — `HTTPS mindenhol: igen` mellett a terv minden `http://` címe (koordináták,
     KF1, `[P-…]`, a gépi tábla, a `TS-NN` hívásai és ```http blokkjai) `Must fix`, ha nem
@@ -1858,7 +1931,7 @@ def check_http_everywhere(spec_text, plan_text, conventions_path, f):
     if policy["value"] != "yes":
         return
     exceptions = http_exceptions(plan_text)
-    scan = plan_text
+    scan = _without_references(plan_text)
     for body in http_exception_bodies(plan_text):
         scan = _without_section(scan, body)
     test_ranges = (section_line_ranges(plan_text, sec("testing_strategy"))
@@ -1887,7 +1960,7 @@ def check_tls_connections(plan_text, conventions_path, f, plan_only=False):
     from doc_parsers import parse_ts_blocks, tls_connections
     policy = _https_policy(conventions_path)
     targets = {}
-    for no, line in enumerate((plan_text or "").splitlines(), 1):
+    for no, line in enumerate(_without_references(plan_text).splitlines(), 1):
         for m in HTTPS_URL_RE.finditer(line):
             targets.setdefault(m.group(1).lower(), no)
     if policy["value"] != "yes" and not targets:
@@ -2867,6 +2940,24 @@ def check_test_ids(plan_text, f):
         if missing:
             f.add("TI1", "03", ui("ag_tc_gap")
                   + ", ".join(f"TC-{n:02d}" for n in missing) + " (TI1)")
+    # Egy `TC-NN` teszteset-tábla a `Teszt specifikáció` alatt, de a három teszt-szakaszon kívül (pl. egy
+    # testvér `### [P-…]` cím alatt, amely a teszt-szakaszt lezárja): a `04` `TI2`-je nem látná — itt, a
+    # `03`-ban kell megállnia, a javítás módjával (adam-demo: tíz TI2-hiba a feladatok írásakor).
+    inside = {m.group(0) for c in cells for m in TC_ID_RE.finditer(c)}
+    from doc_parsers import MD_ROW_RE, MD_SEPARATOR_RE
+    spec_rows = {r[0] for r in table_rows(plan_text, sec("spec_coverage")) if r}
+    outside = []
+    for line in section_body(plan_text, sec("test_specification")).splitlines():
+        m = MD_ROW_RE.match(line)
+        if not m or MD_SEPARATOR_RE.match(line):
+            continue
+        first = m.group(1).split("|")[0]
+        if first.strip() in spec_rows:
+            continue
+        outside += [x.group(0) for x in TC_ID_RE.finditer(first) if x.group(0) not in inside]
+    if outside:
+        f.add("TI1", "03", ui("ag_ti1_outside", ids=", ".join(sorted(set(outside))),
+                              v1=" / ".join(sec(k) for k in TEST_SECTION_KEYS)))
     # A `Spec-lefedettség` tábla a terv saját leképezése: az ott megnevezett `TC-NN` a teszt-
     # szakaszok tábláiban áll. Máshová (pl. egy tesztfájl-adatlap alá) írt tábla a terv
     # kapuján átmenne, és csak a `04` `TI2`-je bukna rajta, rossz célfázissal.
@@ -3432,7 +3523,8 @@ def check_target_environment(plan_text, f, code_only=False):
 
         # EV5 — lokális host egy nem-lokális kategóriában
         if LOCAL_HOST_RE.search(cmd):
-            f.add("EV5", "03", ui("ag_ev5", cat=cat, env=env, v1=LOCAL_HOST_RE.search(cmd).group(0)))
+            f.add("EV5", "03", ui("ag_ev5", cat=cat, env=env, v1=LOCAL_HOST_RE.search(cmd).group(0))
+                  + ui("ag_ev5_way_out", cat=cat))
 
         # EV4 — elérhetőségi probe
         if is_empty_cell(pre):
@@ -4544,7 +4636,17 @@ def check_report(cycle, report_text, f):
 
     # RC8 — a fejléc öt sora
     head = report_text.split("\n## ", 1)[0]
-    if status not in ("IN_PROGRESS", "PASS", "FAIL"):
+    # A gyakorló elfogadás (`<status:pass_training>`): csak gyakorló telepítésben ismert státusz.
+    import training_banner
+    training = training_banner.training_mode()
+    raw_status = _field_value(head, "f_status") or ""
+    if training_banner.is_training_pass(raw_status):
+        if training:
+            status = "PASS_TRAINING"
+        else:
+            status = None
+            f.add("RC8", "05", ui("ag_report_training_status", v1=fld('f_status'), v2=raw_status.strip()))
+    elif status not in ("IN_PROGRESS", "PASS", "FAIL"):
         f.add("RC8", "05", ui("ag_report_status_bad", v1=fld('f_status')))
     for key in ("f_run_at", "f_current_step", "f_iterations", "f_analyzed_state"):
         val = _field_value(head, key)
@@ -4593,7 +4695,7 @@ def check_report(cycle, report_text, f):
                 ran = _cell(row, ri)
                 if ran not in ("✓", "✗"):
                     f.add("RC5", "05", ui("ag_cell_check", where=where, v1=sec('an_checks_run'), v2=st(key), v3=fld('f_chk_ran')))
-                elif ran == "✗" and status == "PASS" and is_last:
+                elif ran == "✗" and status in ("PASS", "PASS_TRAINING") and is_last:
                     f.add("RC9", "05", ui("ag_check_not_run", where=where, v1=st(key)))
                 total, per = _count_findings(_cell(row, fi))
                 if total is None:
@@ -4736,9 +4838,10 @@ def check_report(cycle, report_text, f):
         expected = {r["id"] for r in rows if r["decision"] in ("mandatory", "yes")}
         optional = {r["id"] for r in rows if r["decision"] == "decide"}
         task_items = parse_checklist_items(task_path.read_text(encoding="utf-8")) if task_path.is_file() else None
-        decided = task_items is not None or not is_last or status in ("PASS", "FAIL")
+        decided = task_items is not None or not is_last or status in ("PASS", "FAIL", "PASS_TRAINING")
         if task_items is None:
-            if decided and expected:
+            # a gyakorló `05` egy kör: nincs javító lépés, tehát task-lista sem
+            if decided and expected and not training:
                 f.add("RC1", "05", ui("ag_no_task_list", where=where, v1=len(expected), n=n))
             task_ids = set()
         else:
@@ -4772,6 +4875,17 @@ def check_report(cycle, report_text, f):
             pending = [r["id"] for r in rows if r["severity"] == "must" or r["decision"] in ("yes", "decide", "mandatory")]
             if pending:
                 f.add("RC9", "05", ui("ag_pass_with_fix", where=where, v1=', '.join(pending)))
+        # RC9 — a gyakorló elfogadás: maradt nyitott `Must fix`, és mind a `06`-nak átadva
+        if is_last and status == "PASS_TRAINING":
+            open_must = [r["id"] for r in rows if r["severity"] == "must"]
+            if not open_must:
+                f.add("RC9", "05", ui("ag_training_pass_clean", v1=fld('f_status'), v2=st('pass_training')))
+            handoff = cycle / training_banner.IMPLEMENT_INPUT
+            text = handoff.read_text(encoding="utf-8") if handoff.is_file() else ""
+            listed = set(re.findall(r"^\s*-\s*\[ \].*?\b((?:AF|AC|AN|AX|G)-\d{2,})\b", text, re.M))
+            missing = [i for i in open_must if i not in listed]
+            if missing:
+                f.add("RC9", "05", ui("ag_training_handoff_missing", v1=', '.join(missing)))
 
 
 def check_send_back(cycle, f, code_only=False):
@@ -4787,6 +4901,235 @@ def check_send_back(cycle, f, code_only=False):
         f.add("NX4", "02" if item["target"] == "02" else "03",
               ui("ag_nx4_open", file=item["file"], id=item["id"], source=item["source"],
                  target=item["target"], cmd=send_back_command(item["target"], cycle)))
+    # NX6 — the sending back went through `input-from-next.py` (the machine line, the limit): a hand-written
+    # open item or a pair over the limit is a `Must fix` with the fix (delete it, send it again by the script)
+    nx = _load_input_from_next()
+    for obj, kind in nx.problems(cycle):
+        tgt = obj.get("target") or obj["pair"].split("→")[-1]
+        if code_only and tgt not in ("02", "03a"):
+            continue
+        f.add("NX6", "02" if tgt == "02" else "03", ui("ag_nx6_invalid", text=nx.problem_text(cycle, (obj, kind))))
+
+
+# ── BC1 — the build consumer inventory of a cycle that builds the build system ──
+BC1_POINTS = ("implement_check", "validate_scan")  # the anchors that run until the end of the cycle
+
+
+def _plugin_run_commands(repo_root):
+    """[(instance, point, command)]: the run commands of the enabled instances bound to an anchor that runs until the
+    end of the cycle (`.alespec-plugins/instance/*/config.json`; the keys `cmd`, `command`, `*_cmd`, `*_command` of
+    `plugin_settings`, the teardown command left out)."""
+    import plugin_loader as pl
+    out = []
+    for cfg in sorted(pl.instances_dir(repo_root).glob("*/config.json")):
+        try:
+            data = json.loads(cfg.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(data, dict) or data.get("enabled") is False:
+            continue
+        points = [r.get("point") for r in data.get("run") or [] if isinstance(r, dict)]
+        point = next((pt for pt in BC1_POINTS if pt in points), None)
+        if point is None:
+            continue
+        for key, value in (data.get("plugin_settings") or {}).items():
+            if not isinstance(value, str) or not value.strip() or key.startswith("teardown"):
+                continue
+            if key in ("cmd", "command") or key.endswith(("_cmd", "_command")):
+                out.append((cfg.parent.name, point, value.strip()))
+    return out
+
+
+def _planned_commands(conventions_path):
+    """[(row, command)]: the commands of the `planned — <command>` rows of `conventions.md`."""
+    import importlib.util
+    try:
+        text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        return []
+    spec_ = importlib.util.spec_from_file_location("conventions_check",
+                                                   Path(__file__).resolve().parent / "conventions-check.py")
+    mod = importlib.util.module_from_spec(spec_)
+    spec_.loader.exec_module(mod)
+    return [(f"{s_} · {r}", c) for s_, r, c in mod.planned_rows(text) if c]
+
+
+def build_tokens(cmd):
+    """The build-tool names a command needs (text level, deliberately weak): a Maven plugin prefix (`spotless:check` →
+    `spotless`; `g:a:v:goal` → `a`), a Gradle task (`./gradlew spotlessCheck` → `spotlessCheck`), an `npx` tool,
+    an `npm run` / `yarn` script. A command of another tool (a standalone scanner) gives none: a tool prerequisite."""
+    words = [w.strip("`'\"") for w in cmd.split()]
+    out = []
+    for i, w in enumerate(words):
+        base = w.rsplit("/", 1)[-1]
+        rest = [x for x in words[i + 1:] if x and not x.startswith("-")]
+        if base in ("mvn", "mvnw", "mvn.cmd", "mvnw.cmd"):
+            for x in rest:
+                parts = x.split(":")
+                if len(parts) >= 2 and all(parts) and "=" not in x and "/" not in x:
+                    out.append(parts[0] if len(parts) == 2 else parts[1])
+        elif base in ("gradle", "gradlew", "gradlew.bat"):
+            out += [x for x in rest if re.fullmatch(r"[A-Za-z][\w:-]*", x)]
+        elif base == "npx" and rest:
+            out.append(re.sub(r"(?<=.)@.*$", "", rest[0]))
+        elif base in ("npm", "pnpm") and len(rest) >= 2 and rest[0] in ("run", "run-script"):
+            out.append(rest[1])
+        elif base == "yarn" and rest:
+            out.append(rest[1] if rest[0] == "run" and len(rest) > 1 else rest[0])
+        else:
+            continue
+        break
+    return list(dict.fromkeys(out))
+
+
+# ── BO1 — a build-eszköz kimenete a `.gitignore`-ban ─────────────────────────
+# Miért kell: a keret a `.gitignore`-ba csak a saját sorait írja; a build-eszközt a ciklus vezeti be
+# (adam-demo: a `pom.xml` a 03a tervében született, a `target/` senkinek nem volt dolga — egy
+# kereten kívüli commit bevitte a gitbe, és a doc-sync belépője megállt rajta). Ahol a terv egy
+# build-eszköz fájlját nevezi meg, ott a kimenetét vagy már kizárja a projekt `.gitignore`-ja,
+# vagy a terv egy `.gitignore`-t említő sora nevezi meg.
+BUILD_OUTPUTS = (
+    (re.compile(r"(?<![\w.-])pom\.xml\b"), ("target/",)),
+    (re.compile(r"(?<![\w.-])build\.gradle(?:\.kts)?\b"), ("build/", ".gradle/")),
+    (re.compile(r"(?<![\w.-])package\.json\b"), ("node_modules/",)),
+    (re.compile(r"(?<![\w.-])Cargo\.toml\b"), ("target/",)),
+    (re.compile(r"[\w.-]+\.csproj\b"), ("bin/", "obj/")),
+)
+
+
+def _git_ignores(repo_root, out_dir):
+    """True / False: a projekt `.gitignore`-ja kizárja-e az `out_dir` egy fájlját; None: nincs git."""
+    try:
+        r = subprocess.run(["git", "-C", str(repo_root), "check-ignore", "-q", "--no-index",
+                            out_dir + "alespec-probe"], capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {0: True, 1: False}.get(r.returncode)
+
+
+def check_build_output_ignored(plan_text, repo_root, f):
+    """BO1 — a terv által megnevezett build-eszköz kimenete (`pom.xml` → `target/`, …) ki van zárva a
+    `.gitignore`-ban, vagy a terv egy `.gitignore`-t említő sora megnevezi."""
+    body = "\n".join(section_body(plan_text, sec(k)) for k in ("planned_changes", "config_build_changes",
+                                                                 "new_dependencies"))
+    ignore_lines = [l for l in plan_text.splitlines() if ".gitignore" in l]
+    missing = []
+    for rx, outs in BUILD_OUTPUTS:
+        m = rx.search(body)
+        if not m:
+            continue
+        for out in outs:
+            if any(out.rstrip("/") + "/" in l or "`" + out.rstrip("/") + "`" in l for l in ignore_lines):
+                continue
+            ignored = _git_ignores(repo_root, out)
+            if ignored is None:
+                return
+            if not ignored:
+                missing.append((m.group(0), out))
+    if missing:
+        f.add("BO1", "03", ui("ag_bo1", v1=", ".join(f"`{b}` → `{o}`" for b, o in missing),
+                              v2=sec("config_build_changes")))
+
+
+def check_build_consumers(plan_text, conventions_path, repo_root, f):
+    """BC1 — a cycle that builds the build system (`**<f_builds_build>:** yes` in the plan header): the build section
+    (`[P-BUILD…]`) carries the build consumer inventory, and every Maven / Gradle / npm plugin or goal of the commands
+    of the bound instances (`implement_check`, `validate_scan`) and of the `planned` rows stands in the build section
+    or under *New dependencies*. Text level, deliberately weak: the main control is the inventory."""
+    m = re.search(r"\*\*" + re.escape(fld("f_builds_build")) + r":\*\*\s*(\S+)", plan_text or "")
+    if not m or m.group(1).strip("`.,").lower() not in ("igen", "yes"):
+        return
+    label = fld("f_build_consumers")
+    entries = _pid_sections(plan_text, "planned_changes")
+    build = [e for e in entries if e["id"].upper().startswith("P-BUILD") or label in "\n".join(e["lines"])]
+    build_text = "\n".join(e["cim"] + "\n" + "\n".join(e["lines"]) for e in build)
+    if label not in build_text:
+        f.add("BC1", "03", ui("ag_bc1_inventory_missing", v1=fld("f_builds_build"), v2=label))
+    seen_text = (build_text + "\n" + section_body(plan_text, sec("new_dependencies"))).lower()
+    sources = [(cmd, ui("ag_bc1_src_plugin", name=name, point=point))
+               for name, point, cmd in _plugin_run_commands(repo_root)]
+    sources += [(cmd, ui("ag_bc1_src_planned", row=row)) for row, cmd in _planned_commands(conventions_path)]
+    for cmd, src in sources:
+        for tok in build_tokens(cmd):
+            if tok.lower() not in seen_text:
+                f.add("BC1", "03", ui("ag_bc1_not_built", cmd=cmd, src=src, tok=tok, v1=sec("new_dependencies")))
+
+# ── the dry gate run of the planned categories (`--plan-categories`, the start of `03b`) ──
+def parse_plan_categories(value):
+    """`unit:local,e2e-dev:remote` → [(category, scope)]; None on a malformed value."""
+    out = []
+    for part in (value or "").split(","):
+        cat, _, scope = part.strip().rpartition(":")
+        if not cat or scope not in ("local", "remote"):
+            return None
+        out.append((cat.strip().strip("`"), scope))
+    return out or None
+
+
+def next_request_path(repo_root):
+    """The next free `.alespec-requests/conventions-NN.md`."""
+    nums = [int(m.group(1)) for p in Path(repo_root).glob(".alespec-requests/conventions-*.md")
+            if (m := re.fullmatch(r"conventions-(\d+)\.md", p.name))]
+    return f".alespec-requests/conventions-{max(nums, default=0) + 1:02d}.md"
+
+
+def check_planned_categories(planned, plan_text, conventions_path, f):
+    """KT2, EV5, EV10 on the planned categories, before the machine table exists: the dictionary contains them; a
+    planned remote category does not run a command of `conventions.md` pointing to a local host; a cycle with a
+    non-local target has a remote category. Returns the categories missing from the dictionary."""
+    from doc_parsers import parse_matrix
+    try:
+        conv_text = Path(conventions_path).read_text(encoding="utf-8")
+    except (OSError, TypeError):
+        conv_text = ""
+    declared = declared_test_categories(conv_text) if conv_text else None
+    unknown = [c for c, _ in planned if declared is not None and c.lower() not in declared]
+    for cat in unknown:
+        f.add("KT2", "03b", ui("ag_pc_kt2", v1=cat, v2=fld("f_test_categories")))
+    rows = {(r.get("kategoria") or "").strip().strip("`").lower(): r
+            for r in parse_matrix(conv_text, section=sec("cv_test_execution"))} if conv_text else {}
+    for cat, scope in planned:
+        row = rows.get(cat.lower())
+        hit = LOCAL_HOST_RE.search(row.get("parancs") or "") if row and scope == "remote" else None
+        if hit:
+            f.add("EV5", "03b", ui("ag_pc_ev5", cat=cat, v1=hit.group(0)))
+    target, local_only = _target_env(plan_text)
+    if target and not local_only and not any(scope == "remote" for _, scope in planned):
+        f.add("EV10", "03b", ui("ag_pc_ev10", target=target))
+    return unknown
+
+
+def run_plan_categories(cycle, value, conventions_path, repo_root):
+    """`--plan-categories`: the dry run; on a KT2 finding the request-file proposal with the exact command."""
+    planned = parse_plan_categories(value)
+    if planned is None:
+        print(ui("ag_pc_usage", v1=value), file=sys.stderr)
+        return 2
+    plan_path = cycle / "plan.md"
+    plan_text = read(plan_path) if plan_path.is_file() else ""
+    f = Findings()
+    unknown = check_planned_categories(planned, plan_text, conventions_path, f)
+    if not f.items:
+        print(ui("ag_pc_ok", v1=", ".join(f"`{c}:{s}`" for c, s in planned)))
+        return 0
+    print(f"## {st('must_fix')}")
+    for code, phase, message in f.items:
+        print(ui("ag_item", code=code, phase=phase, message=message))
+    if unknown:
+        path = next_request_path(repo_root)
+        cats = ", ".join(f"`{c}`" for c in unknown)
+        print("\n" + ui("ag_pc_request_head", path=path, cmd=commands(ui("ag_pc_request_cmd", path=path))) + "\n")
+        print(ui("ag_pc_request_body", v1=sec("cv_test_execution"), v2=fld("f_test_categories"), cats=cats,
+                 cycle=cycle.name))
+    return 1
+
+def _load_input_from_next():
+    """The `input-from-next.py` module (a hyphenated name: loaded by path)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("input_from_next", Path(__file__).resolve().parent / "input-from-next.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 # A gyakorló profil: gyakorló telepítésben a kapu csak a megtartott szabályokat méri. A mérés
@@ -4801,6 +5144,80 @@ TRAINING_SKIPPED = frozenset({
     "TS1", "TS2", "TS3", "TS4", "TS5", "TS8", "V2", "TA1", "TR1", "TR2", "TR3", "TR4", "TT1",
     "EV8", "EV9", "EV10", "WY1",
 })
+
+
+# A kétszintű gyakorló profil: a TERVEZÉSI fázisokban (`--plan-code-only`, `--plan-only`, a `04` záró teljes
+# futása — `--emit-slices` / `--iteration` nélkül) gyakorló telepítésben csak azok a szabályok blokkolnak,
+# amelyek által védett szerkezetet egy későbbi script olvas; a többi megtartott szabály tétele `Suggested`. A
+# mérés szabályonként (a szabály ellenőrző függvényének `sec` / `fld` kulcsai, és hogy melyik másik script olvassa
+# őket): a `[P-…]` lánc (P1–P5) és a tasks jelölései, parancsai (T1–T6, TX1) a `06` scriptjeinek; a `TS-` / `TC-`
+# névtér (TI1, TI2, TS6), a gépi futtatási tábla (TP4/b, PH1–PH3, KT2, A1) a `run-tests.py`-nak; a DoD (D1, D2) a
+# `validate-gate-check.py`-nak és a `dod-check`-nek; a környezet és a deploy (C6, EV1–EV5, EV11, EV12, DA1–DA4,
+# HT1) a `run-tests.py`-nak és a `ds22-gate-check.py`-nak; a bélyeg (GA1) és a verziólépés (VS1) a
+# `phase-commit.py`-nak és a `version-bump.py`-nak; a roadmap ideiglenes szerkezetei (TMP1–TMP5) a
+# `roadmap-merge.py`-nak; a forrás-pontok (SRC1), a visszaküldés (NX4, NX6), az útvonal-formátum (R1), a
+# konfiguráció-mozgatás (G1), az építő ciklus leltára (BC1) és a kötelező táblák (S1) a későbbi kapuknak; a
+# build-kimenet kizárása (BO1) a `phase-commit.py`-nak (a ki nem zárt kimenet minden fázis-commitnál `OUTSIDE`).
+# Egyetlen script sem olvassa — tehát a tervezési fázisban `Suggested`: A2 (fájl:sor horgonyok), A3 (a dokumentum
+# hangja), C5 (a visszaállítás állapota), C7 (a deploy-konfiguráció forrása), FT1 (nyitott feltevés), V1 (a spec
+# artefaktumának átvétele). A gyakorló `05` a teljes gyakorló profillal mér.
+TRAINING_BLOCKING = frozenset({
+    "P1", "P2", "P3", "P4", "P5", "TI1", "TI2", "TS6", "TP4/b", "PH1", "PH2", "PH3", "G1", "KT2",
+    "D1", "D2", "T1", "T2", "T3", "T4", "T5", "T6", "TX1", "NX4", "NX6", "R1",
+    "TMP1", "TMP2", "TMP3", "TMP4", "TMP5", "SRC1", "BC1",
+    "GA1", "VS1", "C6", "EV1", "EV2", "EV3", "EV4", "EV5", "EV11", "EV12", "DA1", "DA2", "DA3", "DA4",
+    "HT1", "A1", "S1", "BO1",
+})
+
+
+def demote_for_planning(f):
+    """A tervezési fázis gyakorló profilja: a `TRAINING_BLOCKING`-on kívüli blokkoló tétel `Suggested` lesz
+    (`f.demoted`); a darabszám."""
+    keep = [i for i in f.items if i[0] in TRAINING_BLOCKING]
+    f.demoted = [i for i in f.items if i[0] not in TRAINING_BLOCKING]
+    f.items = keep
+    return len(f.demoted)
+
+
+GATE_STAMP = "gate-stamp.json"
+_STAMP_RANK = {"--plan-code-only": 0, "--plan-only": 1, "full": 2}
+
+
+def _stamp_body(text):
+    """A dokumentum törzse a lenyomathoz: a gyakorló figyelmeztetés és a fejléc gépi sorai (a státusz, a
+    `<field:f_gate_code>` és a `<field:f_gate>` bélyeg) nélkül — ezeket a fázis a kapu `PASS`-a után írja."""
+    from training_banner import strip_banner
+    labels = [re.escape(fld(k)) for k in ("f_status", "f_gate_code", "f_gate")]
+    line_re = re.compile(r"^\s*[-*]?\s*\*\*(?:" + "|".join(labels) + r"):?\*\*.*$")
+    return "\n".join(l for l in strip_banner(text or "").splitlines() if not line_re.match(l))
+
+
+def stamp_digest(docs):
+    """A lenyomat: dokumentumonként a törzs sha256-ja, és a kapu-script saját hash-e."""
+    import hashlib
+    out = {name: hashlib.sha256(_stamp_body(text).encode("utf-8")).hexdigest() for name, text in docs.items()}
+    out["_script"] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    return out
+
+
+def stamp_valid(cycle, mode, digest):
+    """Igaz, ha az `analyze/gate-stamp.json` legalább ilyen széles módú PASS-mérést rögzít ugyanezekre a
+    törzsekre (a szűkebb mód dokumentumai mind benne vannak a digestben)."""
+    try:
+        data = json.loads((cycle / ANALYZE_DIR_NAME / GATE_STAMP).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(data, dict) or _STAMP_RANK.get(data.get("mode"), -1) < _STAMP_RANK[mode]:
+        return False
+    old = data.get("digest") or {}
+    return all(old.get(k) == v for k, v in digest.items())
+
+
+def write_stamp(cycle, mode, digest):
+    path = cycle / ANALYZE_DIR_NAME / GATE_STAMP
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"mode": mode, "digest": digest}, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def apply_training_profile(f, spec_text, plan_text, tasks_text, training=None):
@@ -4897,6 +5314,7 @@ def main():
         action="store_true",
         help=ui("ag_h_verbose"),
     )
+    parser.add_argument("--plan-categories", metavar="CAT:local|remote,…", help=ui("ag_h_plan_categories"))
     args = parser.parse_args()
 
     # A `--plan-code-only` a `--plan-only` SZŰKEBB esete: örökli a szemantikáját
@@ -4922,6 +5340,8 @@ def main():
         print(ui("ag_no_cycle_dir", cycle=cycle), file=sys.stderr)
         return 2
 
+    if args.plan_categories is not None:
+        return run_plan_categories(cycle, args.plan_categories, Path(args.conventions), Path(args.repo_root))
     if args.rerun_check:
         return rerun_check(cycle)
     if args.archive_run:
@@ -5055,6 +5475,21 @@ def main():
     # (shift-left: a hiba ott derül ki, ahol keletkezett). A `--plan-code-only`
     # (a 03a lezárása) ezen felül a teszt-oldali checkeket is kihagyja.
     tasks_text = "" if args.plan_only else read(tasks_path)
+
+    # A gyakorló tervezési kapu: gyakorló telepítésben a tervezési mód (a `03a`, `03b`, `04`
+    # hívásai; a `05` köre a `--emit-slices` / `--iteration` kapcsolóval a teljes profillal mér, újrahasználat nélkül)
+    # a változatlan dokumentumokat nem méri újra, és csak a script-kritikus szabályokon blokkol.
+    from training_banner import training_mode
+    gate_mode = "--plan-code-only" if code_only else "--plan-only" if args.plan_only else "full"
+    planning = (training_mode() and not (args.emit_slices or args.iteration is not None
+                                         or args.since or args.verbose))
+    stamp_docs = {"spec.md": spec_text, "plan.md": plan_text, "conventions.md": conv_text}
+    if not args.plan_only:
+        stamp_docs["tasks.md"] = tasks_text
+    digest = stamp_digest(stamp_docs) if planning else None
+    if planning and stamp_valid(cycle, gate_mode, digest):
+        print(ui("ag_stamp_reused", mode=gate_mode, path=cycle / ANALYZE_DIR_NAME / GATE_STAMP))
+        return 0
     f = Findings()
 
     known_ids = check_plan_ids(plan_text, f)
@@ -5077,6 +5512,8 @@ def main():
     check_http_everywhere(spec_text, plan_text, Path(args.conventions), f)
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
+    check_build_consumers(plan_text, Path(args.conventions), Path(args.repo_root), f)
+    check_build_output_ignored(plan_text, Path(args.repo_root), f)
     if not code_only:
         check_no_running_env(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a
@@ -5092,6 +5529,7 @@ def main():
         check_plan_coverage(tasks_text, known_ids, referenced, f)
         check_markers(tasks_text, f)
         check_parallel_symmetry(tasks_text, f)
+        check_parallel_missing(tasks_text, f)
         check_task_command_placeholders(tasks_text, f)
         check_required_tables(tasks_text, REQUIRED_TASKS_TABLES, f, "tasks.md")
         check_rollback_state(tasks_text, f)
@@ -5169,6 +5607,7 @@ def main():
     # `--iteration N` futás ugyanezt a listát a `analyze/iter-NN/` mappába is
     # kiírja (a riport-kapu ebből ellenőrzi, hogy egyetlen kapu-tétel sem tűnt el).
     apply_training_profile(f, spec_text, plan_text, tasks_text)
+    demoted = demote_for_planning(f) if planning else 0
     gate_items = number_gate_items(f)
     # Tömör kimenet a kapu-módokban: a hívó fázisnak a blokkoló tételek és az összesítő sor
     # kell (a lefedettségi mátrix és a leltár a `05` diagnózisáé). A `--emit-slices`, az
@@ -5181,6 +5620,12 @@ def main():
         for gid, sev, code, phase, message in gate_items:
             if sev == "must":
                 print(ui("ag_gate_item", gid=gid, code=code, phase=phase, message=message))
+
+    if demoted:
+        print(ui("ag_training_demoted", n=demoted, v1=st("suggested")))
+        print(f"\n## {st('suggested')}")
+        for code, phase, message in f.demoted:
+            print(ui("ag_item", code=code, phase=phase, message=message))
 
     if f.suggestions and not terse:
         print(ui("ag_nice_heading", v1=st('nice_to_have')))
@@ -5247,6 +5692,8 @@ def main():
         print(ui("ag_terse_summary", verdict="PASS" if not f.items else "FAIL", n=len(f),
                  must=st('must_fix'), m=len(f.suggestions), nice=st('nice_to_have')))
     if not f.items:
+        if planning:
+            print(ui("ag_stamp_written", path=write_stamp(cycle, gate_mode, digest)))
         print(ui("ag_no_blocking_mech"))
         return 0
     print(ui("ag_items_with_target", v1=st('must_fix')))

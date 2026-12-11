@@ -1,0 +1,18 @@
+.alespec-secrets/*
+!.alespec-secrets/README.md
+.alespec-env/agent.local.env
+.alespec-tls/*
+!.alespec-tls/README.md
+.alespec-requests/*
+!.alespec-requests/README.md
+.alespec-docs/*
+
+# ale-spec: agent files (isolated install; every install rewrites them)
+.github/agents/
+.github/alespec-blocks/
+.github/alespec-install.json
+.github/copilot/settings.json
+.github/scripts/
+.github/skills/
+test-runs/
+target/

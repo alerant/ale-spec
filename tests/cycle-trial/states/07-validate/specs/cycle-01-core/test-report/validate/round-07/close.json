@@ -1,0 +1,13 @@
+{"steps": [
+  "09:15|fast tests|run-tests.py --type gyors|✓ every fast test passed — unit (local · implement, validate): 32 passed / 0 failed / 0 skipped; integration (local · implement, validate): 12 passed / 0 failed / 0 skipped",
+  "09:17|plugins of validate_scan|—|skipped — quick round (no plugin item failed)",
+  "09:17|code review|as-reviewer — quick-round run on the open item MF-01 and the diff of the fix|✓ MF-01 closed, no new blocking item",
+  "09:17|heavy tests|—|skipped — quick round",
+  "09:17|trial deploy / dev deploy|—|skipped — quick round",
+  "09:17|test report check|—|skipped — quick round",
+  "09:17|Definition of done|—|skipped — quick round",
+  "09:17|the test review|—|skipped — quick round"],
+ "findings": [
+  {"id": "MF-01", "severity": "Must fix", "what": "ServiceStartupTest.java:55 hard-coded version=0.1.0 in the startup-line assertion ([review](round-07/code-review.md))", "state": "closed — the assertion now reads the version from the VERSION file"},
+  {"id": "SG-09", "severity": "Suggested", "what": "the TC-27 row of plan.md (line 1211, 1220) still gives version=0.1.0 — not fixing: plan wording only, the code is correct ([review](round-07/code-review.md))", "state": "not fixing — plan wording only"}],
+ "decision": "Green quick round — not a PASS: a full confirming round follows immediately, without a fix."}

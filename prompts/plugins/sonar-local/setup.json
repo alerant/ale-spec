@@ -3,6 +3,7 @@
   "questions": [
     {
       "id": "runtime",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "auto",
@@ -12,17 +13,20 @@
     },
     {
       "id": "project_key",
+      "advanced": true,
       "type": "string",
       "detect": [{"file": "sonar-project.properties", "pattern": "^\\s*sonar\\.projectKey\\s*=\\s*(\\S+)"}]
     },
     {
       "id": "scanner_command",
+      "advanced": true,
       "type": "string",
       "required": true,
       "detect": [{"file": "pom.xml", "value": "mvn -B sonar:sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}, {"file": ["build.gradle", "build.gradle.kts"], "value": "./gradlew sonar -Dsonar.projectKey={sonar_key} -Dsonar.host.url={sonar_url}"}]
     },
     {
       "id": "skip_in_ci",
+      "advanced": true,
       "type": "bool"
     },
     {

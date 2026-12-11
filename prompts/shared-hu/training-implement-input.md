@@ -1,0 +1,5 @@
+<!-- Forrás-megjegyzés: CSAK gyakorló telepítésbe kerül (a `06-implement` `INCLUDE-TRAINING:shared/training-implement-input.md`
+     jelölője); rendes telepítésben a jelölő nyomtalanul eltűnik — ott a fájl nem is keletkezik. -->
+**Gyakorló telepítés — az elemzés nyitva maradt tételei (`implement-input-from-prev.md`).** Ha a ciklus mappájában létezik `implement-input-from-prev.md`, az implementálás előtt olvasd be: a nyitott (`[ ]`) tételek az elemzés nyitva maradt `<status:must_fix>` tételei, mindegyik a riport azonosítójával, a javítási javaslattal és a célfázissal.
+- **Amit a kódon belül, a `tasks.md` hatókörén belül kezelni tudsz**, azt a hozzá tartozó task megvalósításakor kezeled: a tétel `[x]` lesz (`→ beépítve: <task-azonosító>`), és a `check-log.md` `## <sec:notes>` szakaszában egy sor jelzi (`az elemzés nyitott tétele: <azonosító> — kezelve: <task-azonosító>`).
+- **Amit nem** (terv- vagy spec-szintű: hiányzó követelmény, ellentmondó terv, nem létező komponens), azt nem javítod, és a tervezési dokumentumokat sem írod át miatta: a tétel nyitva marad, és a záró üzenet egy mondatban megnevezi.

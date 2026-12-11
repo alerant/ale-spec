@@ -36,6 +36,7 @@ scripts:
   - "scripts/training-accept.py — the training acceptance after the round limit"
   - "scripts/training-round.py — the round runner of the training validation (run · close · fix-begin · fix-end · accept)"
 shared:
+  - "shared/training-stop-accept.md"
   - "shared/targeted-reading.md"
   - "shared/review-checklist.md"
   - "shared/input-from-prev.md"
@@ -213,6 +214,12 @@ At an environment error, missing configuration or a failure with `may-fix: no`, 
    ```md
    <!-- INCLUDE:lang/07-validate.md#failed-validation-sablon -->
    ```
+
+**The question of the closing — after step 3:**
+
+<!-- INCLUDE:shared/training-stop-accept.md -->
+
+**On a yes steps 4–6 go like this:** step 4 is unchanged; before it the statuses: `spec.md`, `plan.md` and `tasks.md` → `<status:done>` (left out in the `dev-test` round folder); the commit of step 5 is the PASS path — `phase-commit.py --phase 07` (with a non-default round folder `--folder <val-folder>`), without `--result stop`: the closing gate lets it through with the record; instead of step 6 the closing message of the PASS, with one sentence about the stop and the link of the failure description.
 
 4. **The `after_validate` anchor on the stopping branch:** `plugin-run.py --point after_validate --stopped --round-dir specs/cycle-NN-<cycle-name>/test-report/<val-folder>/round-NN` — once, before the closing commit.
 5. **A single closing commit — mandatory**, with the failure description and the evidence of the round, by the `phase-commit.py --result stop` call of the message below.

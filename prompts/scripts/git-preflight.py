@@ -217,7 +217,8 @@ def decide(res, root):
         res["next"], res["message"] = "push-first", ui("gp_push_first", n=res["unpushed"],
                                                       main=res["main_branch"])
     elif res["head"] == "main" and res["main_fresh"] is False:
-        res["next"], res["message"] = "pull", ui("gp_pull", n=res["behind"], main=res["main_branch"])
+        res["next"], res["message"] = "pull", ui("gp_pull", n=res["behind"], main=res["main_branch"],
+                                                 cmd=commands(f"python3 {(scripts_rel() or Path('<platform-scripts-mappa>')).as_posix()}/git-preflight.py --pull"))
     elif res["head"] == "main":
         msg = ui("gp_branch_ready", main=res["main_branch"])
         if res["install_files"]:
@@ -231,6 +232,28 @@ def decide(res, root):
         res["next"], res["message"] = "detached", ui("gp_detached", main=res["main_branch"])
 
 
+def pull():
+    """`--pull`: `git pull --ff-only` of the current branch, guarding the local secret files — a pull that
+    brings in a commit which took such a file out of tracking would delete the developer's own copy; it is
+    written back. Without a remote there is nothing to pull."""
+    from secrets_env import local_files, restore_local_files
+    top = out(["rev-parse", "--show-toplevel"]) or "."
+    if not out(["remote"]):
+        print(ui("gp_pull_no_remote"))
+        return 0
+    before = local_files(top)
+    r = subprocess.run(["git", "pull", "--ff-only"], capture_output=True, text=True, encoding="utf-8",
+                       errors="replace", cwd=top)
+    restored = restore_local_files(top, before)
+    if restored:
+        print(ui("gp_secrets_restored", files=", ".join(restored)))
+    if r.returncode != 0:
+        print(ui("gp_pull_failed", err=(r.stderr or r.stdout).strip()[-400:]), file=sys.stderr)
+        return 1
+    print(ui("gp_pulled", head=out(["log", "-1", "--format=%h %s"], top) or "?"))
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=doc(__doc__.splitlines()[0], "gp_doc"))
     ap.add_argument("--json", action="store_true", help=ui("gp_h_json"))
@@ -238,7 +261,10 @@ def main():
     ap.add_argument("--conventions", help=ui("gp_h_conventions"))
     ap.add_argument("--main", help=ui("gp_h_main"))
     ap.add_argument("--fetch-timeout", type=int, default=60)
+    ap.add_argument("--pull", action="store_true", help=ui("gp_h_pull"))
     args = ap.parse_args()
+    if args.pull:
+        return pull()
     res = measure(args)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))

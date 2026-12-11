@@ -2,12 +2,11 @@
 """A fázis belépője — a közös `context-check` blokk hívja minden fázis-skill elején,
 LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
 
-  0. a félkész `conventions.md` (`**Setup state:** plugins-only` — mindig angolul): egy üres
-     projektben a plugin-beállítás hozta létre a pluginok saját soraival, a projekt-beállítás még
-     nem futott végig → `exit 1`, a `/as-project-setup` paranccsal (CI-ben és a fő ágon is). A
-     formátum-jelölőt és a kötött mezőket ilyenkor nem kéri számon (a fájl szándékosan félkész).
-     Kivétel az `as-project-setup` (ő fejezi be) és az `as-help`; az `as-cycle-status` csak
-     figyelmeztet;
+  0. a plugin-példányok saját `conventions.md`-sorai (a példány `to-conventions.json`-ja: LLD / HLD,
+     céges tudásbázis, a generált dokumentumok mappája): ha egy sor hiányzik a `conventions.md`-ből,
+     vagy eltér a példányokétól → `exit 1`, a `./alespec plugin conventions` paranccsal (a kötött
+     mezők után). Kivétel az `as-project-setup` (ő írja be), az `as-help`, a hibajelentés és a
+     szinkron; az `as-cycle-status` csak figyelmeztet;
   1. a `conventions.md` formátum-jelölője (`Konvenciók formátuma: 5`): hiányzik vagy
      régebbi → `exit 1`, a `/as-project-setup frissítés` (en: `update`) paranccsal.
      Kivétel az `as-project-setup` és az `as-synchronize` (a fő ág frissített
@@ -46,14 +45,18 @@ LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
      → újrahívás `--keep <fájl>`-lal · az ágensé → visszaállítás az alapra). A mérés a
      `write-scope-check.py` tervezési módja (a fázis-commit szabálya); annak `exit 2`-je itt is
      `exit 2`. CI-ben elmarad, No-VCS-ben csak a `RESUME:` sor fut;
-  4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a fázis külső review-ja
-     (PR / MR) — `external-review-check.py status --phase <fázis>`: a fázis kivonat-fájlja
-     (`external-review/pr-<N>-*.md`) nélkül, vagy elfogadott, lezárt review mellett kimenet és
-     szolgáltató-hívás nélkül tovább; különben a terelés sora — `exit 1` (új visszajelzés,
-     lezárt PR, várakozás, elutasított review) → STOP a paranccsal; `exit 0` és ⚠ (elfogadva,
-     a szerző saját beolvasztása, nyitott tétel) → a fázis a saját szabálya szerint viszi
-     tovább; `exit 2` → STOP. CI-ben elmarad. Az `as-external-review-process` a fő ág
-     előresietését nem nézi (a review-ágon fut, a kivonat a PR-ről szól);
+  4a. a külső review alatt álló ciklus zárja — minden parancs belépőjén (a `LOCK_EXEMPT`
+     kivételével; az `as-report-bug`-én is; a tervezési fázis csak a saját tárgya review-jánál
+     megy át — `lock --phase`): élő review (eredményfájl, review-ág
+     vagy `PR feldolgozás alatt` státusz) → `exit 1` a PR-rel és a process parancsával
+     (`external-review-check.py lock`, szolgáltató-hívás nélkül). CI-ben elmarad;
+  4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a tárgy (spec · a teljes terv)
+     külső review-ja — `external-review-check.py status --phase <fázis>`, szolgáltató-hívás
+     nélkül: eredményfájl nélkül, vagy lezárt kör mellett kimenet nélkül tovább; élő review
+     nyitott tétellel `exit 0` és ⚠ (bedolgozás a review-ágon), anélkül `exit 1` → STOP a
+     process parancsával; elutasított kör nyitott tétellel `exit 0` és ⚠ (bedolgozás a ciklus
+     ágán); `exit 2` → STOP. CI-ben elmarad. Az `as-external-review-process` a fő ág
+     előresietését nem nézi (a review-ágon fut, az eredményfájl a PR-ről szól);
   5. csak ezek után a fő branch előresietése (a lenti `EXEMPT`, CI-, No-VCS- és
      fő-ág-kilépéssel).
 
@@ -115,7 +118,7 @@ Formátum-mód (a CI-belépő `CE-PRE`-je hívja, a drága ágens-futás előtt)
 
   main-ahead-check.py --format-only [--conventions conventions.md]
 
-  Önálló mód, `--skill` nélkül: a félkész állapotot (`Setup state: plugins-only` → `exit 1`), a
+  Önálló mód, `--skill` nélkül: a
   formátum-jelölőt és a kötött mezők értékét nézi (ugyanaz
   az összevetés, mint az 1. és az 1b. lépésé), kivétel nélkül — a felfüggesztést, az
   `undecided` mezőket, a quick-flow-t és a fő ág előresietését nem. Sikerkor egy sorban a
@@ -130,7 +133,7 @@ Kilépő kódok:
   0 = rendben (a 3. lépés deploy-figyelmeztetése mellett is) · nem jár előrébb · kivételes skill · CI-futás · No-VCS · a fő branch
       nem található · a `fetch` nem sikerült (figyelmeztetéssel) · az
       `as-cycle-status` (ott csak figyelmeztet)
-  1 = félkész `conventions.md` (`Setup state: plugins-only`) · régi formátumú `conventions.md` · nem megengedett kötött érték · felfüggesztett ciklus · el nem döntött szükséges
+  1 = a példányok sora hiányzik a `conventions.md`-ből vagy eltér · régi formátumú `conventions.md` · nem megengedett kötött érték · felfüggesztett ciklus · el nem döntött szükséges
       mező · a quick-flow visszatérésekor a ciklus mappáján kívüli változás · a fő branch
       előrébb jár: a kimenet a tény, a javaslat és a parancs
   2 = használati hiba (a quick-flow írási határának mérése sem futott le)
@@ -144,12 +147,12 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from lang_keys import commands, fld, load_keys, st, ui  # noqa: E402
-from doc_parsers import (CONVENTIONS_FORMAT, SETUP_PLUGINS_ONLY, SKILL_REQUIRED_FIELDS,  # noqa: E402
+from doc_parsers import (CONVENTIONS_FORMAT, SKILL_REQUIRED_FIELDS,  # noqa: E402
                          UNDECIDED_FIELDS, bound_error_line, bound_field_errors, deploy_state, lld_pointer,
-                         setup_state, test_conventions_state, undecided_fields)
+                         test_conventions_state, undecided_fields)
 
-# a félkész (`Setup state: plugins-only`) `conventions.md` mellett is futhat: ő fejezi be · a súgó
-SETUP_STATE_EXEMPT = {"project-setup", "help"}
+# a példányok sorai nélkül is futhat: ő írja be · a súgó · a hibát akkor is rögzíteni kell · a szinkron hozza át
+INSTANCE_LINES_EXEMPT = {"project-setup", "help", "report-bug", "synchronize"}
 
 # ő vezeti át a régi formátumot · a szinkron hozza át a fő ág frissített `conventions.md`-jét (a jelölőt
 # és a kötött mezőket nem használja; ha utána is régi, a következő fázis belépője megáll)
@@ -161,6 +164,10 @@ SUSPENSION_EXEMPT = {"synchronize", "report-bug", "add-cycle-before-current"}
 
 # A külső review terelése a tervezési fázisok belépőjén: a skill normalizált neve → a fázis.
 REVIEW_PHASE = {"write-spec": "02", "write-code-plan": "03a", "write-test-plan": "03b"}
+# The cycle under external review is locked: no other command runs in it (only processing the review, its
+# subject's phase for the incorporation — above —, and the commands that do not touch the cycle).
+LOCK_EXEMPT = {"external-review-process", "external-review-create", "help", "cycle-status", "brainstorm",
+               "add-cycles", "project-setup", "small-change", "export-doc", "run-tests"}
 
 # A kivételek a skill normalizált nevével (`as-` és a fázisszám nélkül):
 EXEMPT = {
@@ -174,7 +181,7 @@ EXEMPT = {
     "brainstorm", "report-bug", "export-doc", "run-tests", "help",  # cikluson kívül
     "add-cycle-before-current",             # a futó ciklus ágán indul, az elé szúrt ciklus a fő ágról
     "small-change",                         # cikluson kívül, a fő branch-ről indul
-    "external-review-process",              # a review-ágon is fut: a kivonat a PR-ről szól, nem a fő ágról
+    "external-review-process",              # a review-ágon is fut: az eredményfájl a PR-ről szól, nem a fő ágról
 }
 WARN_ONLY = {"cycle-status"}                # nem áll meg, csak kijelzi
 
@@ -393,21 +400,24 @@ def format_value(conventions):
     return value, number, number is not None and number >= CONVENTIONS_FORMAT
 
 
-def plugins_only(conventions):
-    """A `conventions.md` félkész-e (`Setup state: plugins-only`)."""
+def instance_lines_gate(skill, root):
+    """0. lépés — a plugin-példányok saját `conventions.md`-sorai (`plugin_conventions`): hiányzó vagy eltérő
+    sor → megállás a pótlás parancsával. (kilépő kód | None a folytatáshoz)."""
+    if skill in INSTANCE_LINES_EXEMPT:
+        return None
     try:
-        text = Path(conventions).read_text(encoding="utf-8")
-    except OSError:
-        return False
-    return setup_state(text) == SETUP_PLUGINS_ONLY
-
-
-def setup_state_gate(skill, conventions):
-    """0. lépés — a félkész `conventions.md`. (kilépő kód | None a folytatáshoz)."""
-    if skill in SETUP_STATE_EXEMPT or not plugins_only(conventions):
+        items = __import__("plugin_conventions").state(root) or []
+    except Exception:       # egy hibás példányt a `plugin check` jelez, nem a belépő
+        return None
+    bad = [it for it in items if it["status"] != "same"]
+    if not bad:
         return None
     warn_only = skill in WARN_ONLY
-    print(("⚠ " if warn_only else "⛔ ") + ui("mac_setup_plugins_only"))
+    print(("⚠ " if warn_only else "⛔ ") + ui("mac_instance_lines", n=len(bad)))
+    for it in bad:
+        print("  · " + ui("pcv_state_" + it["status"], label=it["label"], have=", ".join(it["have"]) or "—",
+                          want=", ".join(it["want"]), names=", ".join(it["owners"])))
+    print(ui("mac_instance_lines_fix", cmd=commands("./alespec plugin conventions")))
     return 0 if warn_only else 1
 
 
@@ -417,9 +427,6 @@ def check_format_only(args):
     if not conventions.is_file():
         print(ui("rt_no_conventions", conventions_path=conventions), file=sys.stderr)
         return 2
-    if plugins_only(conventions):
-        print(ui("mac_setup_plugins_only_ci"))
-        return 1
     value, number, current = format_value(conventions)
     if not current:
         print(ui("mac_old_format_ci", v1=fld("f_conventions_format"), v2=CONVENTIONS_FORMAT,
@@ -637,9 +644,36 @@ def quick_flow_gate(skill, args, root, conventions):
     return 2
 
 
+def lock_gate(skill, args, root, conventions):
+    """4a. lépés — a külső review alatt álló ciklus zárja (`external-review-check.py lock`): minden
+    parancs megáll, amely nem a review feldolgozása, nem a tárgy fázisa és nem a cikluson kívüli.
+    Szolgáltató-hívás nélkül. (kilépő kód | None)."""
+    if skill in LOCK_EXEMPT or in_ci(args.ci):
+        return None
+    cycle = known_cycle(args.cycle, root)
+    if not cycle or not (root / cycle).is_dir():
+        return None
+    script = Path(__file__).resolve().parent / "external-review-check.py"
+    if not script.is_file():
+        return None
+    # the subject's phase may run (the incorporation): `--phase` lets through only the live review's own
+    phase = ["--phase", REVIEW_PHASE[skill]] if skill in REVIEW_PHASE else []
+    r = subprocess.run([sys.executable or "python3", str(script), "lock", "--cycle", cycle, *phase,
+                        "--conventions", str(conventions)], cwd=root, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=120)
+    text = "\n".join(x for x in ((r.stdout or "").rstrip(), (r.stderr or "").rstrip()) if x)
+    if r.returncode == 1:
+        print(text)
+        return 1
+    if r.returncode != 0:
+        print(ui("mac_review_failed", error=text[-300:] or str(r.returncode)))
+        return 2
+    return None
+
+
 def review_gate(skill, args, root, conventions):
     """6. lépés — a `02` / `03a` / `03b` külső review-ja (`external-review-check.py status`). A fázis
-    kivonat-fájlja nélkül kimenet és szolgáltató-hívás nélkül megy tovább. (kilépő kód | None)."""
+    eredményfájlja nélkül kimenet és szolgáltató-hívás nélkül megy tovább. (kilépő kód | None)."""
     phase = REVIEW_PHASE.get(skill)
     if not phase or in_ci(args.ci):
         return None
@@ -676,6 +710,22 @@ def known_cycle(explicit, root):
     return None if rel.endswith(ui("mac_cycle_placeholder")) else rel
 
 
+def open_branches(root):
+    """On the main branch the status call lists the open cycle branches (`cycle-open.py --list-open`)."""
+    import importlib.util
+    try:
+        spec_ = importlib.util.spec_from_file_location("cycle_open", Path(__file__).resolve().parent / "cycle-open.py")
+        co = importlib.util.module_from_spec(spec_)
+        spec_.loader.exec_module(co)
+        text = co.conv_text(Path(root) / "conventions.md")
+        opens = co.list_open(Path(root), text, not co.is_no_vcs(text))[1]
+    except Exception:  # noqa: BLE001 — an aid, never a stop
+        return
+    if opens:
+        print(ui("mac_open_branches", v1=", ".join(f"`{o['branch']}` ({(o.get('folder') or '—').split('/', 1)[-1]})"
+                                                    for o in opens)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=ui("mah_h084"))
     ap.add_argument("--skill", help=ui("mah_h085"))
@@ -705,18 +755,16 @@ def main():
     conventions = conventions_path(args.conventions)
     top = out(["rev-parse", "--show-toplevel"], None)
     root = Path(top) if top else Path.cwd()
-    if plugins_only(conventions):
-        # a félkész fájl: a megállás (vagy a kivételes skill) — a formátumot és a kötött mezőket nem
-        # kéri számon; a kivételes skill a többi vizsgálatot sem kapja (a fájl szándékosan félkész)
-        rc = setup_state_gate(skill, conventions)
-        if rc is not None:
-            return rc
-        print(ui("mac_exempt", skill=args.skill))
-        return 0
     rc = format_gate(skill, conventions)
     if rc:
         return rc
     rc = values_gate(skill, conventions)
+    if rc:
+        return rc
+    rc = instance_lines_gate(skill, root)
+    if rc:
+        return rc
+    rc = lock_gate(skill, args, root, conventions)
     if rc:
         return rc
     if skill == "report-bug":
@@ -785,6 +833,8 @@ def main():
     main_short = ref.split("/", 1)[1] if ref.startswith("origin/") else ref
     if branch == main_short:
         print(ui("mac_on_main", main=main_short))
+        if skill in WARN_ONLY:
+            open_branches(root)
         return 0
 
     count = out(["rev-list", "--count", f"HEAD..{ref}"], root)

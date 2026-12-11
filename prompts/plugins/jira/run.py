@@ -10,6 +10,11 @@ Which issues (`issues_from`):
     cycle-sources  the rows of the `Jira-jegyek` / `Jira issues` table of the cycle's
                    `cycle-sources.md` (read by `alespec_plugin.cycle_sources`). A missing file or an
                    empty table -> `SKIPPED` with the reason. `comment` always uses the branch key.
+A question of `/as-brainstorm` (the `brainstorm_sources` anchor, no cycle, the question in `point.query`), only
+for a `read` instance (any other operation -> `SKIPPED`): the issue keys in the question are read as
+`cycle-sources` reads them (one key with its neighbours, several keys exactly those); otherwise a JQL search
+(`text ~ "<question>"` within `project_key` when set, newest first — or the question's own JQL after `jql:`)
+reads at most `search_limit` issues. Reports: `issues.json`, `issues.md`. There a failure only warns.
 Jira REST API v2.
 
 plugin_settings
@@ -53,6 +58,7 @@ plugin_settings
                    merge-bound transition at `after_merge` (on CI that anchor closes the PR
                    round, no merge happened)
     only_in_ci     true = runs only on a CI runner
+    search_limit   the most issues one brainstorm question reads, 1-50 (default 10)
     http_timeout   seconds per HTTP call (default 20)
 
 Transition of several issues: an issue already in the target status is a success without a POST;
@@ -100,6 +106,8 @@ import alespec_plugin as ap
 OPERATIONS = ("read", "comment", "transition")
 DEPLOYMENTS = ("cloud", "datacenter")
 ISSUES_FROM = ("branch", "cycle-sources")
+BRAINSTORM = "brainstorm_sources"
+SEARCH_LIMIT = 10
 POINT_FOLDERS = {"after_merge_deploy_test": ("dev-test",)}
 REPORT_NAMES = ("validation-report.md", "dev-test-report.md")
 
@@ -174,7 +182,7 @@ def outcome(root, cycle_dir, point):
 
 
 def setup_hint(ctx):
-    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in .alespec-plugins/{ctx.instance}/config.json."
+    return f"Run ./alespec plugin update {ctx.instance} to fix the settings in {ctx.instance_dir}/config.json."
 
 
 def settings_problem(s):
@@ -215,6 +223,9 @@ def settings_problem(s):
         return "issue_pattern is empty"
     if s.get("skip_in_ci") and s.get("only_in_ci"):
         return "skip_in_ci and only_in_ci are both true"
+    limit = s.get("search_limit", SEARCH_LIMIT)
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 50:
+        return "search_limit must be a whole number from 1 to 50"
     return None
 
 
@@ -494,13 +505,14 @@ def _issue_entry(data, role):
             "title": _name(f.get("summary")), "status": _name(f.get("status")), "fields": f}
 
 
-def _search(jira, s, jql, fields):
-    """Every issue of a JQL search (Cloud: /search/jql with nextPageToken; datacenter: /search)."""
+def _search(jira, s, jql, fields, limit=None):
+    """Every issue of a JQL search (Cloud: /search/jql with nextPageToken; datacenter: /search); with `limit`
+    at most that many (one page)."""
     out = []
     cloud = str(s["deployment"]).strip().lower() == "cloud"
     token, start = None, 0
     for _ in range(50):
-        q = {"jql": jql, "fields": fields, "maxResults": "100"}
+        q = {"jql": jql, "fields": fields, "maxResults": str(limit or 100)}
         if cloud:
             if token:
                 q["nextPageToken"] = token
@@ -510,6 +522,8 @@ def _search(jira, s, jql, fields):
             data = jira.call("GET", "/rest/api/2/search?" + urllib.parse.urlencode(q))
         page = data.get("issues") or []
         out += page
+        if limit:
+            return out[:limit]
         if cloud:
             token = data.get("nextPageToken")
             if not token:
@@ -551,7 +565,7 @@ def neighbours(jira, s, main_data, seen, plain_fields, warnings):
             yield None, ("linked", lk)
 
 
-def op_read_many(ctx, s, jira, rows):
+def op_read_many(ctx, s, jira, rows, heading="Jira issues of the cycle"):
     fields_q = _fields_param(s, ("summary", "status", "issuetype", "issuelinks"))
     plain_fields = urllib.parse.unquote(fields_q[len("?fields="):]) if fields_q else "summary,status,issuetype"
     issues, warnings, seen = [], [], set()
@@ -585,7 +599,7 @@ def op_read_many(ctx, s, jira, rows):
                 warnings.append(f"linked issue {role[1]} not read: {e}")
     (ctx.out_dir / "issues.json").write_text(json.dumps({"issues": issues}, ensure_ascii=False, indent=2) + "\n",
                                              encoding="utf-8")
-    lines = ["# Jira issues of the cycle", ""]
+    lines = [f"# {heading}", ""]
     lines += ["| key | role | type | status | title |", "|---|---|---|---|---|"]
     lines += [f"| {i['key']} | {i['role']} | {i['type']} | {i['status']} | {i['title']} |" for i in issues]
     for i in issues:
@@ -599,6 +613,51 @@ def op_read_many(ctx, s, jira, rows):
     summary = ", ".join(f"{n} {r}" for r, n in roles.items())
     ctx.finish(ap.PASS, f"read {len(issues)} issue(s) from {first['key']} ({summary})"[:300],
                reports=["issues.json", "issues.md"], warnings=warnings)
+
+
+# A JQL that names its own scope: a project, an issue key or a parent — `jql:` keeps it as it is.
+OWN_SCOPE_RE = re.compile(r"\b(project|key|issuekey|issue|parent)\s*(=|!=|\bin\b|\bnot\s+in\b)", re.IGNORECASE)
+
+
+def search_jql(s, query):
+    """The JQL of a brainstorm question: `jql: <query>` is taken as it is — within `project_key` when it is set
+    and the JQL names no scope of its own (a project, an issue key, a parent); other text is a full-text search,
+    within `project_key` when it is set, the newest first."""
+    project = str(s.get("project_key") or "").strip()
+    if query.lower().startswith("jql:"):
+        jql = query[4:].strip()
+        if not project or OWN_SCOPE_RE.search(jql):
+            return jql
+        m = re.search(r"(?i)\border\s+by\b", jql)
+        where, order = (jql[:m.start()], jql[m.start():]) if m else (jql, "")
+        where = where.strip()
+        scoped = f'project = "{project}"' + (f" AND ({where})" if where else "")
+        return f"{scoped} {order.strip()}".strip()
+    terms = " ".join(query.replace("\\", " ").replace('"', " ").split())
+    scope = f'project = "{project}" AND ' if project else ""
+    return f'{scope}text ~ "{terms}" ORDER BY updated DESC'
+
+
+def brainstorm(ctx, s, jira):
+    """`brainstorm_sources`: a question of `/as-brainstorm` (`point.query`). The issue keys in the question are read
+    (one key with its neighbours, as `read` reads a cycle's issue; several keys exactly those); otherwise a JQL
+    search reads at most `search_limit` issues. The reports are those of `read`: `issues.json`, `issues.md`."""
+    query = ctx.query
+    keys = list(dict.fromkeys(re.findall(str(s["issue_pattern"]), query)))
+    if keys and not query.lower().startswith("jql:"):
+        op_read_many(ctx, s, jira, [{"key": k, "role": "main" if i == 0 else "given"} for i, k in enumerate(keys)],
+                     heading=f"Jira: {query}")
+    jql = search_jql(s, query)
+    limit = int(s.get("search_limit") or SEARCH_LIMIT)
+    try:
+        found = _search(jira, s, jql, "key", limit)
+    except Skip as e:
+        ctx.finish(ap.FAIL_FATAL, f"the Jira search failed: {e}"[:300],
+                   instructions="Rephrase the question (a few search terms, an issue key, or jql: <JQL>) and ask again.")
+    if not found:
+        ctx.finish(ap.SKIPPED, f"Jira found no issue for {jql!r}"[:300])
+    rows = [{"key": d.get("key"), "role": "found"} for d in found[:limit] if d.get("key")]
+    op_read_many(ctx, s, jira, rows, heading=f"Jira: {query}")
 
 
 def transition_target(ctx, s):
@@ -693,6 +752,12 @@ def main():
     cycle = ctx.cycle or {}
     point = ctx.point or {}
     op = str(s["operation"]).strip().lower()
+    if point.get("name") == BRAINSTORM:
+        if op != "read":
+            ctx.finish(ap.SKIPPED, f"a brainstorm question is answered by a read instance, not by {op} - Jira not called")
+        if not ctx.query:
+            ctx.finish(ap.SKIPPED, "no question in the input (point.query) - Jira not called")
+        brainstorm(ctx, s, Jira(ctx, s))
     src = str(s.get("issues_from") or "branch").strip().lower()
     if op == "transition":
         if point.get("stopped"):

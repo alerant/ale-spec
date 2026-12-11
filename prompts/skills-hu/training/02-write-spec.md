@@ -39,7 +39,7 @@ shared:
 <!-- INCLUDE:shared/context-check.md -->
 <!-- INCLUDE:shared/targeted-reading.md -->
 
-> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a spec percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, és a fázis megerősítés nélkül zár. Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
+> **Gyakorló változat.** Ez a keret gyakorló telepítése (`--training-mode`): a spec percek alatt elkészül, mert a modell maga dönt a nyitott pontokról, és a fázis csak egyet kérdez: a záráskor, kész-e a spec (vagy külső review-ra megy). Éles projektben nem használható: a ciklus fájljainak elején ezt piros figyelmeztetés jelzi.
 
 Spec driven development-ben fejlesztünk szoftvert. A fejlesztés ciklusokra van bontva. Minden ciklus egy önállóan lefejleszthető, önállóan tesztelhető részegysége a teljes implementációnak.
 
@@ -55,7 +55,7 @@ Ez a folyamat **2. fázisa (0–9)**: 0-init · 1-ciklusok · **2-spec ←** · 
 5. **Branch:** a ciklus ágát a `01` nyitotta; ha nem azon állsz: `python3 <platform-scripts-mappa>/cycle-open.py --create <a ciklus mappájának neve> --json`. No-VCS projektben kimarad.
 
 <!-- INCLUDE-ON-DEMAND:shared/reopen-on-input.md | a dokumentumod már lezárt státuszon áll, és a ciklusban nyitott bemenet vár (hibaleírás, hibajegy, drift, visszaküldött tétel — `*-input-from-next.md`) -->
-<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a fázisod külső review-járól írt egy sort, vagy a ciklus mappájában `external-review/pr-*.md` kivonat áll (a piszkozat PR / MR-en van átnézésen) -->
+<!-- INCLUDE-ON-DEMAND:shared/external-review-input.md | a belépő a spec vagy a terv külső review-járól (PR / MR) írt egy sort, vagy a ciklus mappájában `spec-pr-result-*.md` / `plan-pr-result-*.md` eredményfájl áll -->
 
 ## Plugin-pontok
 
@@ -169,7 +169,7 @@ _Gyakorló módban nincs feltevés: a nyitott pontok a `spec-questions.md`-ben, 
 - **A cikluson kívüli pont:** ami csak a beolvasztás vagy a deploy után igazolható, a sorában `[cikluson kívül: <ki ellenőrzi>]` jelölést kap; a teszt-terv ehhez nem kér forgatókönyvet, a `07` nem kér bizonyítékot.
 - **Ideiglenes szerkezet:** ha a ciklus kompatibilitási verziót vagy feature flaget vezet be, a `TMP-NN` sor kivezetési kritériummal kerül a táblába (flagnél határidővel), és a lezáró commitban a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába is; különben a `<status:tmp_none>` sor.
 
-## Lezárás — a gépi kapu, megerősítés nélkül
+## Lezárás — a gépi kapu és a záró kérdés
 
 <!-- INCLUDE:shared/python-cmd.md -->
 
@@ -181,6 +181,10 @@ _Gyakorló módban nincs feltevés: a nyitott pontok a `spec-questions.md`-ben, 
    ```
 
    Nem `0` → javítsd a jelzett tételt, és futtasd újra; a kimenet szerint javítasz, a scriptek forrását nem olvasod. Mindkettő `0` → a `spec_review` pont.
+**A záró kérdés** (a kapu `0`-ja és a review-horgony után): <!-- INCLUDE:lang/02-write-spec.md#statusz-megerosites -->
+
+<!-- INCLUDE:shared/training-closing-question.md -->
+
 2. **Az `after_spec` pont** (`exit 2`-nél nincs státuszváltás és commit).
 3. **Státusz és bélyeg:** a `spec.md` státusza `<status:ready_for_plan>`, a fejléc `**<field:f_gate>:**` sora: `analyze-gate-check --paths-only, --temp-only — PASS (ÉÉÉÉ-HH-NN)` — csak ha a lezáráskor mindkettő `0`-t adott; a bélyeg nélkül a `phase-commit.py --phase 02` megáll.
 4. **A záró üzenet:** előbb a döntéseid rövid táblája (a kérdés · a döntés · egy szó indok), a `spec.md` és a `spec-questions.md` kattintható linkjével, utána:

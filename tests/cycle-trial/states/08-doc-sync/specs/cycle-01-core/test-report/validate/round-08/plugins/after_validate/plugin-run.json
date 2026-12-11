@@ -1,0 +1,542 @@
+{
+  "point": "after_validate",
+  "stopped": false,
+  "no_model": false,
+  "strict": false,
+  "attempt": null,
+  "cycle": {
+    "id": "cycle-01",
+    "dir": "specs/cycle-01-core",
+    "base_commit": "7c0d510a5c959e3ee7e59e2b17fc5bd603c89280",
+    "head_commit": "7c7e3405b9ce6633f0e4c33fd657195d9a447b39",
+    "round": {
+      "number": 8,
+      "dir": "specs/cycle-01-core/test-report/validate/round-08"
+    },
+    "scenarios": [
+      {
+        "id": "TS-01",
+        "scope": "local",
+        "name": "M1-1-01 a valid order is created and needs no other service",
+        "dods": [
+          "DoD-01",
+          "DoD-02"
+        ],
+        "what": "a valid request is answered `201` with the complete order in status `ACCEPTED` (`ORD-0001`, input values unchanged, `reasons` `[]`, `price` `null`, `createdAt` in ISO-8601 UTC), and the answer is the same when M2 and M3 are neither configured nor reachable — exactly one order is saved and nothing outgoing is attempted (DoD-01, DoD-02).",
+        "prerequisite": "the service freshly started with an empty store and without `ELIGIBILITY_SERVICE_URL` and `PRICING_SERVICE_URL` (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "confirm that M2 and M3 are not configured",
+            "call": "`printenv ELIGIBILITY_SERVICE_URL PRICING_SERVICE_URL; echo \"exit=$?\"`",
+            "expected": "nothing printed except `exit=1`"
+          },
+          {
+            "step": "read the state before (negative baseline)",
+            "call": "`curl -sS -i 'http://localhost:8080/api/v1/orders?customerId=C-1001'`",
+            "expected": "`200`, body `[]`"
+          },
+          {
+            "step": "create the order",
+            "call": "`curl -sS -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`201`, header `Content-Type: application/json`, body `{\"orderId\":\"ORD-0001\",\"customerId\":\"C-1001\",\"phoneNumber\":\"999000001\",\"targetTariff\":\"LARGE\",\"status\":\"ACCEPTED\",\"reasons\":[],\"price\":null,\"createdAt\":\"…\"}` with `createdAt` as a UTC instant"
+          },
+          {
+            "step": "read state: the stored order without the time",
+            "call": "`curl -sS http://localhost:8080/api/v1/orders/ORD-0001 | jq -c 'del(.createdAt)'`",
+            "expected": "`{\"orderId\":\"ORD-0001\",\"customerId\":\"C-1001\",\"phoneNumber\":\"999000001\",\"targetTariff\":\"LARGE\",\"status\":\"ACCEPTED\",\"reasons\":[],\"price\":null}`"
+          },
+          {
+            "step": "read state: the time format",
+            "call": "`curl -sS http://localhost:8080/api/v1/orders/ORD-0001 | jq -r .createdAt | grep -cE '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$'`",
+            "expected": "`1`"
+          },
+          {
+            "step": "counted side effect: exactly one order saved, one result line",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq length; grep -c 'ORDER_ACCEPTED' service.log`",
+            "expected": "`1` and `1` on two lines"
+          },
+          {
+            "step": "restart with M2 and M3 configured at an address where nothing listens",
+            "call": "`kill \"$(cat .service.pid)\"; while kill -0 \"$(cat .service.pid)\" 2>/dev/null; do sleep 1; done; (ELIGIBILITY_SERVICE_URL=http://localhost:9 PRICING_SERVICE_URL=http://localhost:9 java -jar target/order-service-0.1.0.jar > service.log 2>&1 & echo $! > .service.pid); until curl -fsS http://localhost:8080/health; do sleep 1; done`",
+            "expected": "the last command prints `OK`"
+          },
+          {
+            "step": "the same request with unreachable peers (negative control: no outgoing attempt)",
+            "call": "`curl -sS -o /dev/null -w '%{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'; grep -ciE 'ConnectException|Connection refused' service.log`",
+            "expected": "`201` and `0` on two lines — the order was saved without any connection attempt"
+          }
+        ]
+      },
+      {
+        "id": "TS-02",
+        "scope": "local",
+        "name": "M1-1-01b ids are consecutive and only saved orders use them",
+        "dods": [
+          "DoD-03"
+        ],
+        "what": "ids run `ORD-0001`, `ORD-0002`, `ORD-0003` in the order of saving, and a `400` answer and a `409` answer in between do not use up an id (DoD-03).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "the first order",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' | jq -r .orderId`",
+            "expected": "`ORD-0001`"
+          },
+          {
+            "step": "an order for another line",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000004\", \"targetTariff\": \"SMALL\" }' | jq -r .orderId`",
+            "expected": "`ORD-0002`"
+          },
+          {
+            "step": "an invalid request (wrong phone number)",
+            "call": "`curl -sS -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"12345\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`400`, body `{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber must be 9 digits\"}`"
+          },
+          {
+            "step": "a duplicate of the first line",
+            "call": "`curl -sS -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`409`, body `{\"status\":409,\"code\":\"DUPLICATE_ORDER\",\"detail\":\"The line already has an ACCEPTED order\"}`"
+          },
+          {
+            "step": "the third order",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000003\", \"targetTariff\": \"MEDIUM\" }' | jq -r .orderId`",
+            "expected": "`ORD-0003` — steps 3 and 4 did not use up an id"
+          },
+          {
+            "step": "counted side effect and read state: three orders, newest first",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq -r '.[].orderId'`",
+            "expected": "three lines: `ORD-0003`, `ORD-0002`, `ORD-0001`"
+          },
+          {
+            "step": "negative control: no fourth id exists",
+            "call": "`curl -sS -i http://localhost:8080/api/v1/orders/ORD-0004`",
+            "expected": "`404`, body `{\"status\":404,\"code\":\"ORDER_NOT_FOUND\",\"detail\":\"Order ORD-0004 not found\"}`"
+          }
+        ]
+      },
+      {
+        "id": "TS-03",
+        "scope": "local",
+        "name": "M1-1-02 a missing or wrong field is refused and nothing is saved",
+        "dods": [
+          "DoD-04"
+        ],
+        "what": "each of the 20 invalid inputs is answered `400` with code `VALIDATION_FAILED` and a `detail` that names the offending field, and no refused request saves an order or uses up an id — the next valid order is still `ORD-0001` (DoD-04).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "`customerId` missing",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId is required\"} 400`"
+          },
+          {
+            "step": "`phoneNumber` missing",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber is required\"} 400`"
+          },
+          {
+            "step": "`targetTariff` missing",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"targetTariff is required\"} 400`"
+          },
+          {
+            "step": "`customerId` is `null`",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": null, \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId is required\"} 400`"
+          },
+          {
+            "step": "`customerId` is a number",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": 1001, \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be a string\"} 400`"
+          },
+          {
+            "step": "`customerId` lower-case prefix",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"c-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "`customerId` wrong prefix",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"X-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "`customerId` too few digits",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-100\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "`customerId` too many digits",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-10012\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "`customerId` has a non-digit",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-10A1\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "`phoneNumber` too short",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"99900000\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber must be 9 digits\"} 400`"
+          },
+          {
+            "step": "`phoneNumber` too long",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"9990000011\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber must be 9 digits\"} 400`"
+          },
+          {
+            "step": "`phoneNumber` has a non-digit",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"99900000A\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber must be 9 digits\"} 400`"
+          },
+          {
+            "step": "`phoneNumber` is a number",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": 999000001, \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"phoneNumber must be a string\"} 400`"
+          },
+          {
+            "step": "`targetTariff` not a tariff",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"HUGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"targetTariff must be one of SMALL, MEDIUM, LARGE\"} 400`"
+          },
+          {
+            "step": "`targetTariff` wrong case",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"large\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"targetTariff must be one of SMALL, MEDIUM, LARGE\"} 400`"
+          },
+          {
+            "step": "`targetTariff` with a space",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \" LARGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"targetTariff must be one of SMALL, MEDIUM, LARGE\"} 400`"
+          },
+          {
+            "step": "empty JSON object",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{}'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId is required\"} 400`"
+          },
+          {
+            "step": "body is a JSON array",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '[]'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"request body must be a JSON object\"} 400`"
+          },
+          {
+            "step": "body is not JSON",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d 'this is not json'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"request body must be a JSON object\"} 400`"
+          },
+          {
+            "step": "negative control: nothing was saved",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001'`",
+            "expected": "`200`, body `[]`"
+          },
+          {
+            "step": "negative control: no id was used up",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' | jq -r .orderId`",
+            "expected": "`ORD-0001`"
+          },
+          {
+            "step": "the media type of an error",
+            "call": "`curl -sS -o /dev/null -w '%{content_type}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{}'`",
+            "expected": "`application/problem+json`"
+          }
+        ]
+      },
+      {
+        "id": "TS-04",
+        "scope": "local",
+        "name": "M1-1-03 a second order for the same line is refused",
+        "dods": [
+          "DoD-05"
+        ],
+        "what": "an order for a line (customer + phone number) that already has an `ACCEPTED` order is answered `409` `DUPLICATE_ORDER` whatever the tariff, nothing changes, another phone or another customer is not a duplicate, and an invalid request for the existing line is `400` and not `409` (DoD-05).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "the first order of the line",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' | jq -r .orderId`",
+            "expected": "`ORD-0001`"
+          },
+          {
+            "step": "the same order again",
+            "call": "`curl -sS -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`409`, header `Content-Type: application/problem+json`, body `{\"status\":409,\"code\":\"DUPLICATE_ORDER\",\"detail\":\"The line already has an ACCEPTED order\"}`"
+          },
+          {
+            "step": "the same line with another tariff",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"SMALL\" }'`",
+            "expected": "`{\"status\":409,\"code\":\"DUPLICATE_ORDER\",\"detail\":\"The line already has an ACCEPTED order\"} 409`"
+          },
+          {
+            "step": "read state: the original order is unchanged",
+            "call": "`curl -sS http://localhost:8080/api/v1/orders/ORD-0001 | jq -c '[.orderId,.targetTariff,.status]'`",
+            "expected": "`[\"ORD-0001\",\"LARGE\",\"ACCEPTED\"]`"
+          },
+          {
+            "step": "counted side effect: still one order",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq length`",
+            "expected": "`1`"
+          },
+          {
+            "step": "negative control: another phone of the same customer is not a duplicate",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000002\", \"targetTariff\": \"LARGE\" }' -o /dev/null`",
+            "expected": "`201`"
+          },
+          {
+            "step": "negative control: another customer with the same phone is not a duplicate",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1002\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' -o /dev/null`",
+            "expected": "`201`"
+          },
+          {
+            "step": "validation comes before the duplicate rule",
+            "call": "`curl -sS -w ' %{http_code}\\n' -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"HUGE\" }'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"targetTariff must be one of SMALL, MEDIUM, LARGE\"} 400`"
+          },
+          {
+            "step": "counted side effect: the customer `C-1001` has two orders",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq length`",
+            "expected": "`2`"
+          }
+        ]
+      },
+      {
+        "id": "TS-05",
+        "scope": "local",
+        "name": "M1-1-04 get by id returns the order as created",
+        "dods": [
+          "DoD-06"
+        ],
+        "what": "the order read by its id is byte-for-byte the body that the creation returned, `createdAt` included (DoD-06).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "`rm -f created.json fetched.json`; stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "create and keep the body",
+            "call": "`curl -sS -w '%{http_code}\\n' -o created.json -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }'`",
+            "expected": "`201`, the file `created.json` holds the order with `orderId` `ORD-0001`"
+          },
+          {
+            "step": "read it by id",
+            "call": "`curl -sS -w '%{http_code}\\n' -o fetched.json http://localhost:8080/api/v1/orders/ORD-0001`",
+            "expected": "`200`"
+          },
+          {
+            "step": "the two bodies are equal",
+            "call": "`cmp created.json fetched.json && echo same`",
+            "expected": "`same`"
+          },
+          {
+            "step": "read state: the identifying fields",
+            "call": "`jq -c '[.orderId,.customerId,.phoneNumber,.targetTariff,.status]' fetched.json`",
+            "expected": "`[\"ORD-0001\",\"C-1001\",\"999000001\",\"LARGE\",\"ACCEPTED\"]`"
+          },
+          {
+            "step": "negative control: reading does not change the state",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq length`",
+            "expected": "`1`"
+          }
+        ]
+      },
+      {
+        "id": "TS-06",
+        "scope": "local",
+        "name": "M1-1-05 an unknown or malformed id is answered 404",
+        "dods": [
+          "DoD-07"
+        ],
+        "what": "an id that no order has — on an empty store, next to an existing order, and a malformed one — is answered `404` `ORDER_NOT_FOUND` as `application/problem+json`, and nothing else is returned (DoD-07).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "an id on an empty store",
+            "call": "`curl -sS -i http://localhost:8080/api/v1/orders/ORD-0001`",
+            "expected": "`404`, header `Content-Type: application/problem+json`, body `{\"status\":404,\"code\":\"ORDER_NOT_FOUND\",\"detail\":\"Order ORD-0001 not found\"}`"
+          },
+          {
+            "step": "create the first order",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' | jq -r .orderId`",
+            "expected": "`ORD-0001`"
+          },
+          {
+            "step": "another id next to an existing order",
+            "call": "`curl -sS -w ' %{http_code}\\n' http://localhost:8080/api/v1/orders/ORD-0002`",
+            "expected": "`{\"status\":404,\"code\":\"ORDER_NOT_FOUND\",\"detail\":\"Order ORD-0002 not found\"} 404`"
+          },
+          {
+            "step": "a malformed id",
+            "call": "`curl -sS -w ' %{http_code}\\n' http://localhost:8080/api/v1/orders/abc`",
+            "expected": "`{\"status\":404,\"code\":\"ORDER_NOT_FOUND\",\"detail\":\"Order abc not found\"} 404`"
+          },
+          {
+            "step": "negative control: the existing order is still found",
+            "call": "`curl -sS -o /dev/null -w '%{http_code}\\n' http://localhost:8080/api/v1/orders/ORD-0001`",
+            "expected": "`200`"
+          }
+        ]
+      },
+      {
+        "id": "TS-07",
+        "scope": "local",
+        "name": "M1-1-06 the list holds only the customer's orders, newest first",
+        "dods": [
+          "DoD-08",
+          "DoD-09"
+        ],
+        "what": "the list of a customer holds exactly that customer's orders in reverse order of creation, a customer without orders gets `[]`, and a missing or malformed `customerId` is `400` `VALIDATION_FAILED` (DoD-08, DoD-09).",
+        "prerequisite": "the service freshly started with an empty store (`E2E infrastructure`, steps 1–3).",
+        "cleanup": "stop the service and remove its files (`E2E infrastructure`, step 4).",
+        "steps": [
+          {
+            "step": "order for `C-1001` / `999000001`",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000001\", \"targetTariff\": \"LARGE\" }' | jq -r .orderId`",
+            "expected": "`ORD-0001`"
+          },
+          {
+            "step": "order for `C-1002` / `999000005`",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1002\", \"phoneNumber\": \"999000005\", \"targetTariff\": \"SMALL\" }' | jq -r .orderId`",
+            "expected": "`ORD-0002`"
+          },
+          {
+            "step": "order for `C-1001` / `999000004`",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000004\", \"targetTariff\": \"SMALL\" }' | jq -r .orderId`",
+            "expected": "`ORD-0003`"
+          },
+          {
+            "step": "order for `C-1001` / `999000002`",
+            "call": "`curl -sS -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{ \"customerId\": \"C-1001\", \"phoneNumber\": \"999000002\", \"targetTariff\": \"MEDIUM\" }' | jq -r .orderId`",
+            "expected": "`ORD-0004`"
+          },
+          {
+            "step": "the list of `C-1001`, newest first",
+            "call": "`curl -sS -w '\\n%{http_code}\\n' 'http://localhost:8080/api/v1/orders?customerId=C-1001' | tail -n 1; curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq -r '.[].orderId'`",
+            "expected": "`200`, then three lines: `ORD-0004`, `ORD-0003`, `ORD-0001`"
+          },
+          {
+            "step": "negative control: the other customer's order is not in the list",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq '[.[].customerId] | unique'`",
+            "expected": "`[\"C-1001\"]`"
+          },
+          {
+            "step": "the list of `C-1002`",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1002' | jq -r '.[].orderId'`",
+            "expected": "one line: `ORD-0002`"
+          },
+          {
+            "step": "a customer without orders",
+            "call": "`curl -sS -w ' %{http_code}\\n' 'http://localhost:8080/api/v1/orders?customerId=C-3333'`",
+            "expected": "`[] 200`"
+          },
+          {
+            "step": "no `customerId`",
+            "call": "`curl -sS -w ' %{http_code}\\n' http://localhost:8080/api/v1/orders`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId is required\"} 400`"
+          },
+          {
+            "step": "wrong format of `customerId`",
+            "call": "`curl -sS -w ' %{http_code}\\n' 'http://localhost:8080/api/v1/orders?customerId=1001'`",
+            "expected": "`{\"status\":400,\"code\":\"VALIDATION_FAILED\",\"detail\":\"customerId must be C- followed by 4 digits\"} 400`"
+          },
+          {
+            "step": "orders of the same second keep the order (best effort by hand; `TC-23` proves it with a fixed clock)",
+            "call": "`curl -sS 'http://localhost:8080/api/v1/orders?customerId=C-1001' | jq -r '[.[].createdAt] | length'`",
+            "expected": "`3` — the three `C-1001` orders, the same newest-first sequence as in step 5 even when their `createdAt` values are equal"
+          }
+        ]
+      }
+    ],
+    "test_cases": {},
+    "tc_ts": {
+      "TC-07": [
+        "TS-01"
+      ],
+      "TC-17": [
+        "TS-01",
+        "TS-05",
+        "TS-07"
+      ],
+      "TC-25": [
+        "TS-01"
+      ],
+      "TC-08": [
+        "TS-02"
+      ],
+      "TC-18": [
+        "TS-02"
+      ],
+      "TC-01": [
+        "TS-03"
+      ],
+      "TC-02": [
+        "TS-03"
+      ],
+      "TC-03": [
+        "TS-03"
+      ],
+      "TC-04": [
+        "TS-03"
+      ],
+      "TC-05": [
+        "TS-03"
+      ],
+      "TC-06": [
+        "TS-03"
+      ],
+      "TC-09": [
+        "TS-03"
+      ],
+      "TC-19": [
+        "TS-03"
+      ],
+      "TC-10": [
+        "TS-04"
+      ],
+      "TC-11": [
+        "TS-04"
+      ],
+      "TC-12": [
+        "TS-04"
+      ],
+      "TC-20": [
+        "TS-04"
+      ],
+      "TC-13": [
+        "TS-05"
+      ],
+      "TC-21": [
+        "TS-05",
+        "TS-01",
+        "TS-07"
+      ],
+      "TC-14": [
+        "TS-06"
+      ],
+      "TC-22": [
+        "TS-06"
+      ],
+      "TC-15": [
+        "TS-07"
+      ],
+      "TC-16": [
+        "TS-07"
+      ],
+      "TC-23": [
+        "TS-07",
+        "TS-01",
+        "TS-05"
+      ],
+      "TC-24": [
+        "TS-07"
+      ]
+    },
+    "ti_refs": {}
+  },
+  "order": [],
+  "results": {},
+  "pending": null,
+  "done": true,
+  "exit": 0
+}

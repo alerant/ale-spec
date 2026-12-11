@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Hamis gyári plugin a T1/T1′ `install-plugin` eseteihez (a forrásmásolat
-`prompts/plugins/<név>/` mappájába; a valódi repóba nem ír).
+"""Fake factory plugin for the T1/T1′ `install-plugin` cases (into the
+`prompts/plugins/<name>/` folder of the source copy; it does not write into the real repo).
 
-    fake_plugin.py <src> <név> internal-import|old-contract|bad-answer|env-fatal|ok [<verzió>]
+    fake_plugin.py <src> <name> internal-import|old-contract|bad-answer|env-fatal|ok [<version>]
 """
 
 import json
@@ -32,7 +32,7 @@ def main(src, name, mode, version="1.0.0"):
                 "defaults": {"run": [], "teardown": [], "plugin_settings": {}}}
     (d / "plugin.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     (d / "run.py").write_text(BODY[mode], encoding="utf-8")
-    # a telepítő a beállítás sémáját is ellenőrzi (`setup.json` és a két nyelvi szöveg)
+    # the installer checks the setup schema too (`setup.json` and the two language texts)
     (d / "setup.json").write_text(json.dumps({"schema": 1, "questions": []}) + "\n", encoding="utf-8")
     for lang in ("hu", "en"):
         (d / "lang" / lang).mkdir(parents=True, exist_ok=True)

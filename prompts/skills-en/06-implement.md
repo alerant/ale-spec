@@ -4,7 +4,7 @@ name: as-implement
 description: "(descriptions.json)"
 prerequisites:
   - "specs/cycle-NN-<name>/tasks.md status: <status:ready_for_implement>"
-  - "specs/cycle-NN-<name>/analyze/analyze-report.md status: PASS"
+  - "specs/cycle-NN-<name>/analyze/analyze-report.md status: PASS (in a training installation <status:pass_training> too)"
 output:
   - "Implemented code"
   - "specs/cycle-NN-<name>/test-report/implement/check-log.md — the append-only log of [CHECK] runs (TR5)"
@@ -73,6 +73,9 @@ This is **phase 6 (0–9)** of the process: 0-init · 1-cycles · 2-spec · 3-pl
    - **If we are in a linked worktree** (`git rev-parse --git-common-dir` is not `.git`) → **STOP.** `06`–`09` run in the **main** worktree (that is where `main` lives, which `09` needs). See the PW2/3 steps in the *Parallel cycles* block for how to move back.
    - **If `main` has moved forward** since the cycle branch diverged (the `git log` output is not empty), **or** if the main branch SHA in the `analyze-report.md` **`<field:f_analyzed_state>`** field does not match the current one (`git rev-parse origin/main`) → **STOP.** The `analyze-report.md` `PASS` was produced on the **old** base. Re-run `05-analyze` (`/as-analyze input: @specs/cycle-NN-<cycle-name>`) — it will pull in the fresh main branch (BR1) and validate against it. Return here after `PASS`; do not rebase yourself.
    - **Otherwise** (single worktree, fresh base) → continue.
+
+<!-- INCLUDE-TRAINING:shared/training-analyze-accept.md -->
+<!-- INCLUDE-TRAINING:shared/training-implement-input.md -->
 
 <!-- INCLUDE:shared/parallel-cycles.md -->
 

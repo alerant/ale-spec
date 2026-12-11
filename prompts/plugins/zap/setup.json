@@ -9,6 +9,7 @@
     },
     {
       "id": "fail_risk",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "high",
@@ -20,10 +21,12 @@
     },
     {
       "id": "rules_file",
+      "advanced": true,
       "type": "string"
     },
     {
       "id": "network",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "host",
@@ -32,6 +35,7 @@
     },
     {
       "id": "spider_minutes",
+      "advanced": true,
       "type": "int",
       "min": 1
     },

@@ -1,0 +1,28 @@
+$ mvn -q test -Dgroups=unit
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:42:49
+# exit: 0 (2.1 s)
+
+08:42:50.945 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.947 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1002
+08:42:50.947 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1001
+08:42:50.947 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0004 customerId=C-1001
+08:42:50.948 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-1001 count=3
+08:42:50.973 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-1002 count=1
+08:42:50.979 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.979 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1001
+08:42:50.980 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1001
+08:42:50.984 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.987 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-1001 count=0
+08:42:50.987 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.990 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-3333 count=0
+08:42:50.992 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.992 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_FOUND orderId=ORD-0001
+08:42:50.992 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDERS_LISTED customerId=C-1001 count=1
+08:42:50.994 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:50.994 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1001
+08:42:50.994 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1002
+08:42:50.995 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:51.003 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001
+08:42:51.004 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_FOUND orderId=ORD-0001
+08:42:51.005 [main] INFO org.example.tariffchange.order.domain.OrderService -- ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001

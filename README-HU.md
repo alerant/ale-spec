@@ -38,9 +38,14 @@
 ## Előfeltételek
 
 - **Python 3.9 vagy újabb** (Windowson a `py -3`, a `python` vagy a `python3` is megfelel — a telepítő lefuttatja őket, és az első megfelelőt választja);
-- **git** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
+- **git 2.23 vagy újabb** (verziókezelés nélküli projekt is lehet, de akkor nincs ág és commit);
 - **bash 3.2+** (Linux, macOS) vagy **PowerShell 5.1+** (Windows) a telepítőhöz;
-- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`).
+- a választott platform **hitelesített CLI-je vagy IDE-je**: Claude Code (`claude`), Codex CLI (`codex`), Google Antigravity CLI (`agy`, 1.2.11 vagy újabb), Cursor Agent CLI (`cursor-agent`) vagy GitHub Copilot (`copilot`);
+- a git-szolgáltató CLI-je a pull request és a hibajegy lépéseihez: `gh` (GitHub) vagy `glab` (GitLab);
+- **podman** vagy **docker** a konténeres pluginokhoz (pl. a helyi Sonar);
+- csak a PDF-exporthoz (`/as-export-doc`): `pandoc`, `xelatex` és `mermaid-filter`.
+
+A telepítő ellenőrzi őket: Python 3.9 nélkül megáll; a többi közül a hiányzó vagy túl régi eszköz figyelmeztetés (a talált verzióval, a minimummal, hogy mire kell, és hogyan telepíthető), a telepítés folytatódik.
 
 ## Telepítés
 

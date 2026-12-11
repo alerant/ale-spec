@@ -1,12 +1,12 @@
-"""T0/scripts — a plugin-modell: a pont-futtató (`plugin-run.py`) és a betöltő (`plugin_loader.py`),
-token nélkül.
+"""T0/scripts — the plugin model: the point runner (`plugin-run.py`) and the loader (`plugin_loader.py`),
+without a token.
 
-A próba-kódok egy ideiglenes plugin-mappában állnak (`AS_PLUGIN_CODE_DIR`), a példányok a
-próba-projekt `.alespec-plugins/<NN>-<név>/config.json`-jában. A próba-kód (`probe`) a
-viselkedését a példány `plugin_settings`-éből veszi: `status`, `items`, `instructions`,
-`reports`, `sleep`, `raw` (a `result.json` szó szerint), `secret_env`, `echo_secret`,
-`read_prev` (egy korábbi példány `result.json`-ja), `need` (egy alapérték nélküli mező),
-`warnings` (a válasz nem kötelező `warnings` mezője).
+The trial codes stand in a temporary plugin folder (`AS_PLUGIN_CODE_DIR`), the instances in the
+trial project's `.alespec-plugins/<NN>-<name>/config.json`. The trial code (`probe`) takes its
+behaviour from the instance's `plugin_settings`: `status`, `items`, `instructions`,
+`reports`, `sleep`, `raw` (`result.json` verbatim), `secret_env`, `echo_secret`,
+`read_prev` (an earlier instance's `result.json`), `need` (a field without a default),
+`warnings` (the response's optional `warnings` field).
 """
 
 import json
@@ -65,7 +65,7 @@ def _code(base, name, typ="command", defaults=None, run=PROBE_RUN, contract=1, e
 
 
 def _instance(root, name, code, run=(), teardown=(), settings=None, enabled=True, timeout=None, on_fatal=None):
-    d = root / ".alespec-plugins" / name
+    d = root / ".alespec-plugins" / "instance" / name
     d.mkdir(parents=True, exist_ok=True)
     cfg = {"plugin": code, "enabled": enabled,
            "run": [{"point": p, "priority": pr} for p, pr in run],
@@ -116,12 +116,12 @@ def _log(root):
     return p.read_text(encoding="utf-8").splitlines() if p.is_file() else []
 
 
-# ── a validate pontjai ──────────────────────────────────────────────────────────
+# ── the validate points ─────────────────────────────────────────────────────────
 
 def _scan_fixable(ctx):
-    """E1 — `FAIL_FIXABLE` a `validate_scan`-en: `exit 1`, a tétel `failure-counter` sora
-    (`<példány>: <id>`), az `instructions` szó szerint; háromszor ugyanaz a tétel → a
-    `failure-counter.py` a hurkot megállítja."""
+    """E1 — `FAIL_FIXABLE` on `validate_scan`: `exit 1`, the item's `failure-counter` line
+    (`<instance>: <id>`), the `instructions` verbatim; the same item three times →
+    `failure-counter.py` stops the loop."""
     problems = []
     root, codes = _project(ctx)
     item = {"id": "rule-x:app.py", "text": "fix the thing"}
@@ -138,14 +138,14 @@ def _scan_fixable(ctx):
                         "--failed-item", "01-lint: rule-x:app.py"], cwd=root, env=dict(os.environ, **GIT_ENV),
                        stdin_devnull=True, timeout=60)
     if last is None or last.returncode == 0:
-        problems.append(f"a harmadik ugyanolyan tétel után a számláló nem állt meg: rc={last and last.returncode} "
+        problems.append(f"after the third identical item the counter did not stop: rc={last and last.returncode} "
                         f"— {(last.stdout + last.stderr)[-300:] if last else ''}")
     return done(ctx, problems)
 
 
 def _edges_stop(ctx):
-    """E2 — a `before_validate` és az `after_validate` `FAIL_*`-ja megállás (`exit 2`); a
-    megállás-ágon (`--stopped`) csak figyelmeztetés; a 09-es `after` pont is csak figyelmeztet."""
+    """E2 — a `FAIL_*` of `before_validate` and `after_validate` is a stop (`exit 2`); on the
+    stop branch (`--stopped`) only a warning; the 09 `after` point also only warns."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-db", "probe", run=[("before_validate", 10), ("after_validate", 10),
@@ -164,9 +164,9 @@ def _edges_stop(ctx):
 
 
 def _teardown_once(ctx):
-    """E2b, E11 — a takarítás a `run` pluginok után, egyszer, a `teardown/` almappába; a kész
-    pont újrahívása nem futtat újra; a `FAIL_FATAL` takarítás csak figyelmeztet; a lezárás
-    (`roadmap-close.py`) és az átszámozás (`cycle-renumber.py`) plugint nem hív."""
+    """E2b, E11 — the cleanup after the `run` plugins, once, into the `teardown/` subfolder; calling a finished
+    point again does not rerun it; a `FAIL_FATAL` cleanup only warns; the closing
+    (`roadmap-close.py`) and the renumbering (`cycle-renumber.py`) call no plugin."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-sonar", "probe", run=[("after_validate", 10)], teardown=[("after_validate", 10)],
@@ -176,36 +176,36 @@ def _teardown_once(ctx):
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", ROUND)
     expect(r, 0, "[teardown]", "figyelmeztetés", "prev=PASS", problems=problems, label="after_validate")
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", ROUND)
-    expect(r, 0, "már lefutott", problems=problems, label="újrahívás")
+    expect(r, 0, "már lefutott", problems=problems, label="call again")
     log = _log(root)
     want = [f"01-sonar run after_validate {ROUND}/plugins/after_validate/01-sonar",
             f"02-notify run after_validate {ROUND}/plugins/after_validate/02-notify",
             f"01-sonar teardown after_validate {ROUND}/plugins/after_validate/01-sonar/teardown"]
     if log != want:
-        problems.append(f"a futások sorrendje / helye: {log}")
+        problems.append(f"the order / place of the runs: {log}")
     for name in ("roadmap-close.py", "cycle-renumber.py"):
         text = (SCRIPTS / name).read_text(encoding="utf-8")
         if "plugin-run" in text or "forget" in text:
-            problems.append(f"{name}: plugint hív")
+            problems.append(f"{name}: calls a plugin")
     return done(ctx, problems)
 
 
 def _invalid_answers(ctx):
-    """E3 — az érvénytelen válasz `FAIL_FATAL`, a hiba megnevezésével; az időtúllépés is."""
+    """E3 — an invalid response is `FAIL_FATAL`, naming the error; the timeout too."""
     problems = []
     cases = [
-        ("hiányzó fájl", {"raw": None, "status": "PASS", "nofile": True}, "nem írt választ"),
-        ("hibás JSON", {"raw": "{nem json"}, "nem olvasható JSON"),
-        ("message nélkül", {"raw": json.dumps({"contract": 1, "status": "PASS"})}, "message"),
-        ("PASS tétellel", {"raw": json.dumps({"contract": 1, "status": "PASS", "message": "x",
+        ("missing file", {"raw": None, "status": "PASS", "nofile": True}, "nem írt választ"),
+        ("faulty JSON", {"raw": "{nem json"}, "nem olvasható JSON"),
+        ("without message", {"raw": json.dumps({"contract": 1, "status": "PASS"})}, "message"),
+        ("PASS with an item", {"raw": json.dumps({"contract": 1, "status": "PASS", "message": "x",
                                                "items": [{"id": "a", "text": "b"}]})}, "nem hozhat tételt"),
-        ("FIXABLE tétel nélkül", {"raw": json.dumps({"contract": 1, "status": "FAIL_FIXABLE", "message": "x"})},
+        ("FIXABLE without an item", {"raw": json.dumps({"contract": 1, "status": "FAIL_FIXABLE", "message": "x"})},
          "tétel nélkül"),
-        ("ismeretlen státusz", {"raw": json.dumps({"contract": 1, "status": "OK", "message": "x"})},
+        ("unknown status", {"raw": json.dumps({"contract": 1, "status": "OK", "message": "x"})},
          "ismeretlen státusz"),
-        ("riport kívül", {"raw": json.dumps({"contract": 1, "status": "PASS", "message": "x",
+        ("report outside", {"raw": json.dumps({"contract": 1, "status": "PASS", "message": "x",
                                               "reports": ["../../x.md"]})}, "kívül mutat"),
-        ("id nélküli tétel", {"raw": json.dumps({"contract": 1, "status": "FAIL_FATAL", "message": "x",
+        ("item without id", {"raw": json.dumps({"contract": 1, "status": "FAIL_FATAL", "message": "x",
                                                   "items": [{"text": "b"}]})}, "`id`"),
     ]
     for n, (label, settings, needle) in enumerate(cases, 1):
@@ -218,15 +218,15 @@ def _invalid_answers(ctx):
     root, codes = _project(ctx, "ptime")
     _instance(root, "01-slow", "probe", run=[("validate_scan", 10)], settings={"sleep": 5}, timeout=1)
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 2, "FAIL_FATAL", "időtúllépés (1 s)", problems=problems, label="időtúllépés")
+    expect(r, 2, "FAIL_FATAL", "időtúllépés (1 s)", problems=problems, label="timeout")
     return done(ctx, problems)
 
 
 def _mixed_resume(ctx):
-    """E14, E19 — vegyes pont (`command` 10, `agent` 20, `command` 30): a futtató a 10-est
-    futtatja, a 20-asnál hívást kér (`exit 3`, az alágens neve, a diff és a változott fájlok
-    előre megírva); újrahívás `--resume` nélkül ugyanazt kéri; `--resume` után a 30-assal
-    folytat; a `subagent` nélküli `agent` példány `FAIL_FATAL`."""
+    """E14, E19 — mixed point (`command` 10, `agent` 20, `command` 30): the runner runs the 10
+    one, at the 20 one it asks for a call (`exit 3`, the subagent's name, the diff and the changed files
+    written in advance); calling again without `--resume` asks the same; after `--resume` it continues
+    with the 30 one; an `agent` instance without `subagent` is `FAIL_FATAL`."""
     problems = []
     root, codes = _project(ctx)
     _code(codes, "agent", typ="agent")
@@ -234,33 +234,33 @@ def _mixed_resume(ctx):
     _instance(root, "02-acc", "agent", run=[("validate_scan", 20)], settings={"subagent": "high"})
     _instance(root, "03-c", "probe", run=[("validate_scan", 30)])
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 3, "HÍVÁS KELL", "as-plugin-agent-high", "--resume", problems=problems, label="első futás")
+    expect(r, 3, "HÍVÁS KELL", "as-plugin-agent-high", "--resume", problems=problems, label="first run")
     out = root / ROUND / "plugins/validate_scan/02-acc"
     if not (out / "input/diff.patch").is_file() or "print(2)" not in (out / "input/diff.patch").read_text():
-        problems.append("az `input/diff.patch` hiányzik vagy nem a ciklus diffje")
+        problems.append("`input/diff.patch` is missing or is not the cycle's diff")
     if (out / "input/changed-files.txt").read_text().strip() != "app.py":
-        problems.append("az `input/changed-files.txt` nem a változott fájlok listája")
+        problems.append("`input/changed-files.txt` is not the list of changed files")
     if [ln.split()[0] for ln in _log(root)] != ["01-a"]:
-        problems.append(f"a hívás előtt csak a 10-es futhat: {_log(root)}")
+        problems.append(f"before the call only the 10 one may run: {_log(root)}")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 3, "HÍVÁS KELL", problems=problems, label="megszakadás után")
+    expect(r, 3, "HÍVÁS KELL", problems=problems, label="after an interruption")
     (out / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "criteria met"}),
                                      encoding="utf-8")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--resume")
     expect(r, 0, "02-acc (agent, agent): PASS — criteria met", problems=problems, label="--resume")
     if [ln.split()[0] for ln in _log(root)] != ["01-a", "03-c"]:
-        problems.append(f"a sorrend a --resume után: {_log(root)}")
+        problems.append(f"the order after --resume: {_log(root)}")
     root2, codes2 = _project(ctx, "nosub")
     _code(codes2, "agent", typ="agent")
     _instance(root2, "01-acc", "agent", run=[("validate_scan", 10)])
     r = _run(ctx, root2, codes2, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 2, "subagent", problems=problems, label="subagent nélkül")
+    expect(r, 2, "subagent", problems=problems, label="without subagent")
     return done(ctx, problems)
 
 
 def _no_model(ctx):
-    """E15 — `--no-model`: az `after_merge`-en a `command` fut, az `agent` `SKIPPED` („no model in
-    this context”), a pont nem áll meg."""
+    """E15 — `--no-model`: on `after_merge` the `command` runs, the `agent` is `SKIPPED` ("no model in
+    this context"), the point does not stop."""
     problems = []
     root, codes = _project(ctx)
     _code(codes, "agent", typ="agent")
@@ -270,13 +270,13 @@ def _no_model(ctx):
     expect(r, 0, "01-hook (probe, command): PASS", "02-acc (agent, agent): SKIPPED — no model in this context",
            problems=problems, label="--no-model")
     if not (root / "specs/cycle-01-x/test-report/merge/plugins/after_merge/01-hook/result.json").is_file():
-        problems.append("az `after_merge` out_dir-je nem a `test-report/merge/plugins/after_merge/<példány>/`")
+        problems.append("the out_dir of `after_merge` is not `test-report/merge/plugins/after_merge/<instance>/`")
     return done(ctx, problems)
 
 
 def _preflight(ctx):
-    """E18, E13 — `--preflight`: a hiányzó titok a névvel és a teendővel megáll; meglévő titokkal
-    tovább; az `agent` példány kimarad; a válasz a titok értékét maszkolja."""
+    """E18, E13 — `--preflight`: a missing secret stops with the name and the action; with an existing secret
+    it goes on; the `agent` instance is left out; the response masks the secret's value."""
     problems = []
     root, codes = _project(ctx)
     _code(codes, "agent", typ="agent")
@@ -284,27 +284,27 @@ def _preflight(ctx):
               settings={"secret_env": "JIRA_COMMENT_02_TOKEN"})
     _instance(root, "03-acc", "agent", run=[("validate_scan", 10)], settings={"subagent": "low"})
     r = _run(ctx, root, codes, "--preflight")
-    expect(r, 2, "JIRA_COMMENT_02_TOKEN", ".alespec-secrets/", "kimarad", problems=problems, label="hiányzó titok")
+    expect(r, 2, "JIRA_COMMENT_02_TOKEN", ".alespec-secrets/", "kimarad", problems=problems, label="missing secret")
     (root / ".alespec-secrets").mkdir()
     (root / ".alespec-secrets" / "jira.env").write_text("JIRA_COMMENT_02_TOKEN=s3cr3t-value\n", encoding="utf-8")
     r = _run(ctx, root, codes, "--preflight")
-    expect(r, 0, "előellenőrzése rendben", problems=problems, label="meglévő titok")
+    expect(r, 0, "előellenőrzése rendben", problems=problems, label="existing secret")
     _instance(root, "04-echo", "probe", run=[("validate_scan", 20)], settings={"echo_secret": "JIRA_COMMENT_02_TOKEN",
                                                                               "reports": ["r.md"]})
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--no-model")
     out = root / ROUND / "plugins/validate_scan/04-echo"
     text = (out / "result.json").read_text(encoding="utf-8") + (out / "r.md").read_text(encoding="utf-8") + r.stdout
     if "s3cr3t-value" in text or "token=***" not in text:
-        problems.append("a titok értéke nincs maszkolva a válaszban / a riportban")
+        problems.append("the secret's value is not masked in the response / the report")
     return done(ctx, problems)
 
 
 def _catalog(ctx):
-    """E24, E5c, E5d, E17 — ismeretlen pont: a példány `FAIL_FATAL` a javasolt névvel, a
-    `--preflight` megáll; minden katalógusbeli pont fut (a „még nincs megvalósítva”
-    figyelmeztetés nem jön elő, a `catalog` mind a 39 pontot ✓-gal mutatja); kikapcsolt példány
-    nem fut (a takarítása sem); hiányzó kód: `FAIL_FATAL` az `install-plugin` parancsával; rossz
-    példánynév: hiba; a plugin-fa mindet jelöli."""
+    """E24, E5c, E5d, E17 — unknown point: the instance is `FAIL_FATAL` with the suggested name,
+    `--preflight` stops; every catalogue point runs (the "not implemented yet" warning
+    does not come up, `catalog` shows all 39 points with ✓); a disabled instance
+    does not run (nor its cleanup); missing code: `FAIL_FATAL` with the `install-plugin` command; bad
+    instance name: error; the plugin tree marks them all."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-typo", "probe", run=[("validate_scan", 10)], teardown=[("after_validte", 10)])
@@ -317,29 +317,29 @@ def _catalog(ctx):
            "02-later (probe, command): PASS", "04-gone (semgrep, ?): FAIL_FATAL", "install-plugin.sh semgrep",
            problems=problems, label="validate_scan")
     if "még nincs megvalósítva" in r.stdout + r.stderr:
-        problems.append("egy katalógusbeli pontra (`after_spec`) még jön a „nincs megvalósítva” figyelmeztetés")
+        problems.append("for a catalogue point (`after_spec`) the \"not implemented yet\" warning still comes")
     if any(ln.startswith("03-off") for ln in _log(root)):
-        problems.append("a kikapcsolt példány futott")
+        problems.append("the disabled instance ran")
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", ROUND)
     if any(ln.startswith("03-off") for ln in _log(root)):
-        problems.append("a kikapcsolt példány takarítása futott")
+        problems.append("the disabled instance's cleanup ran")
     r = _run(ctx, root, codes, "--preflight")
     expect(r, 2, "after_validte", problems=problems, label="--preflight")
     r = _run(ctx, root, codes, "list", script="plugin_loader.py")
-    expect(r, 0, "hibás pont (after_validate?)", "kikapcsolva", "a kód hiányzik: `semgrep`",
-           "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin-fa")
+    expect(r, 0, "hibás pont", "after_validte (after_validate?)", "kikapcsolva", "a kód hiányzik: `semgrep`",
+           "érvénytelen példánynév: `Rossz_Nev`", problems=problems, label="plugin tree")
     if "még nem fut" in r.stdout:
-        problems.append("a plugin-fa még „nem fut” jelölést mutat")
-    # a fa alján a további gyári pluginok útja: az install-plugin lépései a projekt útjával
+        problems.append("the plugin tree still shows the \"not running\" marker")
+    # at the bottom of the tree the way to the further factory plugins: the install-plugin steps with the project's path
     if "TOVÁBBI GYÁRI PLUGINOK" not in r.stdout or f"install-plugin.sh --list --path {root.resolve().as_posix()}" not in r.stdout:
-        problems.append("a plugin-fa alján nincs az install-plugin útmutatója a projekt útjával")
+        problems.append("at the bottom of the plugin tree there is no install-plugin guide with the project's path")
     r = _run(ctx, root, codes, "catalog", script="plugin_loader.py")
     rows = [ln.split("\t") for ln in r.stdout.splitlines() if ln.strip()]
-    if len(rows) != 39 or any(len(row) != 3 or row[2] != "✓" for row in rows):
-        problems.append(f"a `catalog`: nem mind a 39 pont ✓ ({len(rows)} sor)")
+    if len(rows) != 40 or any(len(row) != 3 or row[2] != "✓" for row in rows):
+        problems.append(f"the `catalog`: not all 40 points ✓ ({len(rows)} rows)")
     for src in ("spec_sources", "plan_code_sources", "plan_test_sources"):
         if not any(len(row) == 3 and row[1] == src and row[2] == "✓" for row in rows):
-            problems.append(f"a `catalog`-ban nincs (✓) `{src}`")
+            problems.append(f"the `catalog` lacks (✓) `{src}`")
     r = _run(ctx, root, codes, "catalog", "--json", script="plugin_loader.py")
     names = [row["point"] for row in json.loads(r.stdout or "[]")]
     for doc in ("docs/hu/plugins.md", "docs/en/plugins.md"):
@@ -347,17 +347,17 @@ def _catalog(ctx):
         text = p.read_text(encoding="utf-8")
         missing = _anchor_map_missing(text, names)
         if missing is None:
-            problems.append(f"{doc}: nincs pont-tábla az `anchor-map` horgony alatt")
+            problems.append(f"{doc}: no point table under the `anchor-map` anchor")
         elif missing:
-            problems.append(f"{doc}: a pont-táblából hiányzik: {missing}")
+            problems.append(f"{doc}: missing from the point table: {missing}")
         elif names and _anchor_map_missing(text.replace(f"**`{names[-1]}`**", "**`x`**"), names) != [names[-1]]:
-            problems.append(f"{doc}: a mérés nem veszi észre a pont-táblából hiányzó pontnevet")
+            problems.append(f"{doc}: the measurement does not notice a point name missing from the point table")
     return done(ctx, problems)
 
 
 def _anchor_map_missing(text, names):
-    """A `<a id="anchor-map">` horgony utáni első táblából hiányzó pontnevek (félkövér kódként);
-    None, ha nincs horgony vagy tábla."""
+    """The point names missing from the first table after the `<a id="anchor-map">` anchor (as bold code);
+    None if there is no anchor or table."""
     i = text.find('<a id="anchor-map"></a>')
     if i < 0:
         return None
@@ -375,28 +375,28 @@ def _anchor_map_missing(text, names):
 
 
 def _settings_defaults(ctx):
-    """E16 — a configban hiányzó mező a `defaults.plugin_settings`-ből (a config nem
-    változik); alapérték nélküli új mező → `FAIL_FATAL` az `/as-project-setup <példány>`
-    teendővel; `--check` a példányra."""
+    """E16 — a field missing from the config comes from `defaults.plugin_settings` (the config does not
+    change); a new field without a default → `FAIL_FATAL` with the `/as-project-setup <instance>`
+    action; `--check` for the instance."""
     problems = []
     root, codes = _project(ctx)
     _code(codes, "probe", defaults={"plugin_settings": {"message": "from defaults"}})
     _instance(root, "01-p", "probe", run=[("validate_scan", 10)])
-    before = (root / ".alespec-plugins/01-p/config.json").read_text(encoding="utf-8")
+    before = (root / ".alespec-plugins/instance/01-p/config.json").read_text(encoding="utf-8")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 0, "PASS — from defaults", problems=problems, label="alapérték")
-    if (root / ".alespec-plugins/01-p/config.json").read_text(encoding="utf-8") != before:
-        problems.append("a config megváltozott")
+    expect(r, 0, "PASS — from defaults", problems=problems, label="default")
+    if (root / ".alespec-plugins/instance/01-p/config.json").read_text(encoding="utf-8") != before:
+        problems.append("the config changed")
     _code(codes, "probe", defaults={"plugin_settings": {"need": None}})
     r = _run(ctx, root, codes, "--check", "01-p")
-    expect(r, 2, "FAIL_FATAL", "/as-project-setup 01-p", problems=problems, label="alapérték nélküli mező")
+    expect(r, 2, "FAIL_FATAL", "/as-project-setup 01-p", problems=problems, label="field without a default")
     return done(ctx, problems)
 
 
 def _selftest(ctx):
-    """E4 — a betöltő öntesztje: belső import → elutasítva a sorral; `contract: 0` → megnevezett
-    hiba; a környezet miatti `FAIL_FATAL` → rendben, figyelmeztető sorral; `mcp` / `agent`: csak
-    az alak; nyelvi mappa → hiba."""
+    """E4 — the loader's self-test: internal import → rejected with the line; `contract: 0` → a named
+    error; an environmental `FAIL_FATAL` → all right, with a warning line; `mcp` / `agent`: only
+    the shape; language folder → error."""
     problems = []
     codes = ctx.workdir / "codes"
     bad = _code(codes, "bad", run="import secrets_env\nimport alespec_plugin as ap\nap.context().finish(ap.PASS, 'x')\n")
@@ -409,10 +409,10 @@ def _selftest(ctx):
     (lang / "lang" / "hu").mkdir(parents=True)
     (lang / "lang" / "hu" / "notes.md").write_text("x\n", encoding="utf-8")
     cwd = ctx.workdir
-    for d, rc, needles, label in ((bad, 2, ["secrets_env", "run.py:1"], "belső import"),
+    for d, rc, needles, label in ((bad, 2, ["secrets_env", "run.py:1"], "internal import"),
                                   (old, 2, ["`0`", "`1`"], "contract 0"),
-                                  (env, 0, ["⚠", "podman not found", "install podman"], "környezeti FAIL_FATAL"),
-                                  (ok, 0, ["PASS"], "rendben"),
+                                  (env, 0, ["⚠", "podman not found", "install podman"], "environmental FAIL_FATAL"),
+                                  (ok, 0, ["PASS"], "all right"),
                                   (ag, 0, ["az alak rendben"], "agent"),
                                   (lang, 2, ["nyelvi mappája", "notes.md"], "lang/")):
         r = _run(ctx, cwd, codes, "selftest", str(d), script="plugin_loader.py")
@@ -420,10 +420,10 @@ def _selftest(ctx):
     return done(ctx, problems)
 
 
-# ── a pontok (a teljes katalógus) ───────────────────────────────────────────────
+# ── the points (the full catalogue) ─────────────────────────────────────────────
 
 CYCLE = "specs/cycle-01-x"
-# a `--cycle-dir`-es, nem 09-es, nem review pontok: `<ciklus>/plugins/<pont>/<példány>/`
+# the `--cycle-dir` points that are not 09 and not review: `<cycle>/plugins/<point>/<instance>/`
 CYCLE_POINTS = ("after_cycle_open", "before_spec", "after_spec", "before_plan_code", "after_plan_code",
                 "before_plan_test", "after_plan_test", "before_tasks", "after_tasks", "before_analyze",
                 "after_analyze", "before_implement", "after_implement", "before_doc_sync", "doc_sync_scan",
@@ -444,13 +444,13 @@ print(json.dumps(m.stage_list(args, m.PHASES[sys.argv[2]][2], Path(sys.argv[3]),
 
 
 def _points_folders(ctx):
-    """E2 — pontonként a mappa és a következmény: a 01–08. fázis pontjai `<ciklus>/plugins/<pont>/`
-    alá, `FAIL_*` → megállás (`exit 2`), `--stopped` → figyelmeztetés; a 09-es pontok pontonként
-    külön mappába (egy fázis második pontja nem kapja a „már lefutott” választ); az
-    `analyze_scan` az `iter-NN/plugins/analyze_scan/`-ba, `FAIL_FIXABLE` → `exit 1`; a
-    `small-change` `implement_check`-je a `test-runs/small-change/<UTC>/plugins/implement_check/`
-    alá, ciklus-azonosító nélkül; a `01` és a `06` stage-listája a pont mappáját viszi; a megállással
-    zárt pont és a `--stopped` futás utáni valódi zárás újra fut, a zöld pont nem."""
+    """E2 — per point the folder and the consequence: the points of phases 01–08 under `<cycle>/plugins/<point>/`,
+    `FAIL_*` → stop (`exit 2`), `--stopped` → warning; the 09 points each into their own
+    folder (a phase's second point does not get the "already ran" answer); `analyze_scan`
+    into `iter-NN/plugins/analyze_scan/`, `FAIL_FIXABLE` → `exit 1`; the `implement_check` of
+    `small-change` under `test-runs/small-change/<UTC>/plugins/implement_check/`,
+    without a cycle id; the stage lists of `01` and `06` carry the point's folder; a point closed
+    with a stop and the real closing after a `--stopped` run run again, a green point does not."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-p", "probe", run=[(p, 10) for p in CYCLE_POINTS + tuple(NINE)])
@@ -458,14 +458,14 @@ def _points_folders(ctx):
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
         expect(r, 0, f"rendben a pont: `{point}`", problems=problems, label=point)
         if not (root / CYCLE / "plugins" / point / "01-p" / "result.json").is_file():
-            problems.append(f"{point}: a mappa nem a `<ciklus>/plugins/{point}/01-p/`")
+            problems.append(f"{point}: the folder is not `<cycle>/plugins/{point}/01-p/`")
     for point, phase in NINE.items():
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
         expect(r, 0, f"rendben a pont: `{point}`", problems=problems, label=point)
         if "már lefutott" in r.stdout:
-            problems.append(f"{point}: a fázis második pontja a „már lefutott” választ kapta")
+            problems.append(f"{point}: the phase's second point got the \"already ran\" answer")
         if not (root / CYCLE / "test-report" / phase / "plugins" / point / "01-p" / "result.json").is_file():
-            problems.append(f"{point}: a mappa nem a `test-report/{phase}/plugins/{point}/01-p/`")
+            problems.append(f"{point}: the folder is not `test-report/{phase}/plugins/{point}/01-p/`")
     root2, codes2 = _project(ctx, "stop")
     bad = {"status": "FAIL_FIXABLE", "items": [{"id": "x", "text": "y"}]}
     _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
@@ -477,15 +477,15 @@ def _points_folders(ctx):
     expect(r, 0, "figyelmeztetés", problems=problems, label="after_tasks --stopped")
     n = len(_log(root2))
     r = _run(ctx, root2, codes2, "--point", "after_tasks", "--cycle-dir", CYCLE)
-    expect(r, 2, "most újra fut", problems=problems, label="after_tasks a --stopped futás után")
+    expect(r, 2, "most újra fut", problems=problems, label="after_tasks after the --stopped run")
     if len(_log(root2)) != n + 1:
-        problems.append("a --stopped futás utáni valódi zárás nem futtatta újra a pontot")
+        problems.append("the real closing after the --stopped run did not rerun the point")
     _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
                                             ("after_deploy", 10), ("after_tasks", 10)])
     r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
-    expect(r, 0, "most újra fut", "rendben a pont", problems=problems, label="before_spec a megállás és a teendő után")
+    expect(r, 0, "most újra fut", "rendben a pont", problems=problems, label="before_spec after the stop and the action")
     r = _run(ctx, root2, codes2, "--point", "before_spec", "--cycle-dir", CYCLE)
-    expect(r, 0, "már lefutott", problems=problems, label="before_spec a zöld futás után")
+    expect(r, 0, "már lefutott", problems=problems, label="before_spec after the green run")
     _instance(root2, "01-bad", "probe", run=[("before_spec", 10), ("doc_sync_scan", 10), ("before_deploy", 10),
                                             ("after_deploy", 10), ("after_tasks", 10)], settings=bad)
     _instance(root2, "02-fatal", "probe", run=[("after_spec", 10)], settings={"status": "FAIL_FATAL"})
@@ -496,33 +496,33 @@ def _points_folders(ctx):
     r = _run(ctx, root2, codes2, "--point", "analyze_scan", "--round-dir", it)
     expect(r, 1, 'fixable-item: "03-scan: x"', problems=problems, label="analyze_scan FAIL_FIXABLE")
     if not (root2 / it / "plugins/analyze_scan/03-scan/result.json").is_file():
-        problems.append("az `analyze_scan` mappája nem az `iter-NN/plugins/analyze_scan/<példány>/`")
+        problems.append("the folder of `analyze_scan` is not `iter-NN/plugins/analyze_scan/<instance>/`")
     inp = root2 / it / "plugins/analyze_scan/03-scan/input.json"
     if inp.is_file() and json.loads(inp.read_text(encoding="utf-8"))["cycle"]["id"] != "cycle-01":
-        problems.append("az `analyze_scan` bemenetében nem a ciklus azonosítója áll")
+        problems.append("the input of `analyze_scan` does not hold the cycle's id")
     _instance(root2, "04-lint", "probe", run=[("implement_check", 10)])
     sc = "test-runs/small-change/20261128T120000Z"
     r = _run(ctx, root2, codes2, "--point", "implement_check", "--round-dir", sc, "--strict")
     expect(r, 0, "rendben a pont", problems=problems, label="small-change implement_check")
     inp = root2 / sc / "plugins/implement_check/attempt-01/04-lint/input.json"
     if not inp.is_file():
-        problems.append("a `small-change` mappája nem a `test-runs/small-change/<UTC>/plugins/implement_check/attempt-01/<példány>/`")
+        problems.append("the folder of `small-change` is not `test-runs/small-change/<UTC>/plugins/implement_check/attempt-01/<instance>/`")
     elif json.loads(inp.read_text(encoding="utf-8"))["cycle"]["id"] is not None:
-        problems.append("a `small-change` bemenetében ciklus-azonosító áll")
+        problems.append("the input of `small-change` holds a cycle id")
     for phase, want in (("01", f"{CYCLE}/plugins"), ("06", f"{CYCLE}/plugins")):
         r = ctx.run([sys.executable, "-c", STAGE_PROBE, str(SCRIPTS), phase, CYCLE], cwd=root,
                     env=dict(os.environ, **GIT_ENV), stdin_devnull=True, timeout=60)
         staged = json.loads(r.stdout or "[]") if r.returncode == 0 else []
         if want not in staged:
-            problems.append(f"a `{phase}` stage-listájában nincs a pont mappája: {staged} {r.stderr[-300:]}")
+            problems.append(f"the stage list of `{phase}` lacks the point's folder: {staged} {r.stderr[-300:]}")
     return done(ctx, problems)
 
 
 def _implement_attempts(ctx):
-    """E3 — az `implement_check`: `FAIL_FIXABLE` → `exit 1`, az első futás `attempt-01/`;
-    `--attempt 2 --only <példány>` új almappába, a többi példány nem fut újra; a `FAIL_FATAL`
-    figyelmeztetés (`exit 0`), `--strict`-tel `exit 2`; az `--only` és az `--attempt` csak a
-    saját pontjain."""
+    """E3 — `implement_check`: `FAIL_FIXABLE` → `exit 1`, the first run `attempt-01/`;
+    `--attempt 2 --only <instance>` into a new subfolder, the other instances do not run again; `FAIL_FATAL`
+    is a warning (`exit 0`), with `--strict` `exit 2`; `--only` and `--attempt` only on their
+    own points."""
     problems = []
     root, codes = _project(ctx)
     rd = f"{CYCLE}/test-report/implement"
@@ -533,86 +533,84 @@ def _implement_attempts(ctx):
     expect(r, 1, 'fixable-item: "01-lint: E501:app.py"', problems=problems, label="FAIL_FIXABLE")
     base = root / rd / "plugins/implement_check"
     if not (base / "attempt-01/01-lint/result.json").is_file() or not (base / "attempt-01/02-types").is_dir():
-        problems.append("az első futás nem az `attempt-01/`-be került")
+        problems.append("the first run did not go into `attempt-01/`")
     _instance(root, "01-lint", "probe", run=[("implement_check", 10)])
     before = len(_log(root))
     r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "2", "--only", "01-lint")
     expect(r, 0, "rendben a pont", problems=problems, label="--attempt 2 --only")
     again = _log(root)[before:]
     if [ln.split()[0] for ln in again] != ["01-lint"] or "attempt-02/01-lint" not in again[0]:
-        problems.append(f"a második kísérlet: {again}")
+        problems.append(f"the second attempt: {again}")
     _instance(root, "03-fatal", "probe", run=[("implement_check", 30)], settings={"status": "FAIL_FATAL"})
     r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "3")
-    expect(r, 0, "03-fatal", "FAIL_FATAL", "a fázis lezárható", problems=problems, label="FAIL_FATAL figyelmeztetés")
+    expect(r, 0, "03-fatal", "FAIL_FATAL", "a fázis lezárható", problems=problems, label="FAIL_FATAL warning")
     r = _run(ctx, root, codes, "--point", "implement_check", "--round-dir", rd, "--attempt", "4", "--strict")
     expect(r, 2, "MEGÁLLÁS", problems=problems, label="FAIL_FATAL --strict")
     _instance(root, "04-gate", "probe", run=[("before_spec", 10)])
     r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--only", "04-gate")
-    expect(r, 2, "--only", problems=problems, label="--only nem javítható ponton")
+    expect(r, 2, "--only", problems=problems, label="--only on a non-fixable point")
     r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--attempt", "2")
-    expect(r, 2, "--attempt", problems=problems, label="--attempt nem kísérletes ponton")
+    expect(r, 2, "--attempt", problems=problems, label="--attempt on a point without attempts")
     return done(ctx, problems)
 
 
 def _review_runs(ctx):
-    """E14 — a `spec_review`: `FAIL_FIXABLE` → `exit 1` a `run-01/attempt-01/`-ben; a második
-    hívás új `run-02/`-be; az `--attempt 2` a legutolsó futásban; a fázis elfogadott külső
-    review-ja mellett a `FAIL_FIXABLE` → `exit 2` (új review-kör)."""
+    """E14 — `spec_review`: `FAIL_FIXABLE` → `exit 1` in `run-01/attempt-01/`; the second
+    call into a new `run-02/`; `--attempt 2` in the latest run; with the phase's accepted external
+    review, `FAIL_FIXABLE` → `exit 2` (a new review round)."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-style", "probe", run=[("spec_review", 10)],
               settings={"status": "FAIL_FIXABLE", "items": [{"id": "S1", "text": "vague"}]})
     r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
-    expect(r, 1, 'fixable-item: "01-style: S1"', problems=problems, label="első futás")
+    expect(r, 1, 'fixable-item: "01-style: S1"', problems=problems, label="first run")
     base = root / CYCLE / "plugins/spec_review"
     if not (base / "run-01/attempt-01/01-style/result.json").is_file():
-        problems.append("az első futás nem a `run-01/attempt-01/`-be került")
+        problems.append("the first run did not go into `run-01/attempt-01/`")
     r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE, "--attempt", "2", "--only", "01-style")
     if not (base / "run-01/attempt-02/01-style/result.json").is_file():
-        problems.append("az `--attempt 2` nem a legutolsó futásban (`run-01/attempt-02/`) fut")
+        problems.append("`--attempt 2` does not run in the latest run (`run-01/attempt-02/`)")
     r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
-    expect(r, 1, problems=problems, label="második minőségellenőrzés")
+    expect(r, 1, problems=problems, label="second quality check")
     if "már lefutott" in r.stdout or not (base / "run-02/attempt-01/01-style/result.json").is_file():
-        problems.append("a második hívás nem új `run-02/`-be került")
-    ext = root / CYCLE / "external-review"
-    ext.mkdir(parents=True, exist_ok=True)
-    (ext / "pr-1-spec.md").write_text(
-        "# Külső review — PR #1 (spec)\n\n**Státusz:** Elfogadva\n**PR:** https://example.invalid/pr/1 (#1)\n"
+        problems.append("the second call did not go into a new `run-02/`")
+    (root / CYCLE / "spec-pr-result-1.md").write_text(
+        "# PR review eredménye — PR #1 (spec)\n\n**Státusz:** Elfogadva\n**PR:** https://example.invalid/pr/1 (#1)\n"
         "**Tárgy:** spec\n**Célfázis:** 02\n**Review-ág:** `feature/cycle-01-x--review-02`\n"
         "**Átnézésre küldött commit:** `abc1234`\n**Előző PR:** —\n\nA piszkozat külső review-ja.\n",
         encoding="utf-8")
     r = _run(ctx, root, codes, "--point", "spec_review", "--cycle-dir", CYCLE)
-    expect(r, 2, "/as-external-review-create", "MEGÁLLÁS", problems=problems, label="elfogadott review")
+    expect(r, 2, "/as-external-review-create", "MEGÁLLÁS", problems=problems, label="accepted review")
     return done(ctx, problems)
 
 
 def _deploy_attempts(ctx):
-    """E17 — a `before_deploy` / `after_deploy` telepítésenként: az első futás `attempt-01/`, az
-    újrahívás ugyanazzal a számmal a rögzített eredményt adja, a `--attempt 2` új almappába fut,
-    és újra futtatja a példányt."""
+    """E17 — `before_deploy` / `after_deploy` per deployment: the first run `attempt-01/`, a
+    call again with the same number gives the recorded result, `--attempt 2` runs into a new subfolder,
+    and reruns the instance."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-zap", "probe", run=[("before_deploy", 10), ("after_deploy", 10)])
     for point in ("before_deploy", "after_deploy"):
         base = root / CYCLE / "test-report/merge-deploy-test/plugins" / point
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
-        expect(r, 0, problems=problems, label=f"{point} első")
+        expect(r, 0, problems=problems, label=f"{point} first")
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE)
-        expect(r, 0, "már lefutott", problems=problems, label=f"{point} újrahívás")
+        expect(r, 0, "már lefutott", problems=problems, label=f"{point} call again")
         n = len(_log(root))
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE, "--attempt", "2")
         expect(r, 0, problems=problems, label=f"{point} --attempt 2")
         if "már lefutott" in r.stdout or len(_log(root)) != n + 1:
-            problems.append(f"{point}: a `--attempt 2` nem futtatta újra a példányt")
+            problems.append(f"{point}: `--attempt 2` did not rerun the instance")
         for a in ("attempt-01", "attempt-02"):
             if not (base / a / "01-zap/result.json").is_file():
-                problems.append(f"{point}: hiányzik a `{a}/01-zap/`")
+                problems.append(f"{point}: `{a}/01-zap/` is missing")
     return done(ctx, problems)
 
 
-# ── a pontok a telepített skillekben ────────────────────────────────────────────
+# ── the points in the installed skills ──────────────────────────────────────────
 
-SKILL_OF_PHASE = {"project_setup": "00-project-setup", "cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
+SKILL_OF_PHASE = {"brainstorm": "brainstorm", "project_setup": "00-project-setup", "cycle_open": "01-add-cycles", "spec": "02-write-spec", "plan_code": "03a-write-code-plan",
                   "plan_test": "03b-write-test-plan", "tasks": "04-write-tasks", "analyze": "05-analyze",
                   "implement": "06-implement", "validate": "07-validate", "doc_sync": "08-doc-sync",
                   "merge_deploy_test": "09-merge-deploy-test", "create_pr": "09a-create-pr", "merge": "09b-merge",
@@ -621,13 +619,13 @@ CLOSE_HEAD = {"hu": "### Fázis-záró commit", "en": "### Phase-closing commit"
 
 
 def _phase_calls(ctx):
-    """E7, E14, E15, E17 — a telepített fában (hu-hu, en-en): minden katalógusbeli pont hívása
-    (`plugin-run.py --point <pont>`) a fázisa skilljében áll, az `after_` pontoknál a `--stopped`
-    ág is; a 02 `after_spec`-je a fázis-záró commit előtt áll, és a külső review blokkjában nincs
-    `after_` hívás; az `as-validate` és az `as-validate-quick-flow` nem hívja a deploy-pontokat; az
-    `as-quick-flow` és az `as-small-change` csak az `implement_check`-et (és a validate-pontokat), a
-    `small-change` `--strict`-tel; a 09-ben az `after_deploy` a 3/c után és a zöld hurok után is
-    `--attempt`-tel, a `--deploy-skip` ág kimondja, hogy a két deploy-pont ott nem fut."""
+    """E7, E14, E15, E17 — in the installed tree (hu-hu, en-en): the call of every catalogue point
+    (`plugin-run.py --point <point>`) stands in its phase's skill, for the `after_` points the `--stopped`
+    branch too; `after_spec` of 02 stands before the phase-closing commit, and the external review block has no
+    `after_` call; `as-validate` and `as-validate-quick-flow` do not call the deploy points;
+    `as-quick-flow` and `as-small-change` only `implement_check` (and the validate points),
+    `small-change` with `--strict`; in 09 `after_deploy` after 3/c and after the green loop too
+    with `--attempt`, the `--deploy-skip` branch states that the two deploy points do not run there."""
     from . import layout
     from .matrix import Combo
     sys.path.insert(0, str(SCRIPTS))
@@ -638,48 +636,48 @@ def _phase_calls(ctx):
         root.mkdir()
         res = layout.install(Combo("claude", lang, lang), root, extra_args=["--sdd-mode", "isolated"])
         if res.returncode != 0:
-            problems.append(f"{lang}: a telepítés bukott — {(res.stdout + res.stderr)[-300:]}")
+            problems.append(f"{lang}: the installation failed — {(res.stdout + res.stderr)[-300:]}")
             continue
         sk = lambda name: (root / ".claude" / "skills" / f"as-{name}" / "SKILL.md").read_text(encoding="utf-8")  # noqa: E731
         for phase, point in pl.POINTS:
             text = sk(SKILL_OF_PHASE[phase])
             if f"plugin-run.py --point {point}" not in text:
-                problems.append(f"{lang}: `{point}` hívása nincs az `as-{SKILL_OF_PHASE[phase]}` skillben")
-            # az `after_cycle_open`-nek és az `after_manual_test_plan`-nek nincs megállás-ága (előttük
-            # nincs pont)
+                problems.append(f"{lang}: the `{point}` call is not in the `as-{SKILL_OF_PHASE[phase]}` skill")
+            # `after_cycle_open` and `after_manual_test_plan` have no stop branch (no point
+            # before them)
             if point.startswith("after_") and point not in ("after_cycle_open", "after_manual_test_plan") \
                     and "--stopped" not in text:
-                problems.append(f"{lang}: az `as-{SKILL_OF_PHASE[phase]}` skillben nincs `--stopped` ág ({point})")
+                problems.append(f"{lang}: the `as-{SKILL_OF_PHASE[phase]}` skill has no `--stopped` branch ({point})")
         spec = sk("02-write-spec")
         if spec.find("--point after_spec") < 0 or spec.find("--point after_spec") > spec.find(CLOSE_HEAD[lang]):
-            problems.append(f"{lang}: a 02-ben az `after_spec` nem a fázis-záró commit előtt áll")
+            problems.append(f"{lang}: in 02 `after_spec` does not stand before the phase-closing commit")
         er = root / ".claude" / "alespec-blocks" / "external-review-input.md"
         if er.is_file() and "plugin-run.py --point after_" in er.read_text(encoding="utf-8"):
-            problems.append(f"{lang}: a külső review blokkja `after_` pontot hív")
+            problems.append(f"{lang}: the external review block calls an `after_` point")
         for name in ("07-validate", "validate-quick-flow"):
             text = sk(name)
             if "before_deploy" in text or "after_deploy" in text:
-                problems.append(f"{lang}: az `as-{name}` deploy-pontot említ")
+                problems.append(f"{lang}: `as-{name}` mentions a deploy point")
         allowed = {"implement_check", "before_validate", "validate_scan", "after_validate"}
         for name in ("quick-flow", "small-change"):
             found = set(re.findall(r"plugin-run\.py --point (\w+)", sk(name)))
             if not found or found - allowed:
-                problems.append(f"{lang}: az `as-{name}` pontjai: {sorted(found)}")
+                problems.append(f"{lang}: the points of `as-{name}`: {sorted(found)}")
         if "--point implement_check --strict" not in sk("small-change"):
-            problems.append(f"{lang}: a small-change nem `--strict`-tel hívja az `implement_check`-et")
+            problems.append(f"{lang}: small-change does not call `implement_check` with `--strict`")
         nine = sk("09-merge-deploy-test")
         if nine.count("--point after_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") < 2:
-            problems.append(f"{lang}: a 09-ben az `after_deploy` nem fut a 3/c után és a zöld hurok után is")
+            problems.append(f"{lang}: in 09 `after_deploy` does not run after 3/c and after the green loop too")
         if nine.count("--point before_deploy --cycle-dir specs/cycle-NN-<cycle-name> --attempt <N>") != 1:
-            problems.append(f"{lang}: a 09-ben a `before_deploy` hívása nem pontosan egy helyen áll")
+            problems.append(f"{lang}: in 09 the `before_deploy` call does not stand in exactly one place")
         skip = "A kihagyott telepítésnél a `before_deploy` és az `after_deploy` nem fut" if lang == "hu" else \
             "On the skipped deployment `before_deploy` and `after_deploy` do not run"
         if skip not in nine:
-            problems.append(f"{lang}: a 09 `--deploy-skip` ága nem mondja ki, hogy a deploy-pontok nem futnak")
+            problems.append(f"{lang}: the 09 `--deploy-skip` branch does not state that the deploy points do not run")
     return done(ctx, problems)
 
 
-# ── a bemenet ciklus-adatai ─────────────────────────────────────────────────────
+# ── the input's cycle data ──────────────────────────────────────────────────────
 
 PLAN_HU = """# Terv
 
@@ -740,10 +738,10 @@ print(json.dumps(doc_parsers.ts_scenarios(open(sys.argv[2], encoding="utf-8").re
 
 
 def _input_fields(ctx):
-    """E2 — a bemenet ciklus-adatai: a `cycle.round` mind a három validate-ponton (a kör számával
-    és útjával); `--stopped` alatt `point.stopped: true`, nélküle nincs `stopped`; `plan.md`-vel a
-    `cycle.scenarios` (azonosító, hatókör, név, DoD-ok, mezők, lépések) és a `cycle.test_cases`,
-    nélküle egyik sincs; a `ts_scenarios` angol terven is a nyelvfüggetlen kulcsokat adja."""
+    """E2 — the input's cycle data: `cycle.round` at all three validate points (with the round's number
+    and path); under `--stopped` `point.stopped: true`, without it no `stopped`; with `plan.md`
+    `cycle.scenarios` (id, scope, name, DoDs, fields, steps) and `cycle.test_cases`,
+    without it neither; `ts_scenarios` gives the language-independent keys on an English plan too."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-p", "probe", run=[(p, 10) for p in ("before_validate", "validate_scan", "after_validate",
@@ -759,18 +757,18 @@ def _input_fields(ctx):
         expect(r, 0, problems=problems, label=point)
         data = inp(point)
         if data["cycle"].get("round") != {"number": 2, "dir": rd}:
-            problems.append(f"{point}: a `cycle.round` {data['cycle'].get('round')!r}")
+            problems.append(f"{point}: the `cycle.round` {data['cycle'].get('round')!r}")
         if "stopped" in data["point"]:
-            problems.append(f"{point}: `point.stopped` áll a valódi zárásban")
+            problems.append(f"{point}: `point.stopped` stands in the real closing")
         if "scenarios" in data["cycle"] or "test_cases" in data["cycle"]:
-            problems.append(f"{point}: `plan.md` nélkül `scenarios` / `test_cases` áll a bemenetben")
+            problems.append(f"{point}: without `plan.md`, `scenarios` / `test_cases` stand in the input")
     (root / "specs/cycle-01-x/plan.md").write_text(PLAN_HU, encoding="utf-8")
     rd3 = "specs/cycle-01-x/test-report/validate/round-03"
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", rd3, "--stopped")
     expect(r, 0, problems=problems, label="after_validate --stopped")
     data = _result(root, f"{rd3}/plugins/after_validate/01-p/input.json")
     if data["point"].get("stopped") is not True:
-        problems.append(f"--stopped: a `point` {data['point']!r}")
+        problems.append(f"--stopped: the `point` {data['point']!r}")
     sc = data["cycle"].get("scenarios") or []
     want1 = {"id": "TS-01", "scope": "remote", "name": "Bejelentkezés jó jelszóval", "dods": ["DoD-01", "DoD-02"],
              "what": "a helyes jelszóval a felhasználó tokent kap, a hibással nem",
@@ -780,16 +778,16 @@ def _input_fields(ctx):
                        {"step": "hibás jelszó", "call": "`curl -s http://localhost:8080/login?bad`",
                         "expected": "`401`"}]}
     if len(sc) != 2 or sc[0] != want1:
-        problems.append(f"a `cycle.scenarios`: {json.dumps(sc, ensure_ascii=False)[:600]}")
+        problems.append(f"the `cycle.scenarios`: {json.dumps(sc, ensure_ascii=False)[:600]}")
     elif sc[1]["scope"] is not None or sc[1]["name"] != "Kijelentkezés" or len(sc[1]["steps"]) != 1:
-        problems.append(f"a `TS-02` (címke nélkül): {sc[1]!r}")
+        problems.append(f"`TS-02` (without a label): {sc[1]!r}")
     tc = data["cycle"].get("test_cases")
     if tc != {"test_login_ok": ["TS-01"], "test_logout": ["TS-02"], "test_hash": ["TC-01"]}:
-        problems.append(f"a `cycle.test_cases`: {tc!r}")
+        problems.append(f"the `cycle.test_cases`: {tc!r}")
     r = _run(ctx, root, codes, "--point", "after_spec", "--cycle-dir", "specs/cycle-01-x")
     data = _result(root, "specs/cycle-01-x/plugins/after_spec/01-p/input.json")
     if "round" in data["cycle"] or len(data["cycle"].get("scenarios") or []) != 2:
-        problems.append(f"after_spec: a `cycle` {sorted(data['cycle'])}")
+        problems.append(f"after_spec: the `cycle` {sorted(data['cycle'])}")
     en = ctx.workdir / "plan-en.md"
     en.write_text(PLAN_EN, encoding="utf-8")
     r = ctx.run([sys.executable, "-c", EN_PROBE, str(SCRIPTS), str(en)], cwd=ctx.workdir,
@@ -803,11 +801,11 @@ def _input_fields(ctx):
              "cleanup": "none", "steps": [{"step": "log in", "call": "`curl -s http://localhost:8080/login`",
                                            "expected": "`200`, a `token` field"}]}]
     if got != want:
-        problems.append(f"az angol terv `ts_scenarios`-a: {r.stdout[:400]} {r.stderr[-300:]}")
+        problems.append(f"the English plan's `ts_scenarios`: {r.stdout[:400]} {r.stderr[-300:]}")
     return done(ctx, problems)
 
 
-# ── a forrás-pontok (`spec_sources`, `plan_code_sources`, `plan_test_sources`) ──
+# ── the source points (`spec_sources`, `plan_code_sources`, `plan_test_sources`) ──
 
 SRC_BASE = f"{CYCLE}/plugins/spec_sources"
 
@@ -825,8 +823,8 @@ def _src_project(ctx, status="FAIL_FATAL"):
 
 
 def _src_fail_exit1(ctx):
-    """A forrás-pont bukása — `FAIL_FATAL` és `FAIL_FIXABLE` is — `exit 1` (a fázis kérdez), a bukott példány
-    `source-failed:` sorban, és a következő lépés pontos parancsa (`SOURCE-RETRY: 1/3`, `--attempt 2 --only`)."""
+    """The source point's failure — both `FAIL_FATAL` and `FAIL_FIXABLE` — is `exit 1` (the phase asks), the failed instance
+    in a `source-failed:` line, and the exact command of the next step (`SOURCE-RETRY: 1/3`, `--attempt 2 --only`)."""
     problems = []
     for status in ("FAIL_FATAL", "FAIL_FIXABLE"):
         root, codes = _src_project(ctx, status)
@@ -834,14 +832,14 @@ def _src_fail_exit1(ctx):
         expect(r, 1, 'source-failed: "01-confluence"', "SOURCE-RETRY: 1/3", "--attempt 2 --only 01-confluence",
                problems=problems, label=status)
         if 'source-failed: "02-wiki"' in r.stdout:
-            problems.append(f"{status}: a zöld példány is bukottként áll")
+            problems.append(f"{status}: the green instance stands as failed too")
         import shutil
         shutil.rmtree(root)
     return done(ctx, problems)
 
 
 def _src_only_retry(ctx):
-    """Az újrapróbálás: `--attempt 2 --only <példány>` csak a bukott példányt futtatja, az `attempt-02/`-be."""
+    """The retry: `--attempt 2 --only <instance>` runs only the failed instance, into `attempt-02/`."""
     problems = []
     root, codes = _src_project(ctx)
     _src_run(ctx, root, codes)
@@ -851,13 +849,13 @@ def _src_only_retry(ctx):
     expect(r, 0, problems=problems, label="--attempt 2 --only")
     again = _log(root)[before:]
     if [ln.split()[0] for ln in again] != ["01-confluence"] or "attempt-02/01-confluence" not in again[0]:
-        problems.append(f"a második kísérlet: {again}")
+        problems.append(f"the second attempt: {again}")
     return done(ctx, problems)
 
 
 def _src_reentry_latest(ctx):
-    """Az újrabelépés (kapcsoló nélküli hívás) a legutolsó kísérlet rögzített eredményét kapja — nem az
-    `attempt-01/`-ét, és nem futtat újra."""
+    """Re-entry (a call without a switch) gets the recorded result of the latest attempt — not that of
+    `attempt-01/`, and it does not rerun."""
     problems = []
     root, codes = _src_project(ctx)
     _src_run(ctx, root, codes)
@@ -865,16 +863,16 @@ def _src_reentry_latest(ctx):
     _src_run(ctx, root, codes, "--attempt", "2", "--only", "01-confluence")
     before = len(_log(root))
     r = _src_run(ctx, root, codes)
-    expect(r, 0, "attempt-02", problems=problems, label="újrabelépés")
+    expect(r, 0, "attempt-02", problems=problems, label="re-entry")
     if _log(root)[before:]:
-        problems.append(f"az újrabelépés újra futtatott: {_log(root)[before:]}")
+        problems.append(f"the re-entry reran: {_log(root)[before:]}")
     return done(ctx, problems)
 
 
 def _src_restart_after_stop(ctx):
-    """A megállás: `--mark-stopped` a legutolsó kísérletet megállásként zárja (`exit 0`); a kapcsoló nélküli
-    újrahívás új kísérletben (`attempt-02/`) újra futtatja a pontot, a kísérlet-számláló újraindul
-    (`SOURCE-RETRY: 1/3`); a `--mark-stopped` más ponton hiba."""
+    """The stop: `--mark-stopped` closes the latest attempt as a stop (`exit 0`); calling again without a
+    switch reruns the point in a new attempt (`attempt-02/`), the attempt counter restarts
+    (`SOURCE-RETRY: 1/3`); `--mark-stopped` on another point is an error."""
     problems = []
     root, codes = _src_project(ctx)
     _src_run(ctx, root, codes)
@@ -882,38 +880,38 @@ def _src_restart_after_stop(ctx):
     expect(r, 0, "spec_sources", problems=problems, label="--mark-stopped")
     st = _result(root, f"{SRC_BASE}/attempt-01/plugin-run.json")
     if st.get("exit") != 2 or not st.get("marked_stopped"):
-        problems.append(f"a megállás állapota: exit={st.get('exit')} marked={st.get('marked_stopped')}")
+        problems.append(f"the stop's state: exit={st.get('exit')} marked={st.get('marked_stopped')}")
     before = len(_log(root))
     r = _src_run(ctx, root, codes)
-    expect(r, 1, "SOURCE-RETRY: 1/3", "--attempt 3", problems=problems, label="újraindítás")
+    expect(r, 1, "SOURCE-RETRY: 1/3", "--attempt 3", problems=problems, label="restart")
     again = _log(root)[before:]
     if len(again) != 2 or any("attempt-02/" not in ln for ln in again):
-        problems.append(f"az újraindítás nem új kísérletben futott: {again}")
+        problems.append(f"the restart did not run in a new attempt: {again}")
     r = _run(ctx, root, codes, "--point", "before_spec", "--cycle-dir", CYCLE, "--mark-stopped")
-    expect(r, 2, "--mark-stopped", problems=problems, label="--mark-stopped nem forrás-ponton")
+    expect(r, 2, "--mark-stopped", problems=problems, label="--mark-stopped not on a source point")
     return done(ctx, problems)
 
 
 def _src_attempts(ctx):
-    """A kísérletes mappa: `<ciklus>/plugins/spec_sources/attempt-NN/<példány>/` (a riport is ott); három
-    bukott kísérlet után a kimenet kimondja, hogy a kísérletek elfogytak."""
+    """The attempt folder: `<cycle>/plugins/spec_sources/attempt-NN/<instance>/` (the report too); after three
+    failed attempts the output states that the attempts ran out."""
     problems = []
     root, codes = _src_project(ctx)
     _src_run(ctx, root, codes)
     for name in ("01-confluence/result.json", "01-confluence/sources.md", "02-wiki/result.json"):
         if not (root / SRC_BASE / "attempt-01" / name).is_file():
-            problems.append(f"hiányzik: attempt-01/{name}")
+            problems.append(f"missing: attempt-01/{name}")
     _src_run(ctx, root, codes, "--attempt", "2", "--only", "01-confluence")
     r = _src_run(ctx, root, codes, "--attempt", "3", "--only", "01-confluence")
-    expect(r, 1, "SOURCE-RETRY: 3/3", "elfogytak", problems=problems, label="a korlát")
+    expect(r, 1, "SOURCE-RETRY: 3/3", "elfogytak", problems=problems, label="the limit")
     return done(ctx, problems)
 
 
 def _check_secret_placeholder(ctx):
-    """A `--check` a példány titok-neveinek (`plugin_settings` `*_env`) helyét elkészíti: a még sehol nem
-    álló név üres sorként a `.alespec-secrets/local.env`-be kerül (a fájl létrejön, fejléc-megjegyzéssel),
-    a kimenetben `🔑` sorral; újrahívásra nem duplikál; a környezetben álló vagy már kitöltött névhez nem
-    nyúl; értéket nem ír."""
+    """`--check` prepares the place of the instance's secret names (`plugin_settings` `*_env`): a name not yet
+    present anywhere goes into `.alespec-secrets/local.env` as an empty line (the file is created, with a header comment),
+    with a `🔑` line in the output; a repeated call does not duplicate; it does not touch a name present in the environment
+    or already filled in; it writes no value."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "02-probe-secret", "probe", run=[("validate_scan", 10)],
@@ -924,26 +922,26 @@ def _check_secret_placeholder(ctx):
     text = f.read_text(encoding="utf-8") if f.is_file() else ""
     lines = [ln for ln in text.splitlines() if not ln.startswith("#")]
     if lines != ["PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_USER="] or not text.startswith("#"):
-        problems.append(f"a local.env: {text!r}")
+        problems.append(f"the local.env: {text!r}")
     if "🔑" not in r.stdout or "PROBE_SECRET_02_TOKEN=" not in r.stdout:
-        problems.append(f"a kimenetben nincs a 🔑 sor: {r.stdout[-300:]}")
+        problems.append(f"the 🔑 line is not in the output: {r.stdout[-300:]}")
     f.write_text(text.replace("PROBE_SECRET_02_TOKEN=", "PROBE_SECRET_02_TOKEN=s3cr3t"), encoding="utf-8")
     r = _run(ctx, root, codes, "--check", "02-probe-secret", env={"FROM_ENV_02_URL": "https://x"})
     again = f.read_text(encoding="utf-8")
     if again.count("PROBE_SECRET_02_USER=") != 1 or "PROBE_SECRET_02_TOKEN=s3cr3t" not in again or "FROM_ENV" in again:
-        problems.append(f"az újrahívás után: {again!r}")
+        problems.append(f"after the repeated call: {again!r}")
     if "🔑" in r.stdout or "s3cr3t" in r.stdout + r.stderr:
-        problems.append(f"az újrahívás kimenete: {r.stdout[-300:]}")
+        problems.append(f"the repeated call's output: {r.stdout[-300:]}")
     return done(ctx, problems)
 
 
-# ── SRC1 — a forrás-pont a dokumentumban (`analyze-gate-check.py`) ──────────────
+# ── SRC1 — the source point in the document (`analyze-gate-check.py`) ───────────
 
 SRC_SPEC = "# Spec\n\nx\n\n## Ideiglenes szerkezetek\n\nnincs ideiglenes szerkezet\n"
 
 
 def _src1_project(ctx, runs, spec_extra=""):
-    """`runs`: [(kísérlet, példány, státusz)] → `<ciklus>/plugins/spec_sources/attempt-NN/<példány>/result.json`."""
+    """`runs`: [(attempt, instance, status)] → `<cycle>/plugins/spec_sources/attempt-NN/<instance>/result.json`."""
     root = ctx.workdir / f"src1-{len(list(ctx.workdir.iterdir()))}"
     c = root / CYCLE
     c.mkdir(parents=True)
@@ -966,106 +964,106 @@ SRC1_SEC = "\n## Források — üzleti követelmények\n\n"
 
 
 def _src1_missing_section(ctx):
-    """`SRC1`: `PASS` példány mellett a Források alszakasz nélkül Must fix; az alszakasszal zöld."""
+    """`SRC1`: with a `PASS` instance, without the Sources subsection Must fix; with the subsection green."""
     problems = []
     root = _src1_project(ctx, [(1, "01-confluence", "PASS")])
-    expect(_src1(ctx, root), 1, "SRC1", "01-confluence", problems=problems, label="alszakasz nélkül")
+    expect(_src1(ctx, root), 1, "SRC1", "01-confluence", problems=problems, label="without subsection")
     (root / CYCLE / "spec.md").write_text(SRC_SPEC + SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n",
                                           encoding="utf-8")
-    expect(_src1(ctx, root), 0, "SRC1", problems=problems, label="alszakasszal")
+    expect(_src1(ctx, root), 0, "SRC1", problems=problems, label="with subsection")
     return done(ctx, problems)
 
 
 def _src1_instance_missing(ctx):
-    """`SRC1`: két futott példány, az alszakaszban csak az egyik sora → Must fix a másik nevével."""
+    """`SRC1`: two instances ran, only one's row in the subsection → Must fix with the other's name."""
     problems = []
     root = _src1_project(ctx, [(1, "01-confluence", "PASS"), (1, "02-wiki", "PASS")],
                          SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
     r = _src1(ctx, root)
-    expect(r, 1, "02-wiki", problems=problems, label="hiányzó példány-sor")
+    expect(r, 1, "02-wiki", problems=problems, label="missing instance row")
     return done(ctx, problems)
 
 
 def _src1_no_source_line_ok(ctx):
-    """`SRC1`: a bukott (vagy `SKIPPED`) példány `nincs forrás — <ok>` sorral zöld."""
+    """`SRC1`: a failed (or `SKIPPED`) instance is green with a `nincs forrás — <reason>` row."""
     problems = []
     root = _src1_project(ctx, [(1, "01-confluence", "FAIL_FATAL")],
                          SRC1_SEC + "- 01-confluence: nincs forrás — a szerver nem érhető el\n")
-    expect(_src1(ctx, root), 0, problems=problems, label="nincs forrás")
+    expect(_src1(ctx, root), 0, problems=problems, label="no source")
     return done(ctx, problems)
 
 
 def _src1_no_instance_no_section(ctx):
-    """`SRC1`: futott példány nélkül az alszakasz nem kell (zöld); a `--paths-only` kimenete nem változik."""
+    """`SRC1`: without an instance that ran the subsection is not needed (green); the `--paths-only` output does not change."""
     problems = []
     root = _src1_project(ctx, [])
-    expect(_src1(ctx, root), 0, problems=problems, label="példány nélkül")
+    expect(_src1(ctx, root), 0, problems=problems, label="without instance")
     r = _run(ctx, root, root, CYCLE, "--paths-only", script="analyze-gate-check.py")
     if "SRC1" in r.stdout + r.stderr:
-        problems.append("a `--paths-only` kimenetében SRC1 áll")
+        problems.append("SRC1 stands in the `--paths-only` output")
     return done(ctx, problems)
 
 
 def _src1_section_without_run(ctx):
-    """`SRC1`: futott példány nélkül álló Források alszakasz Must fix (a forrás nem igazolható)."""
+    """`SRC1`: a Sources subsection standing without an instance that ran is Must fix (the source cannot be verified)."""
     problems = []
     root = _src1_project(ctx, [], SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
-    expect(_src1(ctx, root), 1, "SRC1", problems=problems, label="alszakasz futás nélkül")
+    expect(_src1(ctx, root), 1, "SRC1", problems=problems, label="subsection without a run")
     return done(ctx, problems)
 
 
 def _src1_two_instances_retry(ctx):
-    """`SRC1`: az `attempt-01/` két példánya, az `attempt-02/`-ben csak az újrapróbált — a futott példányok
-    halmaza mindkettő; mindkét sor kell."""
+    """`SRC1`: two instances in `attempt-01/`, only the retried one in `attempt-02/` — the set of instances that ran
+    is both; both rows are needed."""
     problems = []
     root = _src1_project(ctx, [(1, "01-confluence", "FAIL_FATAL"), (1, "02-wiki", "PASS"), (2, "01-confluence", "PASS")],
                          SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n")
-    expect(_src1(ctx, root), 1, "02-wiki", problems=problems, label="az újrapróbálás után")
+    expect(_src1(ctx, root), 1, "02-wiki", problems=problems, label="after the retry")
     (root / CYCLE / "spec.md").write_text(SRC_SPEC + SRC1_SEC + "- 01-confluence: Számlázás — https://wiki/x\n"
                                           "- 02-wiki: Fogalomtár — https://wiki/y\n", encoding="utf-8")
-    expect(_src1(ctx, root), 0, problems=problems, label="mindkét sorral")
+    expect(_src1(ctx, root), 0, problems=problems, label="with both rows")
     return done(ctx, problems)
 
 
 def _missed_point(ctx):
-    """Utólag bekötött példány: a futó ciklus már túl van a pontján (`after_plan_test` lefutott nélküle)
-    → a `--check` egy `⚠` sorban kimondja, és kiírja a pótló parancsot (`--only`); a pótlás csak az új
-    példányt futtatja, a korábbi eredmény marad; utána a `--check` már nem figyelmeztet, és a pont
-    újrahívása `--only` nélkül a „már lefutott” válasz."""
+    """An instance wired in later: the running cycle is already past its point (`after_plan_test` ran without it)
+    → `--check` states it in a `⚠` line, and prints the make-up command (`--only`); the make-up runs only the new
+    instance, the earlier result stays; after that `--check` no longer warns, and calling the point
+    again without `--only` gets the "already ran" answer."""
     problems = []
     root, codes = _project(ctx, "missed")
     _instance(root, "01-early", "probe", run=[("after_plan_test", 10)])
     r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
-    expect(r, 0, problems=problems, label="a pont első futása")
+    expect(r, 0, problems=problems, label="the point's first run")
     _instance(root, "02-late", "probe", run=[("after_plan_test", 20)])
     r = _run(ctx, root, codes, "--check", "02-late")
     want = f"--point after_plan_test --cycle-dir {CYCLE} --only 02-late"
-    expect(r, 0, "02-late", "after_plan_test", want, problems=problems, label="a check figyelmeztet")
+    expect(r, 0, "02-late", "after_plan_test", want, problems=problems, label="the check warns")
     r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE, "--only", "02-late")
-    expect(r, 0, "02-late", problems=problems, label="a pótlás")
+    expect(r, 0, "02-late", problems=problems, label="the make-up")
     log = (root / ".probe-log").read_text(encoding="utf-8").splitlines()
     runs = [x.split()[0] for x in log if " run after_plan_test " in x]
     if runs != ["01-early", "02-late"]:
-        problems.append(f"a pótlás nem csak az új példányt futtatta: {runs}")
+        problems.append(f"the make-up did not run only the new instance: {runs}")
     rec = json.loads((root / CYCLE / "plugins" / "after_plan_test" / "plugin-run.json").read_text(encoding="utf-8"))
     if {st["instance"] for st in rec.get("order", [])} != {"01-early", "02-late"} or len(rec.get("results", {})) != 2:
-        problems.append(f"a pont rekordja nem őrizte meg a korábbi eredményt: {rec.get('order')} {rec.get('results')}")
+        problems.append(f"the point's record did not keep the earlier result: {rec.get('order')} {rec.get('results')}")
     r = _run(ctx, root, codes, "--check", "02-late")
     if "--only 02-late" in r.stdout:
-        problems.append("a pótlás után is figyelmeztet a check")
+        problems.append("the check still warns after the make-up")
     r = _run(ctx, root, codes, "--point", "after_plan_test", "--cycle-dir", CYCLE)
     if len([x for x in (root / ".probe-log").read_text(encoding="utf-8").splitlines()
             if " run after_plan_test " in x]) != 2:
-        problems.append("a pont újrahívása --only nélkül újra futtatott")
+        problems.append("calling the point again without --only reran it")
     return done(ctx, problems)
 
 
 
-# ── list35: a két új forrás-pont, a `warnings`, az `on_fatal: ask`, a modellel futó `skip_in_ci` ──
+# ── list35: the two new source points, `warnings`, `on_fatal: ask`, `skip_in_ci` running with the model ──
 
 def _src_new_anchors(ctx):
-    """E5 — a `cycle_open_sources` (`01`) és az `implement_sources` (`06`) forrás-pont: a bukás `exit 1`
-    (`source-failed:`, `SOURCE-RETRY: 1/3`), a mappa `<ciklus>/plugins/<pont>/attempt-01/<példány>/`."""
+    """E5 — the `cycle_open_sources` (`01`) and `implement_sources` (`06`) source points: the failure is `exit 1`
+    (`source-failed:`, `SOURCE-RETRY: 1/3`), the folder `<cycle>/plugins/<point>/attempt-01/<instance>/`."""
     problems = []
     for point in ("cycle_open_sources", "implement_sources"):
         root, codes = _project(ctx, name=f"new-{point}")
@@ -1075,17 +1073,17 @@ def _src_new_anchors(ctx):
         expect(r, 1, 'source-failed: "01-jira-read"', "SOURCE-RETRY: 1/3", "--attempt 2 --only 01-jira-read",
                problems=problems, label=point)
         if not (root / CYCLE / "plugins" / point / "attempt-01" / "02-kb" / "result.json").is_file():
-            problems.append(f"{point}: a mappa nem `<ciklus>/plugins/{point}/attempt-01/<példány>/`")
+            problems.append(f"{point}: the folder is not `<cycle>/plugins/{point}/attempt-01/<instance>/`")
         r = _run(ctx, root, codes, "--point", point, "--cycle-dir", CYCLE, "--mark-stopped")
         expect(r, 0, problems=problems, label=f"{point} --mark-stopped")
     return done(ctx, problems)
 
 
 def _src_setup_point(ctx):
-    """E14 — a ciklus nélküli `project_setup_sources` (a `/as-project-setup` második futása): `--cycle-dir`
-    nélkül fut, a mappa `specs/project-setup/plugins/project_setup_sources/attempt-01/<példány>/`, a bemenetben
-    nincs `cycle`, a pont fázisa `project_setup`; a bukás `exit 1` (`source-failed:`, a `SOURCE-RETRY` parancsa
-    `--cycle-dir` nélkül), a `--mark-stopped` után a következő hívás új kísérlet, a sikeres futás `exit 0`."""
+    """E14 — the cycle-less `project_setup_sources` (the second run of `/as-project-setup`): it runs without
+    `--cycle-dir`, the folder is `specs/project-setup/plugins/project_setup_sources/attempt-01/<instance>/`, the input
+    has no `cycle`, the point's phase is `project_setup`; the failure is `exit 1` (`source-failed:`, the `SOURCE-RETRY` command
+    without `--cycle-dir`), after `--mark-stopped` the next call is a new attempt, the successful run is `exit 0`."""
     problems = []
     point = "project_setup_sources"
     root, codes = _project(ctx, name="setup-point")
@@ -1093,30 +1091,62 @@ def _src_setup_point(ctx):
     _instance(root, "02-kb", "probe", run=[(point, 20)])
     r = _run(ctx, root, codes, "--point", point)
     expect(r, 1, 'source-failed: "01-design"', "SOURCE-RETRY: 1/3", "--attempt 2 --only 01-design",
-           problems=problems, label="bukás")
+           problems=problems, label="failure")
     if "--cycle-dir" in r.stdout + r.stderr:
-        problems.append("a ciklus nélküli pont parancsában `--cycle-dir` áll")
+        problems.append("the cycle-less point's command holds `--cycle-dir`")
     base = root / "specs" / "project-setup" / "plugins" / point
     inp = base / "attempt-01" / "02-kb" / "input.json"
     if not inp.is_file():
-        problems.append("a mappa nem `specs/project-setup/plugins/project_setup_sources/attempt-01/<példány>/`")
+        problems.append("the folder is not `specs/project-setup/plugins/project_setup_sources/attempt-01/<instance>/`")
     else:
         data = json.loads(inp.read_text(encoding="utf-8"))
         if "cycle" in data or (data.get("point") or {}).get("phase") != "project_setup":
-            problems.append(f"a bemenet: cycle={data.get('cycle')!r}, point={data.get('point')!r}")
+            problems.append(f"the input: cycle={data.get('cycle')!r}, point={data.get('point')!r}")
     expect(_run(ctx, root, codes, "--point", point, "--mark-stopped"), 0, problems=problems, label="--mark-stopped")
     _instance(root, "01-design", "probe", run=[(point, 10)])
     r = _run(ctx, root, codes, "--point", point)
-    expect(r, 0, problems=problems, label="új kísérlet, PASS")
+    expect(r, 0, problems=problems, label="new attempt, PASS")
     if not (base / "attempt-02" / "01-design" / "result.json").is_file():
-        problems.append("a megállás utáni hívás nem az `attempt-02/`-ben futott")
+        problems.append("the call after the stop did not run in `attempt-02/`")
+    return done(ctx, problems)
+
+
+def _question_point(ctx):
+    """The question anchor `brainstorm_sources` (`/as-brainstorm`): `--query` is required there and refused
+    elsewhere; without a cycle, the folder is `.as-brainstorm/plugins/brainstorm_sources/run-NN/<instance>/`, the
+    input carries `point.query` and no `cycle`; every call is a new `run-NN/`; a `FAIL_FATAL` only warns (`exit 0`);
+    with no instance bound the call is `exit 0` too."""
+    problems = []
+    point = "brainstorm_sources"
+    root, codes = _project(ctx, name="question-point")
+    expect(_run(ctx, root, codes, "--point", point), 2, "--query", problems=problems, label="no --query")
+    expect(_run(ctx, root, codes, "--point", point, "--query", "x"), 0, "nincs bekötött", problems=problems,
+           label="none bound")
+    expect(_run(ctx, root, codes, "--point", "after_spec", "--cycle-dir", CYCLE, "--query", "x"), 2,
+           "brainstorm_sources", problems=problems, label="--query elsewhere")
+    _instance(root, "01-conf", "probe", run=[(point, 20)])
+    _instance(root, "02-down", "probe", run=[(point, 30)], settings={"status": "FAIL_FATAL"})
+    r = _run(ctx, root, codes, "--point", point, "--query", "cert renewal")
+    expect(r, 0, "01-conf (probe, command): PASS", "02-down", "figyelmeztetés", problems=problems,
+           label="question, one failing")
+    base = root / ".as-brainstorm" / "plugins" / point
+    expect(_run(ctx, root, codes, "--point", point, "--query", "AD-12"), 0, problems=problems, label="second question")
+    for run, query in (("run-02", "cert renewal"), ("run-03", "AD-12")):
+        inp = base / run / "01-conf" / "input.json"
+        if not inp.is_file():
+            problems.append(f"no `.as-brainstorm/plugins/brainstorm_sources/{run}/01-conf/input.json`")
+            continue
+        data = json.loads(inp.read_text(encoding="utf-8"))
+        pt = data.get("point") or {}
+        if "cycle" in data or pt.get("phase") != "brainstorm" or pt.get("query") != query:
+            problems.append(f"{run}: the input: cycle={data.get('cycle')!r}, point={pt!r}")
     return done(ctx, problems)
 
 
 def _warnings(ctx):
-    """E5b — a válasz `warnings` mezője: `PASS` és `SKIPPED` mellett is `⚠ <példány>: <szöveg>` sor, és a
-    `plugin-run-summary.json`-ban; a `warnings` nélküli válasz a mai módon fut; a nem lista `warnings`
-    érvénytelen válasz (`FAIL_FATAL`)."""
+    """E5b — the response's `warnings` field: with `PASS` and `SKIPPED` too a `⚠ <instance>: <text>` line, and
+    in `plugin-run-summary.json`; a response without `warnings` runs as today; a non-list `warnings` is an
+    invalid response (`FAIL_FATAL`)."""
     problems = []
     root, codes = _project(ctx)
     _instance(root, "01-jira", "probe", run=[("after_spec", 10)], settings={"warnings": ["AD-3: no transition to In Sdd Spec"]})
@@ -1128,26 +1158,26 @@ def _warnings(ctx):
            "⚠ 02-conf: Confluence unreachable — rerun with --only 02-conf", "03-plain (probe, command): PASS",
            problems=problems, label="PASS + SKIPPED warnings")
     if "⚠ 03-plain" in r.stdout + r.stderr:
-        problems.append("a `warnings` nélküli példánynak is van ⚠ sora")
+        problems.append("the instance without `warnings` has a ⚠ line too")
     summ = _result(root, f"{CYCLE}/plugins/after_spec/plugin-run-summary.json")
     got = {x["instance"]: x.get("warnings") for x in summ["results"]}
     if got.get("01-jira") != ["AD-3: no transition to In Sdd Spec"] or got.get("03-plain") != []:
-        problems.append(f"a summary `warnings` mezője: {got}")
+        problems.append(f"the summary's `warnings` field: {got}")
     root2, codes2 = _project(ctx, name="bad-warn")
     _instance(root2, "01-bad", "probe", run=[("after_spec", 10)],
               settings={"raw": json.dumps({"contract": 1, "status": "PASS", "message": "x", "warnings": "oops"})})
     r = _run(ctx, root2, codes2, "--point", "after_spec", "--cycle-dir", CYCLE)
-    expect(r, 2, "01-bad (probe, command): FAIL_FATAL", "warnings", problems=problems, label="érvénytelen warnings")
+    expect(r, 2, "01-bad (probe, command): FAIL_FATAL", "warnings", problems=problems, label="invalid warnings")
     return done(ctx, problems)
 
 
 def _on_fatal_ask(ctx):
-    """E5b — `on_fatal: ask` a `validate_scan`-en: a `FAIL_FATAL` `exit 2` `fatal-ask:` sorral és a három
-    választás parancsaival; az újrapróbálás (`--only`) csak a példányt futtatja, a többi eredménye marad;
-    a folytatás (`--accept-skip … --reason`) a summary-ban `SKIPPED` `user_decision` mezővel és `⚠` sorral;
-    `on_fatal` nélkül a mai megállás; `on_fatal` más ponton figyelmeztetés; érvénytelen érték hiba."""
+    """E5b — `on_fatal: ask` on `validate_scan`: `FAIL_FATAL` is `exit 2` with a `fatal-ask:` line and the
+    commands of the three choices; the retry (`--only`) runs only the instance, the others' results stay;
+    continuing (`--accept-skip … --reason`) gives `SKIPPED` in the summary with a `user_decision` field and a `⚠` line;
+    without `on_fatal` today's stop; `on_fatal` on another point is a warning; an invalid value is an error."""
     problems = []
-    # 1. újrapróbálás
+    # 1. retry
     root, codes = _project(ctx, name="ask-retry")
     _instance(root, "01-review", "probe", run=[("validate_scan", 10)], settings={"status": "FAIL_FATAL"}, on_fatal="ask")
     _instance(root, "02-lint", "probe", run=[("validate_scan", 20)])
@@ -1158,47 +1188,47 @@ def _on_fatal_ask(ctx):
     before = len(_log(root))
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--only", "01-review")
     expect(r, 0, "01-review (probe, command): PASS", "02-lint (probe, command): PASS",
-           problems=problems, label="ask: újrapróbálás")
+           problems=problems, label="ask: retry")
     again = [ln.split()[0] for ln in _log(root)[before:]]
     if again != ["01-review"]:
-        problems.append(f"az újrapróbálás nem csak a példányt futtatta: {again}")
-    # 2. folytatás nélküle
+        problems.append(f"the retry did not run only the instance: {again}")
+    # 2. continuing without it
     root, codes = _project(ctx, name="ask-skip")
     _instance(root, "01-review", "probe", run=[("validate_scan", 10)], settings={"status": "FAIL_FATAL"}, on_fatal="ask")
     _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--accept-skip", "01-review")
-    expect(r, 2, "--reason", problems=problems, label="--accept-skip ok nélkül")
+    expect(r, 2, "--reason", problems=problems, label="--accept-skip without a reason")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--accept-skip", "01-review",
              "--reason", "Confluence down, review later")
     expect(r, 0, "⚠ 01-review", "Confluence down, review later", problems=problems, label="--accept-skip")
     summ = _result(root, f"{ROUND}/plugins/validate_scan/plugin-run-summary.json")
     res = summ["results"][0]
     if res["status"] != "SKIPPED" or (res.get("user_decision") or {}).get("status") != "FAIL_FATAL":
-        problems.append(f"a summary: {res}")
+        problems.append(f"the summary: {res}")
     r = _run(ctx, root, codes, "--point", "after_validate", "--round-dir", ROUND, "--accept-skip", "01-review",
              "--reason", "x")
-    expect(r, 2, "validate_scan", problems=problems, label="--accept-skip más ponton")
-    # 3. on_fatal nélkül: a mai megállás
+    expect(r, 2, "validate_scan", problems=problems, label="--accept-skip on another point")
+    # 3. without on_fatal: today's stop
     root, codes = _project(ctx, name="ask-none")
     _instance(root, "01-review", "probe", run=[("validate_scan", 10)], settings={"status": "FAIL_FATAL"})
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 2, problems=problems, label="on_fatal nélkül")
+    expect(r, 2, problems=problems, label="without on_fatal")
     if "fatal-ask:" in r.stdout:
-        problems.append("`on_fatal` nélkül is `fatal-ask:` sor jött")
+        problems.append("a `fatal-ask:` line came even without `on_fatal`")
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND, "--accept-skip", "01-review",
              "--reason", "x")
-    expect(r, 2, "01-review", problems=problems, label="--accept-skip `on_fatal: ask` nélkül")
-    # 4. más pont, érvénytelen érték
+    expect(r, 2, "01-review", problems=problems, label="--accept-skip without `on_fatal: ask`")
+    # 4. another point, invalid value
     _instance(root, "02-other", "probe", run=[("after_spec", 10)], on_fatal="ask")
     _instance(root, "03-bad", "probe", run=[("validate_scan", 30)], on_fatal="maybe")
     r = _run(ctx, root, codes, "list", script="plugin_loader.py")
-    expect(r, 0, "on_fatal: ask", "validate_scan", "stop | ask", problems=problems, label="plugin-fa")
+    expect(r, 0, "on_fatal: ask", "validate_scan", "stop | ask", problems=problems, label="plugin tree")
     return done(ctx, problems)
 
 
 def _skip_in_ci_model(ctx):
-    """E5b — a CI-ben (`CI=true`) a `skip_in_ci: true` `mcp` példány modellhívás nélkül `SKIPPED` (nincs
-    `exit 3`); a CI-n kívül, és `skip_in_ci` nélkül a CI-ben is, hívást kér (`exit 3`)."""
+    """E5b — on CI (`CI=true`) an `mcp` instance with `skip_in_ci: true` is `SKIPPED` without a model call (no
+    `exit 3`); outside CI, and on CI without `skip_in_ci`, it asks for a call (`exit 3`)."""
     problems = []
     root, codes = _project(ctx)
     _code(codes, "mcp", typ="mcp")
@@ -1209,7 +1239,7 @@ def _skip_in_ci_model(ctx):
     _code(codes, "mcp", typ="mcp")
     _instance(root, "01-review", "mcp", run=[("validate_scan", 10)], settings={"skip_in_ci": True})
     r = _run(ctx, root, codes, "--point", "validate_scan", "--round-dir", ROUND)
-    expect(r, 3, problems=problems, label="CI nélkül")
+    expect(r, 3, problems=problems, label="without CI")
     root, codes = _project(ctx, name="ci-no-flag")
     _code(codes, "mcp", typ="mcp")
     _instance(root, "01-review", "mcp", run=[("validate_scan", 10)], settings={"skip_in_ci": False})
@@ -1218,8 +1248,32 @@ def _skip_in_ci_model(ctx):
     return done(ctx, problems)
 
 
+def _training_qf_model_skip(ctx):
+    """In a training installation a quick-flow cycle (`spec-plan.md`, no `plan.md`) runs only the `command`
+    instances of `validate_scan`: an `mcp` instance is `SKIPPED` without a model call (no `exit 3`); the same
+    instance in a full-flow cycle (`plan.md`) still asks for the call."""
+    from .t0scripts import _ta_tools
+    problems = []
+    tools = _ta_tools(ctx, True)
+    for name, files, code in (("qf", ("spec-plan.md",), 0), ("full", ("spec-plan.md", "plan.md"), 3)):
+        root, codes = _project(ctx, name=name)
+        for f in files:
+            (root / "specs" / "cycle-01-x" / f).write_text("# x\n", encoding="utf-8")
+        _code(codes, "mcp", typ="mcp")
+        _instance(root, "01-review", "mcp", run=[("validate_scan", 10)])
+        full = dict(os.environ, **GIT_ENV)
+        for k in CI_ENV_KEYS:
+            full.pop(k, None)
+        full["AS_PLUGIN_CODE_DIR"] = str(codes)
+        r = ctx.run([sys.executable, str(tools / "plugin-run.py"), "--point", "validate_scan", "--round-dir", ROUND],
+                    cwd=root, env=full, stdin_devnull=True, timeout=120)
+        expect(r, code, *(("01-review (mcp, mcp): SKIPPED",) if code == 0 else ()), problems=problems,
+               label=f"training, {name} cycle")
+    return done(ctx, problems)
+
+
 def _training_user_skip(ctx):
-    """E5b — a `training-round.py` `plugin_items` a `user_decision`-ös `SKIPPED` példányt nem veszi bukottnak."""
+    """E5b — `plugin_items` of `training-round.py` does not take a `SKIPPED` instance with `user_decision` as failed."""
     import importlib.util
     problems = []
     spec = importlib.util.spec_from_file_location("_trr", SCRIPTS / "training-round.py")
@@ -1235,7 +1289,7 @@ def _training_user_skip(ctx):
         encoding="utf-8")
     bad, items = mod.plugin_items(rd)
     if bad or items:
-        problems.append(f"a `user_decision`-ös SKIPPED bukottként áll: {bad} {items}")
+        problems.append(f"the `SKIPPED` with `user_decision` stands as failed: {bad} {items}")
     return done(ctx, problems)
 
 
@@ -1244,8 +1298,8 @@ RM_FIELD = "**Források — a ciklus bemenete:**\n- 01-jira-read: AD-1 Epic — 
 
 
 def _src1_roadmap(ctx):
-    """E6 — `SRC1` a roadmap-blokkon: futott `cycle_open_sources` mellett a ciklus blokkjának *Források* mezője
-    nélkül Must fix (`--temp-only`); a mezővel zöld; futás nélkül álló mező Must fix."""
+    """E6 — `SRC1` on the roadmap block: with a `cycle_open_sources` that ran, without the `Források` field of the
+    cycle's block Must fix (`--temp-only`); with the field green; a field standing without a run is Must fix."""
     problems = []
     root = _src1_project(ctx, [])
     d = root / CYCLE / "plugins" / "cycle_open_sources" / "attempt-01" / "01-jira-read"
@@ -1253,18 +1307,18 @@ def _src1_roadmap(ctx):
     (d / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "x"}), encoding="utf-8")
     rm = root / "specs" / "roadmap.md"
     rm.write_text(ROADMAP_HEAD + "## Cycle 02 — z\n\n" + RM_FIELD, encoding="utf-8")
-    expect(_src1(ctx, root), 1, "SRC1", "01-jira-read", "roadmap.md", problems=problems, label="mező nélkül")
+    expect(_src1(ctx, root), 1, "SRC1", "01-jira-read", "roadmap.md", problems=problems, label="without the field")
     rm.write_text(ROADMAP_HEAD + RM_FIELD, encoding="utf-8")
-    expect(_src1(ctx, root), 0, problems=problems, label="mezővel")
+    expect(_src1(ctx, root), 0, problems=problems, label="with the field")
     import shutil
     shutil.rmtree(root / CYCLE / "plugins")
-    expect(_src1(ctx, root), 1, "SRC1", "cycle_open_sources", problems=problems, label="mező futás nélkül")
+    expect(_src1(ctx, root), 1, "SRC1", "cycle_open_sources", problems=problems, label="field without a run")
     return done(ctx, problems)
 
 
 def _src1_implement(ctx):
-    """E6 — `SRC1` a `07` kapujában: futott `implement_sources` mellett a `check-log.md` *Források* alszakasza
-    nélkül bukás, a példány sorával rendben; futás nélkül nincs mit mérni."""
+    """E6 — `SRC1` in the gate of `07`: with an `implement_sources` that ran, without the `Források` subsection of
+    `check-log.md` a failure, with the instance's row all right; without a run there is nothing to measure."""
     import importlib.util
     problems = []
     sys.path.insert(0, str(SCRIPTS))
@@ -1291,27 +1345,27 @@ def _src1_implement(ctx):
     rep = Rep()
     mod.check_implement_sources(cyc, rep, "close")
     if rep.bad_msgs:
-        problems.append(f"futás nélkül is bukás: {rep.bad_msgs}")
+        problems.append(f"a failure even without a run: {rep.bad_msgs}")
     d = cyc / "plugins" / "implement_sources" / "attempt-01" / "01-kb"
     d.mkdir(parents=True)
     (d / "result.json").write_text(json.dumps({"contract": 1, "status": "PASS", "message": "x"}), encoding="utf-8")
     rep = Rep()
     mod.check_implement_sources(cyc, rep, "close")
     if not rep.bad_msgs or "01-kb" not in rep.bad_msgs[0]:
-        problems.append(f"a napló nélkül nincs SRC1 bukás: {rep.bad_msgs}")
+        problems.append(f"without the log there is no SRC1 failure: {rep.bad_msgs}")
     log.write_text("# check-log\n\n## Források — kódolási szabályok\n\n- 01-kb: Coding standard — https://wiki/cs\n",
                    encoding="utf-8")
     rep = Rep()
     mod.check_implement_sources(cyc, rep, "close")
     if rep.bad_msgs or not rep.ok_msgs:
-        problems.append(f"a példány sorával is bukás: {rep.bad_msgs}")
+        problems.append(f"a failure even with the instance's row: {rep.bad_msgs}")
     return done(ctx, problems)
 
 
 def _cycle_sources_reader(ctx):
-    """E6 — a `cycle-sources.md` olvasója (`doc_parsers.cycle_sources`): a két tábla magyar és angol fejléccel,
-    a szerep nyelvfüggetlen kulccsal, a helyőrző sor kimarad; hiányzó fájl → None; a `01` sablonja (hu, en)
-    üres táblákat ad."""
+    """E6 — the reader of `cycle-sources.md` (`doc_parsers.cycle_sources`): the two tables with Hungarian and English headers,
+    the role with a language-independent key, the placeholder row left out; missing file → None; the template of `01` (hu, en)
+    gives empty tables."""
     sys.path.insert(0, str(SCRIPTS))
     import doc_parsers as dp
     problems = []
@@ -1323,31 +1377,31 @@ def _cycle_sources_reader(ctx):
           "| AD-7 | Story | Export | given |\n\n## Given pages\n\n| URL | title | purpose | phase |\n|---|---|---|---|\n")
     got = dp.cycle_sources(hu)
     if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-1", "main"), ("AD-2", "child")]:
-        problems.append(f"hu Jira-tábla: {got['jira']}")
+        problems.append(f"hu Jira table: {got['jira']}")
     if [(r["url"], r["phase"]) for r in got["pages"]] != [("https://x.atlassian.net/wiki/spaces/KB/pages/1", "02")]:
-        problems.append(f"hu oldal-tábla: {got['pages']}")
+        problems.append(f"hu page table: {got['pages']}")
     got = dp.cycle_sources(en)
     if [(r["key"], r["role"]) for r in got["jira"]] != [("AD-7", "given")] or got["pages"]:
         problems.append(f"en: {got}")
     c = ctx.workdir / "specs" / "cycle-03-x"
     c.mkdir(parents=True)
     if dp.cycle_sources(c) is not None:
-        problems.append("hiányzó fájlra nem None")
+        problems.append("not None for a missing file")
     (c / "cycle-sources.md").write_text(hu, encoding="utf-8")
     if len((dp.cycle_sources(c) or {}).get("jira") or []) != 2:
-        problems.append("a mappa útjával nem olvas")
+        problems.append("it does not read with the folder's path")
     for lang in ("hu", "en"):
         text = (SCRIPTS.parent / "lang" / lang / "01-add-cycles.md").read_text(encoding="utf-8")
         tpl = text.split("<!-- ANCHOR:cycle-sources-sablon -->", 1)[-1].split("<!-- ANCHOR:", 1)[0]
         if dp.cycle_sources(tpl) != {"jira": [], "pages": []}:
-            problems.append(f"{lang}: a sablon nem üres táblákat ad")
+            problems.append(f"{lang}: the template does not give empty tables")
     return done(ctx, problems)
 
 
 def _reference_pointers(ctx):
-    """E7 — a `conventions.md` két új referencia-sora: a `knowledge_base_pointer` és a
-    `confluence_publish_target` a mutatót adja (hu és en címke), `nincs` / `none` / `undecided` / `—` /
-    helyőrző mellett None; a sablon (hu, en) és a `00` interjúja (hu, en) a két sort tartalmazza."""
+    """E7 — the two new reference rows of `conventions.md`: `knowledge_base_pointer` and
+    `confluence_publish_target` give the pointer (hu and en label), with `nincs` / `none` / `undecided` / `—` /
+    a placeholder None; the template (hu, en) and the interview of `00` (hu, en) contain the two rows."""
     sys.path.insert(0, str(SCRIPTS))
     import doc_parsers as dp
     problems = []
@@ -1356,8 +1410,8 @@ def _reference_pointers(ctx):
     hu = (f"# K\n\n## Projekt referenciák\n\n- **LLD (Low Level Design):** docs/lld.md\n"
           f"- **Céges tudásbázis:** {kb} — kódolási standardok\n"
           f"- **Generált dokumentumok a Confluence-ben:** <{target}> — a doc-sync célja\n")
-    # a szakaszcímet a telepített nyelven keresi (a forrásfa magyar, mint az `lld_pointer`-nél): az angol
-    # címkéket ezért a magyar cím alatt méri
+    # it looks for the section title in the installed language (the source tree is Hungarian, as for `lld_pointer`): so it
+    # measures the English labels under the Hungarian title
     en = (f"# C\n\n## Projekt referenciák\n\n- **Company knowledge base:** `{kb}` — standards\n"
           f"- **Generated docs in Confluence:** {target}\n")
     for label, text in (("hu", hu), ("en", en)):
@@ -1366,53 +1420,53 @@ def _reference_pointers(ctx):
     for value in ("nincs — még nincs tudásbázis", "none — not yet", "undecided", "—", "_(egy URL)_", ""):
         text = f"# K\n\n## Projekt referenciák\n\n- **Céges tudásbázis:** {value}\n- **Generált dokumentumok a Confluence-ben:** {value}\n"
         if dp.knowledge_base_pointer(text) is not None or dp.confluence_publish_target(text) is not None:
-            problems.append(f"`{value}` mellett nem None")
+            problems.append(f"not None with `{value}`")
     if dp.knowledge_base_pointer("# K\n\n## Projekt referenciák\n\n- **LLD:** x\n") is not None:
-        problems.append("hiányzó sorra nem None")
+        problems.append("not None for a missing row")
     root = SCRIPTS.parent
     for rel, needles in (("lang/hu/00-project-setup.md", ("**Céges tudásbázis:**", "**Generált dokumentumok a Confluence-ben:**")),
                          ("lang/en/00-project-setup.md", ("**Company knowledge base:**", "**Generated docs in Confluence:**")),
-                         # a referencia-kérdéseket a beállítás motorja teszi fel (a `00` skill vékony közvetítő)
+                         # the reference questions are asked by the setup engine (the `00` skill is a thin relay)
                          ("scripts/setup-engine.py", ("Céges tudásbázis", "Generált dokumentumok a Confluence-ben",
                                                       "Company knowledge base", "Generated docs in Confluence"))):
         text = (root / rel).read_text(encoding="utf-8")
         for n in needles:
             if n not in text:
-                problems.append(f"{rel}: nincs benne {n}")
+                problems.append(f"{rel}: {n} is not in it")
     return done(ctx, problems)
 
 
 def _secret_identifier(ctx):
-    """A titok- és paraméternevek azonosítóját az `/as-project-setup` minden pluginnál megkérdezi
-    (`<AZONOSÍTÓ>_<NÉV>`, sorszám nélkül): a `00` skillje (hu, en) kimondja, a pluginok
-    `setup.json`-ja nem javasol sorszámos nevet, és minden `*_env` beállításuk `secret-name` kérdés (a közös
-    azonosító-kérdés ezekre fut)."""
+    """`/as-project-setup` asks the identifier of the secret and parameter names for every plugin
+    (`<IDENTIFIER>_<NAME>`, without a sequence number): the `00` skill (hu, en) states it, the plugins'
+    `setup.json` does not suggest a numbered name, and every `*_env` setting of theirs is a `secret-name` question (the common
+    identifier question runs on these)."""
     problems = []
     root = SCRIPTS.parent
-    # az azonosító-kérdést a `./alespec plugin setup` teszi fel, minden pluginnál (a `00` skill már nem)
+    # the identifier question is asked by `./alespec plugin setup`, for every plugin (no longer by the `00` skill)
     keys = json.loads((root / "lang" / "status-keys.json").read_text(encoding="utf-8"))
     for lang in ("hu", "en"):
         if not all(keys[lang]["ui"].get(k) for k in ("plc_ident_label", "plc_ident_help")):
-            problems.append(f"status-keys {lang}: nincs benne az azonosító-kérdés")
+            problems.append(f"status-keys {lang}: the identifier question is not in it")
     if "identifier" not in (root / "scripts" / "alespec_plugin_cli.py").read_text(encoding="utf-8"):
-        problems.append("alespec_plugin_cli.py: nem kérdezi az azonosítót")
+        problems.append("alespec_plugin_cli.py: does not ask for the identifier")
     schemas = sorted((root / "plugins").glob("*/setup.json"))
     if len(schemas) != len(list((root / "plugins").glob("*/plugin.json"))):
-        problems.append("nem minden gyári pluginnak van `setup.json`-ja")
+        problems.append("not every factory plugin has a `setup.json`")
     for sp in schemas:
         schema = json.loads(sp.read_text(encoding="utf-8"))
         settings = json.loads((sp.parent / "plugin.json").read_text(encoding="utf-8"))["defaults"]["plugin_settings"]
         secret_qs = {q["id"]: q for q in schema["questions"] if q["type"] == "secret-name"}
         for q in secret_qs.values():
             if re.search(r"\d", q.get("suffix", "")):
-                problems.append(f"{sp.parent.name}: sorszámos titoknév-végződés: {q['suffix']}")
+                problems.append(f"{sp.parent.name}: numbered secret-name suffix: {q['suffix']}")
         for key in settings:
             if key.endswith("_env") and key not in secret_qs:
-                problems.append(f"{sp.parent.name}: a `{key}` nem `secret-name` kérdés")
+                problems.append(f"{sp.parent.name}: `{key}` is not a `secret-name` question")
         for lang in ("hu", "en"):
             text = (sp.parent / "lang" / lang / "setup.json").read_text(encoding="utf-8")
             if re.search(r"<NN>_|_<NN>|\b[A-Z][A-Z_]*_\d\d_[A-Z]", text):
-                problems.append(f"{sp.parent.name} ({lang}): sorszámos titoknév-javaslat")
+                problems.append(f"{sp.parent.name} ({lang}): numbered secret-name suggestion")
     return done(ctx, problems)
 
 
@@ -1448,10 +1502,12 @@ CASES = [
     ("analyze-gate-check/src1-two-instances-retry", _src1_two_instances_retry),
     ("plugin-run/source-point-new-anchors", _src_new_anchors),
     ("plugin-run/source-point-project-setup", _src_setup_point),
+    ("plugin-run/question-point-brainstorm", _question_point),
     ("plugin-run/secret-identifier", _secret_identifier),
     ("plugin-run/warnings", _warnings),
     ("plugin-run/on-fatal-ask", _on_fatal_ask),
     ("plugin-run/skip-in-ci-model", _skip_in_ci_model),
+    ("plugin-run/training-quick-flow-model-skip", _training_qf_model_skip),
     ("training-round/user-decision-skip", _training_user_skip),
     ("analyze-gate-check/src1-roadmap", _src1_roadmap),
     ("validate-gate-check/src1-implement-sources", _src1_implement),    ("doc-parsers/cycle-sources", _cycle_sources_reader),    ("doc-parsers/reference-pointers", _reference_pointers),

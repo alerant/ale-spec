@@ -1,6 +1,6 @@
 # Common rules of the developer skills (`asdev-*`)
 
-Every `asdev-` skill reads this file in its first step. It holds only what the eight skills
+Every `asdev-` skill reads this file in its first step. It holds only what the nine skills
 share and the meta-prompt does not; **the rules of a round** (the two stages, the
 Documentation section, the statuses, the status table, the checklist, the release procedure)
 **live in `improvements/meta-improve-prompts.md` and `improvements/framework-development.md`**
@@ -73,8 +73,8 @@ takes over. Therefore:
 | the bug-fix lists | `improvements/improvement-cycles/bugfix-<YYYY-MM-DD>-<slug>.md` + `-tasks.md` |
 | the branch | `improve-listNN[.M]`, for a bug fix `bugfix/<slug>` |
 | the status table | `improvements/improvement-status.md` — `python3 improvements/scripts/improvement-status.py` (`--check`) |
-| the gates | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <list>`, `can-merge <list>` (also asks for a green framework-test run of the plan's type for this list), `issues <list>` (the issue URLs of the header's `Source:` / `Forrás:` line), `release-issues <tag>` (the issues of the rounds merged since the tag, for the "Fixed issues" section of the release notes) |
-| the framework tests | `python3 tests/run-framework-test.py --auto --plan <list>` — by the plan's `type:`: `auto` = T0 + T1 + T1′ (token-free), `e2e` = the same + the end-to-end run (`--dry-run`: the layers, the chain and the estimate) — `framework-development.md` 6. |
+| the gates | `python3 improvements/scripts/improvement-gate.py next-number [--under N]`, `can-implement <list>`, `can-merge <list>` (also asks for a green **targeted** framework-test run for this list, based on the round's starting commit — with a `type: e2e` plan including the end-to-end run), `issues <list>` (the issue URLs of the header's `Source:` / `Forrás:` line), `release-issues <tag>` (the issues of the rounds merged since the tag, for the "Fixed issues" section of the release notes) |
+| the framework tests | `python3 tests/run-framework-test.py --auto --plan <list>` — the **targeted** run: only the T0 / T1 / T1′ cases that the round's diff (since `git merge-base HEAD main`) can affect, token-free; with a `type: e2e` plan + the end-to-end run (`--dry-run`: the selected cases, each with its reason). The full matrix (`--type auto`) and `--type e2e` are manual runs, not needed to close a round — `framework-development.md` 6. |
 | the meta-prompt | `improvements/meta-improve-prompts.md` (the rules); the history of the rounds: `improvements/meta-improve-history-hu.md` (read it only by search, never whole) |
 | the description of the process | `improvements/framework-development.md` |
 | the checking agent | `improvement-validator` (`improvements/improvement-prompts/agents/`) |
@@ -113,6 +113,13 @@ Where the token lives and how to read it is in the meta-prompt's "GitHub release
 (the `gh_token` function, `secrets/gh-api-key`, one entry per repository: `ale-spec:`,
 `ale-spec-test:`); **never** print, copy or put the token's value into a command-line
 argument.
+
+**The trial repository** (`ale-spec-test:`): `alerant/ale-spec-test`, the throwaway repository of the cycle trials
+(`asdev-cycle-trial`, 8.). Only `improvements/scripts/cycle-trial.py` uses its token — through `GIT_ASKPASS`, a `curl`
+config on standard input and a `gh` configuration of the trial project's own (`GH_CONFIG_DIR`), never on a command
+line. Its rights: Contents RW, Pull requests RW, Commit statuses RW, Workflows RW, Actions R, Metadata R (no Issues, no
+Administration — `main` has no branch protection). Everything in a trial is the skill's own work: the reset, the pushes,
+the PRs, the merge and the trial project's `local.env` need no confirmation (the User's decision, 2026-12-10).
 
 The skills that call GitHub: `asdev-create-spec-from-issue` (reading, label, comment, closing
 an irrelevant issue), `asdev-create-improvement-spec` (only with an issue source: the
@@ -177,17 +184,18 @@ gate reads the `## ` titles):
 ````markdown
 ### 6.1 Testing
 
-<which type and why; which skip is exempted — with the output of `tests/run-framework-test.py --auto --dry-run
---plan <list>` (the layers and the estimate)>
+<which skip is exempted, and why; the round closes with the targeted run — the cases its diff
+can affect (`tests/run-framework-test.py --auto --dry-run --plan <list>` lists them with the
+reasons once the packages exist)>
 
 ```framework-test
-type: auto            # auto = T0 + T1 + T1′ (token-free) | e2e = the same + the end-to-end run (only on request)
+type: targeted        # targeted = the cases of the round's diff (token-free) | e2e = the same + the end-to-end run
 skip_exemptions: []   # - name: <case> / reason: <reason>
 ```
 
-`type: e2e` only at the User's request: the end-to-end run costs tokens (at most 2.30 USD, a
-step's retry at most 1 USD more, ~20 minutes), so by default the round closes with the
-token-free layers.
+Whether a development cycle is tried out (the end-to-end run, or a live cycle with
+`asdev-cycle-trial`) is not decided here: the implementing skill asks the User at the end of the
+round. `type: e2e` goes into the block only if the User answered so then.
 ````
 
 **The `-tasks.md`** in both:
@@ -210,8 +218,40 @@ concepts in the `docs/hu` and `docs/en` trees, on the landing pages (`README.md`
 `improvements/framework-development.md` and in the meta-prompt; a page that is not affected is
 stated too, marked "measured".
 
+**Every decision gets its rows in the same step.** A new or rewritten decision — at the intake, and just as much
+when the specification is extended later in the session (a new question, a new decision) — gets its rows in the
+Documentation section in the same step, from a `grep` measure; a decision without an effect gets a
+"measured: not affected" row naming it. "The implementation will measure it" is not a row. The User does not have
+to ask for it. The gate measures it: `improvement-gate.py doc-check <list>` blocks on a decision of section 3 without
+a row (a range `LNN-D29`–`LNN-D32` counts), `can-implement` calls it, and `can-merge` blocks on an affected row
+whose page did not change in the round's diff. The rule holds for the lists in specification, validated or in
+implementation; a closed round is the past.
+
 ## 7. Closing message
 
 Every skill ends with a short message: what was made (files, commit), and **the exact next
 command**. **Only a successful close of `asdev-validate-improvement` recommends `/clear`**
 (before execution, so that `impl` starts with a fresh context); the other skills do not.
+
+## 8. The cycle trial — the test LLD
+
+Whenever an asdev skill recommends or starts a **cycle trial** (the closing question of
+`asdev-impl-improvement-from-spec`, or a live trial a list's decisions name), it **offers** that the trial runs from
+the **test LLD**: `tests/test-LLD.md` — the low-level design of the M1 order-service module (its API, the rules
+M1-R1–R7, three cycles with acceptance criteria, defaults, test levels, open questions). The file is part of the
+asdev tooling, not of the product: it is not installed, and nothing under `prompts/` names it. Its master copy lives
+in Confluence (the LLD's header says where); the repository's file is the mirror the trial gives to the trial
+project.
+
+The offer is one question with a recommendation (common rule 2.), and the User decides:
+
+- **how many cycles** — 1. the core (orders in memory, M2 called), 2. wiring M2 / M3, 3. the cancellation;
+- **which steps** — e.g. only `01`–`04`, or the whole cycle (`00`–`08`).
+
+The default recommendation: **the first cycle, up to the phases the round touched** (a changed planning phase →
+up to that phase; a change of the cycle end → the whole cycle). The answer goes into the Log. The Haiku end-to-end
+run (`--type e2e`) keeps its own input (the `textkit` example), unless the User picks the LLD for it too at this
+question. How the trial runs is the job of `/asdev-cycle-trial` (agreement, fresh clone of the empty trial
+repository, installation, the `/as-` commands with answer sheets, a protocol with the durations and the errors,
+sweeping back).
+

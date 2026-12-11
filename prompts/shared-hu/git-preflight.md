@@ -31,7 +31,7 @@ A script egyszer, gépiesen méri a munkafát (a No-VCS jelölőt, a worktree-he
 | `foreign-cycle` | a HEAD egy másik, le nem zárt ciklus ágán áll | **döntési kapu (PW3)** — lent |
 | `resume` | a HEAD már a saját ciklus ágán áll | folytatás: `git switch -c`, `git switch` és `git pull` **tilos**, nem figyelmeztetsz |
 | `push-first` | push-olatlan commit a fő ágon | kérd meg a felhasználót, hogy rendezze (push / áthelyezés), és várd meg; `git pull` és leágazás csak utána |
-| `pull` | a fő ág nem friss | `git pull --ff-only`, utána mehet a leágazás |
+| `pull` | a fő ág nem friss | `python3 <platform-scripts-mappa>/git-preflight.py --pull` (`git pull --ff-only`, amely visszaírja a helyi titokfájlt, ha a pull törölné), utána mehet a leágazás |
 | `branch` | tiszta, friss fő ág (vagy linked worktree leválasztott HEAD-del, friss `origin/<fő ág>`-on) | mehet a leágazás — a ciklus ágát a fázis nyitja meg a saját logikája szerint (a `00` azonnal, az `01` a ciklusnév meghatározása UTÁN — BD5) |
 | `detached` | leválasztott HEAD idegen helyen | add tovább a javaslatot, és várd meg a felhasználó döntését |
 

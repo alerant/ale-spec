@@ -7,7 +7,7 @@
     },
     "server": {
       "label": "MCP server",
-      "help": "The server's name as configured on this platform (e.g. in .mcp.json). Login belongs to the server; nothing goes into .alespec-secrets/."
+      "help": "The server's name (e.g. in .mcp.json) — the same on every agent of the project; a client prefix such as the Claude connector's \"claude.ai Atlassian\" is found by it too. Login belongs to the server; nothing goes into .alespec-secrets/. Right after this answer the setup checks it on the project's agents, and if it is missing or you are not signed in, it tells you how to fix it."
     },
     "tools": {
       "label": "Tools",
@@ -38,5 +38,39 @@
       "help": "Yes when the server needs a personal login (OAuth) that CI does not have."
     }
   },
-  "check": "The model does the check of an mcp instance (the runner says so): the server's tools are visible and every element of tools is among them."
+  "check": "The model does the check of an mcp instance (the runner says so): the server's tools are visible and every element of tools is among them.",
+  "prereq": {
+    "head": "MCP server `{server}` on {agent}:",
+    "connected": "added, signed in (connected)",
+    "added": "added, signed in",
+    "added_login_unknown": "added — the sign-in cannot be seen from the command line",
+    "needs_login": "added, but you are not signed in",
+    "not_connected": "added, but it does not connect (sign in, or check the address)",
+    "not_added": "not added",
+    "disabled": "added, but disabled",
+    "no_cli_check": "cannot be checked from the command line (check it in the agent)",
+    "cli_missing": "the `{exe}` command line is not on this machine",
+    "list_failed": "`{exe} mcp list` did not answer",
+    "todo_head": "To do — in ANOTHER terminal, in the project root ({root}):",
+    "step_cli": "install the {platform} command line and sign in to it",
+    "step_add": "add the server: {cmd}",
+    "step_add_ide": "add the server `{server}` in the agent's MCP settings",
+    "step_login": "sign in: {how}",
+    "login_claude": "start `claude` here, type `/mcp`, choose `{server}` → Authenticate, and finish it in the browser",
+    "login_copilot": "start `copilot` here, type `/mcp`, and sign in to `{server}` in the browser window it opens (if it is already signed in, nothing to do)",
+    "login_ide": "in the agent, sign in to `{server}` once with your own account",
+    "url_placeholder": "the server's address",
+    "wait": "When it is done, press Enter to check again (s = skip, do it later; q = quit):",
+    "wait_unknown": "When you have signed in, press Enter to go on (s = skip, sign in later; q = quit):",
+    "checking": "Checking the MCP server `{server}` on {agent}…",
+    "checking_all": "not found by name — `{exe} mcp list` checks every server's connection, this can take a minute…",
+    "wait_probe": "When you have signed in, press Enter to go on (t = test the sign-in with one {agent} call, about half a minute; s = skip, sign in later; q = quit):",
+    "probing": "Testing the sign-in with one {agent} call (about half a minute)…",
+    "probe_ok": "signed in — the test call reached the server",
+    "probe_fail": "the test call did not reach the server: {why}",
+    "probe_timeout": "the call did not finish in 3 minutes",
+    "probe_no_answer": "no clear answer from the agent",
+    "probe_unsupported": "the test call works only with Copilot",
+    "skipped": "Skipped — the instance is set up, it works on {agent} once these are done."
+  }
 }

@@ -1,0 +1,238 @@
+$ mvn -q verify -Dgroups=integration '-Dtest=OrderApiTest#m1_1_06_listNewestFirst' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:33:30
+# exit: 1 (4.6 s)
+
+08:33:32.205 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.tariffchange.order.api.OrderApiTest]: OrderApiTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+08:33:32.343 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.tariffchange.order.OrderServiceApplication for test class org.example.tariffchange.order.api.OrderApiTest
+{"@timestamp":"2026-12-10T08:33:32.634206065+01:00","@version":"1","message":"Starting OrderApiTest using Java 21.0.13 with PID 1369668 (started by adam in /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:32.637419519+01:00","@version":"1","message":"No active profile set, falling back to 1 default profile: \"default\"","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.739966791+01:00","@version":"1","message":"Initializing Spring TestDispatcherServlet ''","logger_name":"org.springframework.boot.test.mock.web.SpringBootMockServletContext","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.741184049+01:00","@version":"1","message":"Initializing Servlet ''","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.753389021+01:00","@version":"1","message":"Exposing 2 endpoints beneath base path '/actuator'","logger_name":"org.springframework.boot.actuate.endpoint.web.EndpointLinksResolver","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.763881899+01:00","@version":"1","message":"Completed initialization in 20 ms","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.841116719+01:00","@version":"1","message":"Started OrderApiTest in 1.406 seconds (process running for 2.047)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:33.902671971+01:00","@version":"1","message":"order-service started version=0.1.0 pricing=off","logger_name":"org.example.tariffchange.order.StartupLogger","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:34.450996836+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0001 customerId=C-1001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:34.496110037+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0002 customerId=C-1002","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:34.499790063+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0003 customerId=C-1001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:34.503292196+01:00","@version":"1","message":"ORDER_ACCEPTED orderId=ORD-0004 customerId=C-1001","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:34.508732063+01:00","@version":"1","message":"ORDERS_LISTED customerId=C-1001 count=3","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+
+MockHttpServletRequest:
+      HTTP Method = POST
+      Request URI = /api/v1/orders
+       Parameters = {}
+          Headers = [Content-Type:"application/json;charset=UTF-8", Content-Length:"79"]
+             Body = { "customerId": "C-1001", "phoneNumber": "999000001", "targetTariff": "LARGE" }
+    Session Attrs = {}
+
+Handler:
+             Type = org.example.tariffchange.order.api.OrderController
+           Method = org.example.tariffchange.order.api.OrderController#create(String)
+
+Async:
+    Async started = false
+     Async result = null
+
+Resolved Exception:
+             Type = null
+
+ModelAndView:
+        View name = null
+             View = null
+            Model = null
+
+FlashMap:
+       Attributes = null
+
+MockHttpServletResponse:
+           Status = 201
+    Error message = null
+          Headers = [Content-Type:"application/json"]
+     Content type = application/json
+             Body = {"orderId":"ORD-0001","customerId":"C-1001","phoneNumber":"999000001","targetTariff":"LARGE","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"}
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []
+
+MockHttpServletRequest:
+      HTTP Method = POST
+      Request URI = /api/v1/orders
+       Parameters = {}
+          Headers = [Content-Type:"application/json;charset=UTF-8", Content-Length:"79"]
+             Body = { "customerId": "C-1002", "phoneNumber": "999000005", "targetTariff": "SMALL" }
+    Session Attrs = {}
+
+Handler:
+             Type = org.example.tariffchange.order.api.OrderController
+           Method = org.example.tariffchange.order.api.OrderController#create(String)
+
+Async:
+    Async started = false
+     Async result = null
+
+Resolved Exception:
+             Type = null
+
+ModelAndView:
+        View name = null
+             View = null
+            Model = null
+
+FlashMap:
+       Attributes = null
+
+MockHttpServletResponse:
+           Status = 201
+    Error message = null
+          Headers = [Content-Type:"application/json"]
+     Content type = application/json
+             Body = {"orderId":"ORD-0002","customerId":"C-1002","phoneNumber":"999000005","targetTariff":"SMALL","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"}
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []
+
+MockHttpServletRequest:
+      HTTP Method = POST
+      Request URI = /api/v1/orders
+       Parameters = {}
+          Headers = [Content-Type:"application/json;charset=UTF-8", Content-Length:"79"]
+             Body = { "customerId": "C-1001", "phoneNumber": "999000004", "targetTariff": "SMALL" }
+    Session Attrs = {}
+
+Handler:
+             Type = org.example.tariffchange.order.api.OrderController
+           Method = org.example.tariffchange.order.api.OrderController#create(String)
+
+Async:
+    Async started = false
+     Async result = null
+
+Resolved Exception:
+             Type = null
+
+ModelAndView:
+        View name = null
+             View = null
+            Model = null
+
+FlashMap:
+       Attributes = null
+
+MockHttpServletResponse:
+           Status = 201
+    Error message = null
+          Headers = [Content-Type:"application/json"]
+     Content type = application/json
+             Body = {"orderId":"ORD-0003","customerId":"C-1001","phoneNumber":"999000004","targetTariff":"SMALL","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"}
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []
+
+MockHttpServletRequest:
+      HTTP Method = POST
+      Request URI = /api/v1/orders
+       Parameters = {}
+          Headers = [Content-Type:"application/json;charset=UTF-8", Content-Length:"80"]
+             Body = { "customerId": "C-1001", "phoneNumber": "999000002", "targetTariff": "MEDIUM" }
+    Session Attrs = {}
+
+Handler:
+             Type = org.example.tariffchange.order.api.OrderController
+           Method = org.example.tariffchange.order.api.OrderController#create(String)
+
+Async:
+    Async started = false
+     Async result = null
+
+Resolved Exception:
+             Type = null
+
+ModelAndView:
+        View name = null
+             View = null
+            Model = null
+
+FlashMap:
+       Attributes = null
+
+MockHttpServletResponse:
+           Status = 201
+    Error message = null
+          Headers = [Content-Type:"application/json"]
+     Content type = application/json
+             Body = {"orderId":"ORD-0004","customerId":"C-1001","phoneNumber":"999000002","targetTariff":"MEDIUM","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"}
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []
+
+MockHttpServletRequest:
+      HTTP Method = GET
+      Request URI = /api/v1/orders
+       Parameters = {customerId=[C-1001]}
+          Headers = []
+             Body = null
+    Session Attrs = {}
+
+Handler:
+             Type = org.example.tariffchange.order.api.OrderController
+           Method = org.example.tariffchange.order.api.OrderController#list(String)
+
+Async:
+    Async started = false
+     Async result = null
+
+Resolved Exception:
+             Type = null
+
+ModelAndView:
+        View name = null
+             View = null
+            Model = null
+
+FlashMap:
+       Attributes = null
+
+MockHttpServletResponse:
+           Status = 200
+    Error message = null
+          Headers = [Content-Type:"application/json"]
+     Content type = application/json
+             Body = [{"orderId":"ORD-0004","customerId":"C-1001","phoneNumber":"999000002","targetTariff":"MEDIUM","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"},{"orderId":"ORD-0003","customerId":"C-1001","phoneNumber":"999000004","targetTariff":"SMALL","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"},{"orderId":"ORD-0001","customerId":"C-1001","phoneNumber":"999000001","targetTariff":"LARGE","status":"ACCEPTED","reasons":[],"price":null,"createdAt":"2026-12-08T13:00:00Z"}]
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 2.464 s <<< FAILURE! -- in org.example.tariffchange.order.api.OrderApiTest
+[ERROR] org.example.tariffchange.order.api.OrderApiTest.m1_1_06_listNewestFirst -- Time elapsed: 0.656 s <<< FAILURE!
+java.lang.AssertionError: JSON path "$[*].orderId" expected:<[ORD-0004, ORD-0003, ORD-0001]> but was:<null>
+	at org.springframework.test.util.AssertionErrors.fail(AssertionErrors.java:61)
+	at org.springframework.test.util.AssertionErrors.assertEquals(AssertionErrors.java:128)
+	at org.springframework.test.util.JsonPathExpectationsHelper.assertValue(JsonPathExpectationsHelper.java:172)
+	at org.springframework.test.web.servlet.result.JsonPathResultMatchers.lambda$value$2(JsonPathResultMatchers.java:112)
+	at org.springframework.test.web.servlet.MockMvc$1.andExpect(MockMvc.java:214)
+	at org.example.tariffchange.order.api.OrderApiTest.m1_1_06_listNewestFirst(OrderApiTest.java:227)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+[ERROR] Failures: 
+[ERROR]   OrderApiTest.m1_1_06_listNewestFirst:227 JSON path "$[*].orderId" expected:<[ORD-0004, ORD-0003, ORD-0001]> but was:<null>
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.5.6:test (default-test) on project order-service: There are test failures.
+[ERROR] 
+[ERROR] See /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test/target/surefire-reports for the individual test results.
+[ERROR] See dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/home/adam/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release

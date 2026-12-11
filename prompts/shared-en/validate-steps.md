@@ -74,7 +74,7 @@ If `run-tests.py` returned `exit 2` (there is no machine table), call the `as-te
 
 #### 2/a. The `validate_scan` anchor — `plugin-run.py` (do not read a report)
 
-**One source, locally and in the PR round as well.** The validation's checks (code analysis — for example Sonar —, lint, type check, security scanner) are **plugin instances** at the `validate_scan` anchor: the project's `.alespec-plugins/<NN>-<name>/config.json` files bind them, in order (`priority`). The run and the verdict are machine-made — the anchor runner runs every enabled instance, measures the answer against the contract, and gives the anchor's consequence:
+**One source, locally and in the PR round as well.** The validation's checks (code analysis — for example Sonar —, lint, type check, security scanner) are **plugin instances** at the `validate_scan` anchor: the project's `.alespec-plugins/instance/<NN>-<name>/config.json` files bind them, in order (`priority`). The run and the verdict are machine-made — the anchor runner runs every enabled instance, measures the answer against the contract, and gives the anchor's consequence:
 
 ```bash
 python3 <platform-scripts-mappa>/plugin-run.py --point validate_scan \

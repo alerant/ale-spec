@@ -2,11 +2,12 @@
   "contract": 1,
   "name": "knowledge-base",
   "type": "mcp",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "summary": "knowledge base over MCP",
-  "description": "Company knowledge base over an MCP server (e.g. Atlassian, Notion, SharePoint): reads the knowledge base and the cycle's given pages as the source of each phase (the source anchors), and reviews the cycle's changes against the company standards at validate_scan.",
+  "description": "Company knowledge base over an MCP server (e.g. Atlassian, Notion, SharePoint): reads the knowledge base and the cycle's given pages as the source of each phase (the source anchors), answers the questions of /as-brainstorm from the knowledge base, and reviews the cycle's changes against the company standards at validate_scan.",
   "defaults": {
     "run": [
+      {"point": "brainstorm_sources", "priority": 20},
       {"point": "cycle_open_sources", "priority": 20},
       {"point": "spec_sources", "priority": 20},
       {"point": "plan_code_sources", "priority": 20},
@@ -16,7 +17,7 @@
     ],
     "teardown": [],
     "plugin_settings": {
-      "server": "",
+      "server": "atlassian",
       "tools": [],
       "max_calls": 10,
       "check_tool": "",

@@ -328,11 +328,33 @@ def setup_pr_tail(links):
     return emit(links, "/as-finish-pr", "as-finish-pr", note_key="pc_09a_setup")
 
 
+def _planned_numbers():
+    """A roadmap tervezett, még el nem kezdett ciklusainak számai (`cycle-open.py --next --json`
+    `planned`: nincs mappája, ága, se helyben, se az `origin`-on) — None, ha nem mérhető."""
+    import subprocess
+    try:
+        r = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "cycle-open.py"), "--next", "--json"],
+                           capture_output=True, text=True, timeout=60)
+        return {int(e["num"]) for e in json.loads(r.stdout).get("planned", [])}
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return None
+
+
 def after_merge_next(c):
+    """A beolvasztás utáni lépés: a következő, már megnyitott ciklus spec-je; egy csak tervezett
+    (még meg nem nyitott) ciklust az `/as-add-cycles` nyit meg (B mód, `--planned NN`) — az ágat, a
+    mappát, a `cycle-design-input.md` sablont, a forrás-pontot (`cycle_open_sources`: a Jira-issue,
+    az oldalak), az `after_cycle_open` pontot és a korábbi ciklusok átadott tételeit; a spec ezeket
+    nem pótolja."""
     if not c and not ROADMAP.is_file():
         return "/as-add-cycles", "as-add-cycles"
     nxt = next_roadmap_cycle(Path(c).name if c else "")
     if nxt:
+        from cycle_ids import parse
+        num = parse(nxt)
+        planned = _planned_numbers()
+        if num and planned is not None and len(num) == 1 and num[0] in planned:
+            return "/as-add-cycles", "as-add-cycles"
         return f"/as-write-spec input: @specs/roadmap.md, {param_word()}: {nxt}", "as-write-spec"
     return "/as-add-cycles", "as-add-cycles"
 
@@ -633,9 +655,19 @@ def validated(cycle):
     try:
         text = rr.report_path(cycle, "validate").read_text(encoding="utf-8")
     except OSError:
-        return False
-    closed = rr.closed_rounds(text)
-    return bool(closed) and closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]
+        text = ""
+    closed = rr.closed_rounds(text) if text else []
+    if not closed:
+        # a stop before the first round, closed with the User's yes (training installation only)
+        import training_banner
+        rec = training_banner.training_accepted(cycle, "validate")
+        return bool(rec and rec.get("stopped"))
+    if closed[-1]["type"] in ("full", "support") and "pass" in closed[-1]["result"]:
+        return True
+    # training installation: the round limit's acceptance (or a stopped validation closed with the
+    # User's yes) lets the cycle go on with the open items — the common reader decides
+    import training_banner
+    return bool(training_banner.training_accepted(cycle, "validate"))
 
 
 def emit(links, command, link_key, note_key=None, note_args=None, extra=None, reminder=None):

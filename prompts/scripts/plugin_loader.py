@@ -2,12 +2,13 @@
 """The plugin loader: one reader for every consumer (`plugin-run.py`, `install-plugin` and the plugin tree of
 `/as-project-setup`).
 
-**Code and instance.** A plugin's *code* lives in the platform's plugin directory
-(`<platform-scripts-dir>/plugins/<code>/`, `prompts/plugins/<code>/` in the source tree; `install-plugin` puts it
-there): `plugin.json` (the manifest), the entry point for its type (`run.py` for `command`, `mcp.md` for `mcp`,
+**Code and instance.** Both belong to the project, shared by every agent installed in it (the code has nothing
+agent-specific). A plugin's *code* lives in `.alespec-plugins/src/<code>/` (`prompts/plugins/<code>/` in the
+source tree; `install-plugin` puts it there): `plugin.json` (the manifest), the entry point for its type (`run.py` for `command`, `mcp.md` for `mcp`,
 `agent.md` for `agent`) and the setup question schema (`setup.json`, with its texts in `lang/{hu,en}/setup.json`,
-the plugin's only language directory; read by `./alespec plugin setup` / `update`). The *instance* belongs to the
-project: `.alespec-plugins/<NN>-<name>/config.json` (tracked, shared across platforms):
+the plugin's only language directory; read by `./alespec plugin setup` / `update`). The *instance* is
+`.alespec-plugins/instance/<NN>-<name>/config.json` (tracked); the old layout (instances right under
+`.alespec-plugins/`) is an error, `./alespec plugin migrate` moves them:
 
     {"plugin": "<code>", "enabled": true,
      "run":      [{"point": "validate_scan", "priority": 10}],
@@ -70,7 +71,8 @@ SETUP_FILE_KEYS = ("file:instructions",)
 SETUP_MODEL_HINTS = ("instructions", "tools")
 # `detect`: a built-in fact of the project (`project_name`: the folder's name; `dev_url`: the first address of the
 # `## Deploy` section of conventions.md) — or the plugin's own rule list: [{"file": <path or [paths]>, "pattern":
-# <regex, group 1 is the value> | "value": <the value when the file exists>}], the first hit wins
+# <regex, group 1 is the value> | "value": <the value when the file exists>}], the first hit wins; its last item may be
+# a built-in fact name — the fallback when no file rule hits (it fills only an empty value, like the fact alone)
 SETUP_DETECT = ("project_name", "dev_url")
 SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "sets", "required", "when", "shared",
                          "advanced", "pattern", "min", "max", "suffix", "item", "empty", "recommend", "priority",
@@ -81,13 +83,17 @@ SETUP_QUESTION_FIELDS = ("id", "type", "key", "keys", "default", "choices", "set
 # `origin` = scheme://host[:port], with `path_until` the path before the first marker, unless the host matches
 # `path_unless_host`; `url` = the address without query and fragment; `hostname` = the host only), `extract`
 # ({question id: regex with one group, or `@scheme` / `@port` / `@path_until`} — further answers read from it)
-NORMALIZE_FIELDS = ("rewrite", "require", "keep", "path_until", "path_unless_host", "extract")
+NORMALIZE_FIELDS = ("rewrite", "require", "keep", "path_until", "path_unless_host", "extract", "locate")
 NORMALIZE_KEEP = {"origin": ("url", "list"), "url": ("url", "list"), "hostname": ("string",)}
 NORMALIZE_AT = ("@scheme", "@port", "@path_until")
 SETUP_ID_RE = re.compile(r"^(@[a-z_]+|[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?|conventions:[a-z_]+|file:[a-z_]+)$")
 STATUSES = ("PASS", "SKIPPED", "FAIL_FIXABLE", "FAIL_FATAL")
 ACTIONS = ("run", "teardown", "check")
 PROJECT_DIR = ".alespec-plugins"
+SRC_DIR = "src"              # .alespec-plugins/src/<code>/: the plugin code (installed by install-plugin)
+INSTANCE_DIR = "instance"    # .alespec-plugins/instance/<NN>-<name>/: the instances (and groups.json)
+# the folders of the platforms' files: the scripts run from `<project>/<one of these>/scripts/`
+AGENT_BASES = (".claude", ".agents", ".codex", ".github", ".cursor")
 CONFIG_NAME = "config.json"
 RESULT_NAME = "result.json"
 CODE_NAME_RE = re.compile(r"^[a-z][a-z0-9-]*$")
@@ -106,6 +112,7 @@ ON_FATAL_POINTS = ("validate_scan",)
 # (phase, point) in run order; the names are fixed: later rounds do not rename them, they only
 # implement them. The diagram in `plugins.md` shows the same names.
 POINTS = (
+    ("brainstorm", "brainstorm_sources"),
     ("project_setup", "project_setup_sources"),
     ("cycle_open", "cycle_open_sources"), ("cycle_open", "after_cycle_open"),
     ("spec", "before_spec"), ("spec", "spec_sources"), ("spec", "spec_review"), ("spec", "after_spec"),
@@ -143,15 +150,42 @@ def scripts_dir():
 
 
 def code_root():
-    """The running platform's plugin directory: next to the scripts when installed (`<scripts>/plugins/`),
+    """The plugin code: `.alespec-plugins/src/` of the project when installed (shared by every agent),
     `prompts/plugins/` in the source tree; `AS_PLUGIN_CODE_DIR` overrides it (tests)."""
     env = os.environ.get("AS_PLUGIN_CODE_DIR")
     if env:
         return Path(env)
+    if _HERE.name == "scripts" and _HERE.parent.name in AGENT_BASES:
+        return _HERE.parent.parent / PROJECT_DIR / SRC_DIR
     for d in (_HERE / "plugins", _HERE.parent / "plugins"):
         if d.is_dir():
             return d
     return _HERE / "plugins"
+
+
+def instances_dir(root=None):
+    """`.alespec-plugins/instance/`: the project's instances (and `groups.json`), shared by every agent."""
+    return Path(root or project_root()) / PROJECT_DIR / INSTANCE_DIR
+
+
+def legacy_layout(root=None):
+    """The instance folders (and `groups.json`) still right under `.alespec-plugins/` — the old, shared layout.
+    → [name]; [] if there is none."""
+    base = Path(root or project_root()) / PROJECT_DIR
+    if not base.is_dir():
+        return []
+    out = [d.name for d in sorted(base.iterdir()) if d.is_dir() and INSTANCE_RE.match(d.name)]
+    if (base / GROUPS_NAME).is_file():
+        out.append(GROUPS_NAME)
+    return out
+
+
+def legacy_message(root=None):
+    """The error text of the old layout (None if the layout is right): what to run to move them."""
+    names = legacy_layout(root)
+    if not names:
+        return None
+    return ui("pl_legacy_layout", names=", ".join(names))
 
 
 def project_root(start=None):
@@ -361,17 +395,29 @@ def _normalize_ok(q):
     markers = rule.get("path_until", [])
     if not isinstance(markers, list) or not all(isinstance(m, str) and m.startswith("/") for m in markers):
         return False
+    loc = rule.get("locate")
+    if loc is not None and not (isinstance(loc, dict) and not set(loc) - {"path", "prefixes", "into", "scheme_into"}
+                                and isinstance(loc.get("path"), str) and loc["path"].startswith("/")
+                                and isinstance(loc.get("into"), str)
+                                and isinstance(loc.get("prefixes", []), list)
+                                and all(isinstance(p, str) and p for p in loc.get("prefixes", []))):
+        return False
     extract = rule.get("extract", {})
     return isinstance(extract, dict) and all(
         isinstance(k, str) and (v in NORMALIZE_AT or _regex_ok(v, 1)) for k, v in extract.items())
 
 
 def _detect_ok(rule):
-    """`detect`: a built-in fact name, or a list of {"file", "pattern" | "value"} rules."""
+    """`detect`: a built-in fact name, or a list of {"file", "pattern" | "value"} rules — the last item may be a
+    built-in fact name (the fallback)."""
     if isinstance(rule, str):
         return rule in SETUP_DETECT
     if not isinstance(rule, list) or not rule:
         return False
+    if isinstance(rule[-1], str):
+        if rule[-1] not in SETUP_DETECT or len(rule) < 2:
+            return False
+        rule = rule[:-1]
     for r in rule:
         if not isinstance(r, dict) or set(r) - {"file", "pattern", "value"} or ("pattern" in r) == ("value" in r):
             return False
@@ -492,6 +538,13 @@ def validate_setup(directory, manifest):
     if any(q.get("key", q["id"]) == "file:instructions" for q in questions) \
             and not isinstance(data.get("instructions_template"), str):
         raise _setup_error(path, "instructions_template")
+    # the plugin's prerequisite check: run after these questions (`./alespec plugin setup`), so the file must exist
+    prereq_after = data.get("prereq_after")
+    if prereq_after is not None:
+        if not isinstance(prereq_after, list) or any(h not in known for h in prereq_after):
+            raise _setup_error(path, "prereq_after")
+        if not (directory / "prereq.py").is_file():
+            raise _setup_error(path, "prereq_after: prereq.py")
     # the two language texts: every question needs a label, every choice a caption
     for code in SETUP_LANGS:
         tpath = directory / "lang" / code / SETUP_FILE
@@ -572,7 +625,7 @@ def load_code(name, root=None):
 # ── instances ───────────────────────────────────────────────────────────────────
 
 class Instance:
-    """One instance (`.alespec-plugins/<NN>-<name>/`): its config, code, errors and warnings.
+    """One instance (`.alespec-plugins/instance/<NN>-<name>/`): its config, code, errors and warnings.
     A faulty instance is `FAIL_FATAL` on every point."""
 
     def __init__(self, directory):
@@ -625,7 +678,7 @@ class Instance:
 
 def load_instance(directory, codes_root=None):
     inst = Instance(directory)
-    where = (Path(PROJECT_DIR) / inst.name / CONFIG_NAME).as_posix()
+    where = (Path(PROJECT_DIR) / inst.dir.parent.name / inst.name / CONFIG_NAME).as_posix()
     if not INSTANCE_RE.match(inst.name) or len(inst.name) > INSTANCE_MAX:
         inst.errors.append(ui("pl_instance_name", name=inst.name, max=INSTANCE_MAX))
     path = inst.dir / CONFIG_NAME
@@ -641,6 +694,10 @@ def load_instance(directory, codes_root=None):
         inst.errors.append(ui("pl_bad_json", path=where, err="{…}"))
         return inst
     inst.config = cfg
+    try:                    # the instance's own `conventions.md` lines (`to-conventions.json`), when it has any
+        __import__("plugin_conventions").read(inst.dir)
+    except ValueError as e:
+        inst.errors.append(str(e))
     enabled = cfg.get("enabled", True)
     if not isinstance(enabled, bool):
         inst.errors.append(ui("pl_cfg_field", field="enabled", where=where, want="true | false"))
@@ -680,8 +737,8 @@ def load_instance(directory, codes_root=None):
 
 
 def instances(root=None, codes_root=None):
-    """The project's instances, ordered by directory name."""
-    base = Path(root or project_root()) / PROJECT_DIR
+    """The project's instances (`instances_dir`), ordered by directory name."""
+    base = instances_dir(root)
     if not base.is_dir():
         return []
     return [load_instance(d, codes_root) for d in sorted(p for p in base.iterdir() if p.is_dir()
@@ -764,11 +821,11 @@ GROUPS_NAME = "groups.json"
 
 
 def groups_path(root=None):
-    return Path(root or project_root()) / PROJECT_DIR / GROUPS_NAME
+    return instances_dir(root) / GROUPS_NAME
 
 
 def read_groups(root=None):
-    """The groups in `.alespec-plugins/groups.json`: instances created together by one setup (fan-out), as
+    """The groups in `.alespec-plugins/instance/groups.json`: instances created together by one setup (fan-out), as
     `[{"id", "code", "choice", "instances": [...]}]`. A missing or unreadable file gives [] (the doctor reports it)."""
     path = groups_path(root)
     if not path.is_file():
@@ -811,9 +868,9 @@ def group_problems(root=None):
         if not isinstance(data, dict) or not isinstance(data.get("groups"), list):
             raise ValueError("groups")
     except ValueError:
-        return [ui("pl_groups_unreadable", path=f"{PROJECT_DIR}/{GROUPS_NAME}")]
+        return [ui("pl_groups_unreadable", path=f"{PROJECT_DIR}/{INSTANCE_DIR}/{GROUPS_NAME}")]
     out, seen = [], {}
-    base = Path(root or project_root()) / PROJECT_DIR
+    base = instances_dir(root)
     for g in read_groups(root):
         for n in g["instances"]:
             cfg = base / n / CONFIG_NAME
@@ -912,90 +969,134 @@ def selftest(directory):
 
 # ── the plugin tree ─────────────────────────────────────────────────────────────
 
+# The table's own labels, in the project's language (`pl_col_*`, `pl_tree_*`).
+def _label(key):
+    return ui({"instances": "pl_tree_instances", "codes": "pl_tree_codes"}.get(key, f"pl_col_{key}"))
+
+
+def _color_on():
+    return sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+
+
+def _paint(text, code):
+    return f"\033[{code}m{text}\033[0m" if code and _color_on() else text
+
+
+def _vlen(text):
+    return len(re.sub(r"\033\[[0-9;]*m", "", text))
+
+
+def _table(headers, rows):
+    """A boxed table: `rows` are lists of (text, color code or None), or `None` for a horizontal separator line;
+    the width is measured on the plain text, so the colors do not break the alignment."""
+    cells = [[(h, "1")] for h in headers]
+    widths = [max([_vlen(h)] + [_vlen(r[n][0]) for r in rows if r is not None]) for n, h in enumerate(headers)]
+    dim = "2"
+
+    def line(left, mid, right):
+        return _paint(left + mid.join("─" * (w + 2) for w in widths) + right, dim)
+
+    def row(values):
+        bar = _paint("│", dim)
+        return bar + bar.join(" " + _paint(t, c) + " " * (widths[n] - _vlen(t)) + " "
+                              for n, (t, c) in enumerate(values)) + bar
+    out = [line("┌", "┬", "┐"), row([c[0] for c in cells]), line("├", "┼", "┤")]
+    out += [line("├", "┼", "┤") if r is None else row(r) for r in rows]
+    out.append(line("└", "┴", "┘"))
+    return out
+
+
 def tree(root=None, codes_root=None):
-    """The plugin tree as text: phase -> point -> instances in order (instance (code, type)), marking
-    disabled, not-yet-running and faulty points; below it, the codes without an instance."""
+    """The plugin tree as tables: the instances by phase -> anchor in run order (with their code, type and
+    state), the unbound ones, the groups, the installed codes with their instance count; then the faults and
+    the "more factory plugins" block. Colored on a terminal (not with `NO_COLOR`)."""
     insts = instances(root, codes_root)
     codes = installed_codes(codes_root)
     lines = []
+    GREEN, YELLOW, RED, CYAN, DIM, BOLD = "32", "33", "31", "36", "2", "1"
 
-    def label(i):
-        return f"{i.name} ({i.code_name or '?'}, {i.type or '?'})"
-
-    def marks(i, point, kind):
-        m = []
-        if not i.enabled:
-            m.append(ui("pl_tree_disabled"))
+    def state(i):
         if i.errors:
-            m.append(ui("pl_tree_error"))
-        return (" — " + ", ".join(m)) if m else ""
+            return (ui("pl_tree_error"), RED)
+        if not i.enabled:
+            return (ui("pl_tree_disabled"), YELLOW)
+        return (ui("pl_tree_enabled"), GREEN)
 
-    used_points = {p for i in insts for k in ("run", "teardown") for p in i.points(k)}
+    def inst_cells(i):
+        return [(i.name, BOLD), (i.code_name or "?", CYAN), (i.type or "?", None), state(i)]
+
+    rows = []
     for phase in dict.fromkeys(ph for ph, _ in POINTS):
-        pts = [p for ph, p in POINTS if ph == phase]
-        shown = [p for p in pts if p in used_points]
-        if not shown:
-            continue
-        lines.append(phase.upper())
-        width = max(len(p) for p in shown) + 2
-        for p in shown:
+        first_phase = True
+        for p in [p for ph, p in POINTS if ph == phase]:
             run = sorted([i for i in insts if p in i.points("run")], key=lambda i: (i.priority(p), i.name))
             td = sorted([i for i in insts if p in i.points("teardown")],
                         key=lambda i: (i.priority(p, "teardown"), i.name))
-            head = f"  {p + ':':<{width}}"
-            if not run and not td:
-                lines.append(head + "—")
-                continue
-            first = True
-            for n, i in enumerate(run, 1):
-                lines.append((head if first else " " * len(head)) + f"{n}. {label(i)}{marks(i, p, 'run')}")
-                first = False
-            for i in td:
-                lines.append((head if first else " " * len(head)) + f"teardown: {label(i)}"
-                             + marks(i, p, "teardown"))
-                first = False
-    unknown = [(i, p) for i in insts for k in ("run", "teardown") for p in i.points(k) if p not in POINT_NAMES]
-    if unknown:
-        lines.append("?")
-        for i, p in unknown:
-            near = difflib.get_close_matches(p, POINT_NAMES, n=1)
-            lines.append(f"  {p}:  {i.name} — {ui('pl_tree_bad_point')}" + (f" ({near[0]}?)" if near else ""))
+            first_point = True
+            for order, i in [(str(n), i) for n, i in enumerate(run, 1)] + [("teardown", i) for i in td]:
+                if first_phase and rows:
+                    rows.append(None)                  # a line between the phases
+                rows.append([(phase.upper() if first_phase else "", BOLD), (p if first_point else "", None),
+                             (order, DIM)] + inst_cells(i))
+                first_phase = first_point = False
+    for i in insts:
+        for k in ("run", "teardown"):
+            for p in i.points(k):
+                if p not in POINT_NAMES:
+                    if rows and rows[-1] is not None and rows[-1][0][0] != "?":
+                        rows.append(None)
+                    near = difflib.get_close_matches(p, POINT_NAMES, n=1)
+                    rows.append([("?", RED), (p + (f" ({near[0]}?)" if near else ""), RED),
+                                 (ui("pl_tree_bad_point"), RED)] + inst_cells(i))
+    for i in insts:
+        if not i.points("run") and not i.points("teardown"):
+            if rows and rows[-1] is not None and rows[-1][0][0] != ui("pl_tree_unbound"):
+                rows.append(None)
+            rows.append([(ui("pl_tree_unbound"), YELLOW), ("—", DIM), ("", None)] + inst_cells(i))
+    if rows:
+        lines.append(_paint(_label("instances"), BOLD))
+        lines += _table([_label("phase"), _label("anchor"), "#", _label("instance"),
+                         _label("code"), _label("type"), _label("state")], rows)
     groups = read_groups(root)
     if groups:
-        lines.append(ui("pl_tree_groups"))
+        lines.append("")
+        lines.append(_paint(ui("pl_tree_groups"), BOLD))
         for g in groups:
             lines.append(f"  {g['id']} ({g.get('code') or '?'}" + (f", {g['choice']}" if g.get("choice") else "")
                          + "): " + ", ".join(g["instances"]))
-    for problem in group_problems(root):
-        lines.append(f"⚠ {problem}")
-    unbound = [i for i in insts if not i.points("run") and not i.points("teardown")]
-    if unbound:
-        lines.append(ui("pl_tree_unbound"))
-        for i in unbound:
-            lines.append(f"  {label(i)}" + (" — " + ui("pl_tree_disabled") if not i.enabled else ""))
-    for i in insts:
-        for e in i.errors:
-            lines.append(f"✗ {i.name}: {e}")
-        for w in i.warnings:
-            lines.append(f"⚠ {i.name}: {w}")
-    used_codes = {i.code_name for i in insts}
-    free = [n for n, c in codes.items() if n not in used_codes]
-    if free:
-        lines.append(ui("pl_tree_codes"))
-        for n in free:
-            c = codes[n]
+    if codes:
+        count = {}
+        for i in insts:
+            count[i.code_name] = count.get(i.code_name, 0) + 1
+        crow = []
+        for n, c in codes.items():
             if isinstance(c, PluginError):
-                lines.append(f"  {n} — ✗ {c}")
+                crow.append([(n, BOLD), ("?", None), ("?", None), ("✗ " + str(c).splitlines()[0], RED)])
             else:
-                lines.append(f"  {n} ({c.type}, {c.version}) — {ui('pl_tree_no_instance')}")
-    if not lines:
+                k = count.get(n, 0)
+                crow.append([(n, CYAN), (c.type, None), (c.version, None),
+                             (str(k), GREEN) if k else (ui("pl_tree_no_instance"), DIM)])
+        lines.append("")
+        lines.append(_paint(_label("codes"), BOLD))
+        lines += _table([_label("code"), _label("type"), _label("version"), _label("count")], crow)
+    problems = [_paint(f"⚠ {pr}", YELLOW) for pr in group_problems(root)]
+    legacy = legacy_message(root)
+    if legacy:
+        problems.insert(0, _paint(f"✗ {legacy}", RED))
+    for i in insts:
+        problems += [_paint(f"✗ {i.name}: {e}", RED) for e in i.errors]
+        problems += [_paint(f"⚠ {i.name}: {w}", YELLOW) for w in i.warnings]
+    if problems:
+        lines.append("")
+        lines += problems
+    if not insts and not codes:
         lines.append(ui("pl_tree_empty"))
     # The framework's other built-in plugins: the project sees only the installed codes; the rest are
     # listed and installed by `install-plugin` in the framework repo (the steps spelled out verbatim).
     proj = Path(root).resolve() if root else Path.cwd()
     from lang_keys import commands
     lines.append("")
-    lines.append(commands(ui("pl_tree_more", path=proj.as_posix())))
+    lines.append(_paint(commands(ui("pl_tree_more", path=proj.as_posix())), DIM))
     return "\n".join(lines)
 
 
@@ -1051,7 +1152,7 @@ def _main(argv):
         else:
             print(tree(root))
         return 0
-    d = root / PROJECT_DIR / args.name
+    d = instances_dir(root) / args.name
     if not d.is_dir():
         print(ui("pl_error_prefix") + ui("pl_no_instance", name=args.name), file=sys.stderr)
         return 2

@@ -8,9 +8,6 @@
   FIGYELEM: ebbe a vezető jegyzetbe ne kerüljön komment-lezáró szekvencia.
 -->
 
-<!-- ANCHOR:BS4-gitignore-felajanlas -->
-> *„A `.as-brainstorm/` mappa most nincs kizárva a verziókezelésből. Ezek nyers, félbehagyott munkafájlok — nem leadandók, és a belőlük desztillált `cycle-design-input.md` amúgy is commitba kerül. Javaslom felvenni a `.gitignore`-ba a `.as-brainstorm/*` bejegyzést. Felvegyem?"*
-
 <!-- ANCHOR:BS2-munkafajl-csontvaz -->
 # Brainstorm NN — <téma egy sorban>
 

@@ -1,9 +1,9 @@
 {
-  "intro": "A céges tudásbázis és a ciklus megadott oldalai egy MCP-szerveren át (Confluence, Notion, SharePoint, wiki) minden fázis forrásaként, és a változások review-ja a céges szabványokhoz mérve. A feladata be van építve. A conventions.md „Céges tudásbázis” sorát olvassa (beállítása: /as-project-setup references).",
+  "intro": "A céges tudásbázis és a ciklus megadott oldalai egy MCP-szerveren át (Confluence, Notion, SharePoint, wiki) minden fázis forrásaként és az /as-brainstorm kérdéseinek válaszaként, és a változások review-ja a céges szabványokhoz mérve. A feladata be van építve. A conventions.md „Céges tudásbázis” sorát olvassa (ez a beállítás megkérdezi, vagy a /as-project-setup references).",
   "questions": {
     "server": {
       "label": "MCP-szerver",
-      "help": "A szerver neve ezen a platformon (Atlassiannál rendszerint atlassian). Ha még nincs beállítva: add hozzá a szerver dokumentációja szerint, indítsd újra az ágenst, és jelentkezz be egyszer a saját fiókoddal."
+      "help": "A szerver neve (Atlassiannál rendszerint atlassian) — a projekt minden ágensén ugyanaz; egy kliens-előtagos nevet, mint a Claude-összekötő „claude.ai Atlassian”-ja, ezzel is megtalál. E válasz után a beállítás rögtön ellenőrzi a projekt ágensein, és ha hiányzik, vagy nem vagy bejelentkezve, megmondja, hogyan javítsd."
     },
     "tools": {
       "label": "Eszközök",
@@ -19,7 +19,7 @@
     },
     "@run": {
       "label": "Hová kötöd",
-      "help": "Alapból az öt forrás-pont és a validate_scan (a review); hagyd el azokat, amelyekhez a tudásbázisnak nincs mondanivalója."
+      "help": "Alapból a brainstorm kérdései (brainstorm_sources), az öt forrás-pont és a validate_scan (a review); hagyd el azokat, amelyekhez a tudásbázisnak nincs mondanivalója."
     },
     "@on_fatal": {
       "label": "Ha a review nem végezhető el",
@@ -28,6 +28,10 @@
         "stop": "stop",
         "ask": "ask"
       }
+    },
+    "conventions:knowledge_base": {
+      "label": "A tudásbázis gyökere",
+      "help": "A tudásbázis gyökerének URL-je — Confluence-tér (…/wiki/spaces/<KULCS>/overview) vagy -oldal, wiki, SharePoint-webhely. A példány innen keres; a conventions.md „Céges tudásbázis” sorába kerül (ugyanaz a sor, amit a /as-project-setup kérdez). Üresen a forrás-pontok csak a ciklus megadott oldalait olvassák."
     },
     "standard_pages": {
       "label": "Szabványok a review-hoz",
@@ -42,5 +46,39 @@
       "help": "Igen, hacsak a szervernek nincs a CI-nek is elérhető, nem személyes bejelentkezése."
     }
   },
-  "check": "A checket a modell végzi (a futtató ezt kiírja): a beállítás, a conventions.md sora, a check_tool, ha van, és minden eszköz látszik."
+  "check": "A checket a modell végzi (a futtató ezt kiírja): a beállítás, a conventions.md sora, a check_tool, ha van, és minden eszköz látszik.",
+  "prereq": {
+    "head": "A(z) `{server}` MCP-szerver a(z) {agent} ágensen:",
+    "connected": "hozzáadva, bejelentkezve (kapcsolódik)",
+    "added": "hozzáadva, bejelentkezve",
+    "added_login_unknown": "hozzáadva — a bejelentkezés a parancssorból nem látszik",
+    "needs_login": "hozzáadva, de nem vagy bejelentkezve",
+    "not_connected": "hozzáadva, de nem kapcsolódik (jelentkezz be, vagy nézd meg a címet)",
+    "not_added": "nincs hozzáadva",
+    "disabled": "hozzáadva, de ki van kapcsolva",
+    "no_cli_check": "a parancssorból nem ellenőrizhető (az ágensben nézd meg)",
+    "cli_missing": "a(z) `{exe}` parancssor nincs ezen a gépen",
+    "list_failed": "a(z) `{exe} mcp list` nem válaszolt",
+    "todo_head": "Teendő — egy MÁSIK terminálban, a projekt gyökerében ({root}):",
+    "step_cli": "telepítsd a(z) {platform} parancssorát, és lépj be vele",
+    "step_add": "add hozzá a szervert: {cmd}",
+    "step_add_ide": "add hozzá a(z) `{server}` szervert az ágens MCP-beállításaiban",
+    "step_login": "jelentkezz be: {how}",
+    "login_claude": "indítsd itt a `claude`-ot, írd be: `/mcp`, válaszd a(z) `{server}` → Authenticate pontot, és fejezd be a böngészőben",
+    "login_copilot": "indítsd itt a `copilot`-ot, írd be: `/mcp`, és jelentkezz be a(z) `{server}` szerverre a megnyíló böngészőablakban (ha már be vagy jelentkezve, nincs teendő)",
+    "login_ide": "az ágensben jelentkezz be egyszer a(z) `{server}` szerverre a saját fiókoddal",
+    "url_placeholder": "a szerver címe",
+    "wait": "Ha kész, nyomj Entert az újraellenőrzéshez (s = kihagyás, később megcsinálom; q = kilépés):",
+    "wait_unknown": "Ha bejelentkeztél, nyomj Entert a továbblépéshez (s = kihagyás, később lépek be; q = kilépés):",
+    "checking": "A(z) `{server}` MCP-szerver ellenőrzése a(z) {agent} ágensen…",
+    "checking_all": "név szerint nincs meg — a `{exe} mcp list` minden szerver kapcsolatát végigpróbálja, ez egy percig is eltarthat…",
+    "wait_probe": "Ha bejelentkeztél, nyomj Entert a továbblépéshez (t = a bejelentkezés kipróbálása egy {agent}-hívással, kb. fél perc; s = kihagyás, később lépek be; q = kilépés):",
+    "probing": "A bejelentkezés kipróbálása egy {agent}-hívással (kb. fél perc)…",
+    "probe_ok": "bejelentkezve — a próbahívás elérte a szervert",
+    "probe_fail": "a próbahívás nem érte el a szervert: {why}",
+    "probe_timeout": "a hívás 3 perc alatt nem ért véget",
+    "probe_no_answer": "az ágens nem adott egyértelmű választ",
+    "probe_unsupported": "a próbahívás csak a Copilotnál működik",
+    "skipped": "Kihagyva — a példány elkészül, a(z) {agent} ágensen akkor működik, ha ezek megvannak."
+  }
 }

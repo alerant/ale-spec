@@ -1,0 +1,24 @@
+$ mvn -q verify -Dgroups=integration '-Dtest=OrderApiTest#m1_1_06_listEmptyAndInvalid' -Dsurefire.failIfNoSpecifiedTests=false
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:33:34
+# exit: 0 (5.2 s)
+
+08:33:36.903 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.tariffchange.order.api.OrderApiTest]: OrderApiTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+08:33:36.991 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.tariffchange.order.OrderServiceApplication for test class org.example.tariffchange.order.api.OrderApiTest
+{"@timestamp":"2026-12-10T08:33:37.290161766+01:00","@version":"1","message":"Starting OrderApiTest using Java 21.0.13 with PID 1369825 (started by adam in /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:37.29280561+01:00","@version":"1","message":"No active profile set, falling back to 1 default profile: \"default\"","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.439610248+01:00","@version":"1","message":"Initializing Spring TestDispatcherServlet ''","logger_name":"org.springframework.boot.test.mock.web.SpringBootMockServletContext","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.44028806+01:00","@version":"1","message":"Initializing Servlet ''","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.447441576+01:00","@version":"1","message":"Exposing 2 endpoints beneath base path '/actuator'","logger_name":"org.springframework.boot.actuate.endpoint.web.EndpointLinksResolver","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.454272474+01:00","@version":"1","message":"Completed initialization in 13 ms","logger_name":"org.springframework.test.web.servlet.TestDispatcherServlet","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.518943591+01:00","@version":"1","message":"Started OrderApiTest in 1.445 seconds (process running for 2.088)","logger_name":"org.example.tariffchange.order.api.OrderApiTest","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:38.594011699+01:00","@version":"1","message":"order-service started version=0.1.0 pricing=off","logger_name":"org.example.tariffchange.order.StartupLogger","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:39.084593764+01:00","@version":"1","message":"ORDERS_LISTED customerId=C-3333 count=0","logger_name":"org.example.tariffchange.order.domain.OrderService","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:39.166766137+01:00","@version":"1","message":"VALIDATION_FAILED customerId is required","logger_name":"org.example.tariffchange.order.api.ApiExceptionHandler","thread_name":"main","level":"INFO","level_value":20000}
+{"@timestamp":"2026-12-10T08:33:39.176984194+01:00","@version":"1","message":"VALIDATION_FAILED customerId must be C- followed by 4 digits","logger_name":"org.example.tariffchange.order.api.ApiExceptionHandler","thread_name":"main","level":"INFO","level_value":20000}
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (/home/adam/.m2/repository/net/bytebuddy/byte-buddy-agent/1.17.8/byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release

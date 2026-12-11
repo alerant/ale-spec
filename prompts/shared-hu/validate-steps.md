@@ -74,7 +74,7 @@ Ha a `run-tests.py` `exit 2`-t adott (nincs gépi tábla), hívd az `as-test-run
 
 #### 2/a. A `validate_scan` pont — `plugin-run.py` (ne riportot olvass)
 
-**Egy forrás, helyben és a PR körében is.** A validálás ellenőrzései (kódelemzés — például a Sonar —, lint, típus-ellenőrzés, biztonsági szkenner) **plugin-példányok** a `validate_scan` ponton: a projekt `.alespec-plugins/<NN>-<név>/config.json`-jai kötik be őket, sorrendben (`priority`). A futtatás és az ítélet gépi — a pont-futtató minden bekapcsolt példányt lefuttat, a választ a szerződéshez méri, és a pont következményét adja:
+**Egy forrás, helyben és a PR körében is.** A validálás ellenőrzései (kódelemzés — például a Sonar —, lint, típus-ellenőrzés, biztonsági szkenner) **plugin-példányok** a `validate_scan` ponton: a projekt `.alespec-plugins/instance/<NN>-<név>/config.json`-jai kötik be őket, sorrendben (`priority`). A futtatás és az ítélet gépi — a pont-futtató minden bekapcsolt példányt lefuttat, a választ a szerződéshez méri, és a pont következményét adja:
 
 ```bash
 python3 <platform-scripts-mappa>/plugin-run.py --point validate_scan \

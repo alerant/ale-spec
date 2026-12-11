@@ -1,0 +1,6 @@
+$ grep -c 'testcase name="M1-1-06' target/surefire-reports/TEST-org.example.tariffchange.order.api.OrderApiTest.xml
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:55:01
+# exit: 0 (0.0 s)
+
+2

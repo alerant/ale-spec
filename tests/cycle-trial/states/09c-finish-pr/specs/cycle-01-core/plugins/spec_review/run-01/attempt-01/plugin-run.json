@@ -1,0 +1,18 @@
+{
+  "point": "spec_review",
+  "stopped": false,
+  "no_model": false,
+  "strict": false,
+  "attempt": 1,
+  "cycle": {
+    "id": "cycle-01",
+    "dir": "specs/cycle-01-core",
+    "base_commit": "7c0d510a5c959e3ee7e59e2b17fc5bd603c89280",
+    "head_commit": "d8e474a97db9e9d4e4a0b59a6f60ca7d8a2db97d"
+  },
+  "order": [],
+  "results": {},
+  "pending": null,
+  "done": true,
+  "exit": 0
+}

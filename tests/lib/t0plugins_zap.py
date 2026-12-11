@@ -1,5 +1,5 @@
-"""T0/scripts — a `zap` gyári plugin, token nélkül; a hamis konténer-futtató a
-`t0plugins_gitleaks.py`-é (a `-v <ideiglenes>:/zap/wrk` csatolás és a `-J zap.json` alapján)."""
+"""T0/scripts — the `zap` factory plugin, without a token; the fake container runtime is
+`t0plugins_gitleaks.py`'s (based on the `-v <temporary>:/zap/wrk` mount and `-J zap.json`)."""
 
 import json
 
@@ -27,11 +27,11 @@ def _deploy(ctx, root, env, attempt):
 
 
 def _zap(ctx):
-    """E9 — a `zap`: a `validate` és a `selftest` zöld (a cél nélküli `selftest` csak figyelmeztet);
-    üres `target_url`-lel a `check` és a futás `FAIL_FATAL`; az `after_deploy` ponton a `high`
-    riasztás és a ZAP `FAIL` szintű szabálya (a kimenet `FAIL-NEW` sora) tétel (`zap:<szabály>`), a
-    többi a riportban, és a pont megáll (`exit 2`); `fail_risk: none` mellett csak a `FAIL` szabály;
-    tiszta → `PASS`; futtató nélkül `FAIL_FATAL`; a scan a célra, `-J zap.json`-nal indul."""
+    """E9 — `zap`: `validate` and `selftest` are green (`selftest` without a target only warns);
+    with an empty `target_url` both `check` and the run are `FAIL_FATAL`; at the `after_deploy` point the `high`
+    alert and ZAP's `FAIL`-level rule (the output's `FAIL-NEW` line) are items (`zap:<rule>`), the
+    rest is in the report, and the point stops (`exit 2`); with `fail_risk: none` only the `FAIL` rule;
+    clean → `PASS`; without a runtime `FAIL_FATAL`; the scan starts on the target, with `-J zap.json`."""
     problems = []
     shape(ctx, "zap", problems)
     root, _ = _project(ctx)
@@ -40,40 +40,40 @@ def _zap(ctx):
     env = fake_env(ctx, fake, default=out)
     _instance(root, "06-zap", "zap", run=[("after_deploy", 10)])
     r = _run(ctx, root, PLUGINS, "--check", "06-zap", env=env)
-    expect(r, 2, "FAIL_FATAL", "target_url", problems=problems, label="check cél nélkül")
+    expect(r, 2, "FAIL_FATAL", "target_url", problems=problems, label="check without target")
     r = _deploy(ctx, root, env, 1)
-    expect(r, 2, "06-zap (zap, command): FAIL_FATAL", "target_url", problems=problems, label="futás cél nélkül")
+    expect(r, 2, "06-zap (zap, command): FAIL_FATAL", "target_url", problems=problems, label="run without target")
     target = "http://127.0.0.1:8080"
     _instance(root, "06-zap", "zap", run=[("after_deploy", 10)], settings={"target_url": target})
     r = _run(ctx, root, PLUGINS, "--check", "06-zap", env=env)
-    expect(r, 0, "06-zap: PASS", target, problems=problems, label="check céllal")
+    expect(r, 0, "06-zap: PASS", target, problems=problems, label="check with target")
     out.write_text(json.dumps(_zap_json()), encoding="utf-8")
     env["FAKE_STDOUT"] = "FAIL-NEW: Cookie No HttpOnly Flag [10010] x 1\nWARN-NEW: CSP Header Not Set [10038] x 2"
     r = _deploy(ctx, root, env, 2)
     expect(r, 2, "06-zap (zap, command): FAIL_FIXABLE", "zap:40012", "zap:10010", "MEGÁLLÁS",
-           problems=problems, label="FAIL szintű riasztások")
+           problems=problems, label="FAIL-level alerts")
     try:
         res = _result(root, f"{CYCLE}/test-report/merge-deploy-test/plugins/after_deploy/attempt-02/06-zap/result.json")
         ids = sorted(it["id"] for it in res.get("items", []))
         if ids != ["zap:10010", "zap:40012"]:
-            problems.append(f"a tételek: {ids}")
+            problems.append(f"the items: {ids}")
     except (OSError, ValueError) as e:
-        problems.append(f"a válasz nem olvasható: {e}")
+        problems.append(f"the response is not readable: {e}")
     log = (ctx.workdir / "runtime.log").read_text(encoding="utf-8") if (ctx.workdir / "runtime.log").is_file() else ""
     if f"zap-baseline.py -t {target}" not in log or "-J zap.json" not in log:
-        problems.append(f"a scan parancsa: {log[-300:]}")
+        problems.append(f"the scan command: {log[-300:]}")
     _instance(root, "06-zap", "zap", run=[("after_deploy", 10)], settings={"target_url": target, "fail_risk": "none"})
     r = _deploy(ctx, root, env, 3)
     expect(r, 2, "zap:10010", problems=problems, label="fail_risk: none")
     if "zap:40012" in r.stdout:
-        problems.append("fail_risk: none mellett a high riasztás is tétel")
+        problems.append("with fail_risk: none the high alert is an item too")
     env["FAKE_STDOUT"] = "PASS"
     out.write_text(json.dumps({"site": [{"alerts": []}]}), encoding="utf-8")
     _instance(root, "06-zap", "zap", run=[("after_deploy", 10)], settings={"target_url": target})
     r = _deploy(ctx, root, env, 4)
-    expect(r, 0, "06-zap (zap, command): PASS", problems=problems, label="tiszta")
+    expect(r, 0, "06-zap (zap, command): PASS", problems=problems, label="clean")
     r = _deploy(ctx, root, no_runtime_env(ctx), 5)
-    expect(r, 2, "FAIL_FATAL", "Install podman or docker", problems=problems, label="nincs futtató")
+    expect(r, 2, "FAIL_FATAL", "Install podman or docker", problems=problems, label="no runtime")
     return done(ctx, problems)
 
 

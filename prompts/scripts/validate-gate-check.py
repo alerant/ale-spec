@@ -120,10 +120,12 @@ def get_status(path):
 
 
 class Report:
-    def __init__(self, accepted=False):
+    def __init__(self, accepted=False, stopped=False):
         self.failed = False
         # gyakorló elfogadás (`training-accept.py`): a ✗ figyelmeztetés lesz, a kapu átenged
         self.accepted = accepted
+        # a megállt validálás elfogadása (`--stopped`): a figyelmeztetés a megállást nevezi meg
+        self.stopped = stopped
         self.waived = 0
 
     def ok(self, msg):
@@ -134,7 +136,7 @@ class Report:
 
     def bad(self, msg):
         if self.accepted:
-            print(f"  ⚠ {msg} — {ui('vg_training_waived')}")
+            print(f"  ⚠ {msg} — {ui('vg_training_waived_stopped' if self.stopped else 'vg_training_waived')}")
             self.waived += 1
             return
         print(f"  ✗ {msg}")
@@ -142,14 +144,10 @@ class Report:
 
 
 def training_accepted(cycle, folder):
-    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("training_accept", Path(__file__).resolve().parent / "training-accept.py")
-    if spec is None or not (Path(__file__).resolve().parent / "training-accept.py").is_file():
-        return None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod.active(cycle, folder)
+    """A gyakorló elfogadás rekordja az utolsó lezárt körre (csak gyakorló telepítésben), vagy None —
+    the common reader."""
+    import training_banner
+    return training_banner.training_accepted(cycle, folder)
 
 
 def split_sections(text):
@@ -1528,6 +1526,65 @@ def check_quick_flow_start(cycle, rep):
         rep.info(ui("vg_no_categories_review", raw=raw))
     else:
         rep.info(ui("vg_categories") + ", ".join(cats))
+    check_quick_flow_inventory(cycle, rep, cats)
+
+
+def quick_flow_inventory_section(text):
+    """The body of the `spec-plan.md`'s `## <Érintett leltár-tesztek>` section, or None."""
+    lines = (text or "").splitlines()
+    title = sec("qf_inventory_tests").lower()
+    for i, line in enumerate(lines):
+        m = re.match(r"^(#{2,4})\s+(.*)$", line)
+        if m and title in m.group(2).lower():
+            body = []
+            for nxt in lines[i + 1:]:
+                h = re.match(r"^(#{1,6})\s", nxt)
+                if h and len(h.group(1)) <= len(m.group(1)):
+                    break
+                body.append(nxt)
+            return "\n".join(body)
+    return None
+
+
+def check_quick_flow_inventory(cycle, rep, cats):
+    """D12: the quick-flow picks its affected tests from the test inventory. The `spec-plan.md` names them in
+    `## <Érintett leltár-tesztek>` (`TI-…` rows, or `nincs` + a reason); every named item exists, is not retired,
+    and its category is among the validation categories — so the validation runs it, and its result is linked to
+    its Testmo inventory case (as `TR1`/`TR4` in the full flow)."""
+    import doc_parsers as dp
+    items = dp.read_inventory(cycle.parent.parent if cycle.parent.name == "specs" else Path("."))
+    if items is None:
+        rep.info(ui("vg_qf_inv_none", path=dp.INVENTORY_DIR))
+        return
+    body = quick_flow_inventory_section(read(cycle / "spec-plan.md"))
+    if body is None:
+        rep.bad(ui("vg_qf_inv_no_section", v1=sec("qf_inventory_tests")))
+        return
+    ids = []
+    for m in dp.TI_NUM_RE.finditer(body):
+        if m.group(0).upper() not in ids:
+            ids.append(m.group(0).upper())
+    if not ids:
+        if re.search(r"\b(nincs|none)\b", body, re.IGNORECASE):
+            rep.info(ui("vg_qf_inv_empty_ok", v1=sec("qf_inventory_tests")))
+        else:
+            rep.bad(ui("vg_qf_inv_empty", v1=sec("qf_inventory_tests")))
+        return
+    by_id = {str(i.get("id") or "").upper(): i for i in items}
+    bad = 0
+    for ti in ids:
+        it = by_id.get(ti)
+        if it is None:
+            bad += 1
+            rep.bad(ui("vg_qf_inv_unknown", ti=ti, path=dp.INVENTORY_DIR))
+        elif it.get("retired"):
+            bad += 1
+            rep.bad(ui("vg_qf_inv_retired", ti=ti, v1=st("retired")))
+        elif cats is not None and (it.get("category") or "") not in cats:
+            bad += 1
+            rep.bad(ui("vg_qf_inv_category", ti=ti, cat=it.get("category") or "?", v1=fld("f_validation_categories")))
+    if not bad:
+        rep.ok(ui("vg_qf_inv_ok", n=len(ids), v1=", ".join(ids[:8]) + (" …" if len(ids) > 8 else "")))
 
 
 def check_deploy_drift(cycle, rep, folder):
@@ -1662,8 +1719,10 @@ def main():
     BASE = args.folder
 
     accept = training_accepted(cycle, BASE) if args.stage == "close" else None
-    rep = Report(accepted=bool(accept))
-    if accept:
+    rep = Report(accepted=bool(accept), stopped=bool(accept and accept.get("stopped")))
+    if accept and accept.get("stopped"):
+        print(ui("vg_training_accept_stopped", failure=accept.get("failure") or "—"))
+    elif accept:
         print(ui("vg_training_accept", round=accept.get("round"), items=", ".join(accept.get("items") or []) or "—"))
     if args.review_only:
         print(ui("vg_review_title", cycle=cycle))

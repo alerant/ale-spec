@@ -259,6 +259,8 @@ class Context:
         if self.action not in ACTIONS:
             raise PluginInputError(f"unknown action: {self.action!r}")
         self.point = data.get("point") or {}
+        # the question of a question anchor (`brainstorm_sources`, `--query`); "" elsewhere
+        self.query = str(self.point.get("query") or "").strip()
         self.cycle = data.get("cycle") or {}
         root = data.get("project_root")
         if not root:
@@ -270,8 +272,11 @@ class Context:
         self.out_dir_rel = rel
         self.out_dir = (self.project_root / rel)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        self.config_path = self.project_root / PLUGINS_DIR / self.instance / CONFIG_NAME \
-            if self.instance else None
+        # the instance's folder (`.alespec-plugins/instance/<NN>-<name>/`) comes in the input: it is per agent
+        self.instance_dir = data.get("instance_dir") or (f"{PLUGINS_DIR}/instance/{self.instance}" if self.instance
+                                                         else None)
+        self.config_path = self.project_root / data["instance_dir"] / CONFIG_NAME \
+            if self.instance and data.get("instance_dir") else None
         self.code_dir = Path(data["code_dir"]) if data.get("code_dir") else None
         self._secrets = set()
 
@@ -359,12 +364,23 @@ class Context:
         return found[0] if found else None
 
     def references(self, kind):
-        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`)."""
+        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`);
+        without such a line, the instance's own value (`to-conventions.json` in its folder — the source the line
+        is written from, so an instance set up before the project setup already works)."""
         try:
             text = (Path(self.project_root) / "conventions.md").read_text(encoding="utf-8")
         except OSError:
+            text = ""
+        found = reference_pointers(text, kind)
+        if found or not self.instance_dir:
+            return found
+        try:
+            data = json.loads((Path(self.project_root) / self.instance_dir / "to-conventions.json")
+                              .read_text(encoding="utf-8"))
+            own = (data.get("lines") or {}).get(kind) or []
+        except (OSError, ValueError, AttributeError):
             return []
-        return reference_pointers(text, kind)
+        return [str(x).strip() for x in own if isinstance(x, str) and str(x).strip()]
 
     def path(self, rel):
         """A project-relative path as an absolute Path."""

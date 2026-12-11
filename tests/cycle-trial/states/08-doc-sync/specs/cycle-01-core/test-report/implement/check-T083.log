@@ -1,0 +1,5 @@
+$ sh -c 'test ! -e .service.pid && test ! -e service.log'
+# cwd: /tmp/claude-1000/s/015386684151/scratchpad/ale-spec-test
+# start: 2026-12-10T08:36:16
+# exit: 0 (0.0 s)
+

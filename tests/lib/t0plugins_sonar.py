@@ -1,18 +1,18 @@
-"""T0/scripts — a két gyári Sonar-plugin (`sonar-local`, `sonar-remote`), token nélkül.
+"""T0/scripts — the two factory Sonar plugins (`sonar-local`, `sonar-remote`), without a token.
 
-A pluginok a pont-futtatón (`plugin-run.py`) át futnak, egy eldobható git-projektben (a `main`-en a
-`version.txt` „base”, a ciklus ágán „head”), a kódjuk egy ideiglenes plugin-mappába másolva
-(`AS_PLUGIN_CODE_DIR`). A kellékek önálló scriptek a munkamappában:
+The plugins run through the point runner (`plugin-run.py`), in a throwaway git project (on `main`
+`version.txt` is "base", on the cycle's branch "head"), their code copied into a temporary plugin folder
+(`AS_PLUGIN_CODE_DIR`). The props are standalone scripts in the work folder:
 
-  · ál-Sonar (`stub.py`) — a Web API azon része, amelyet a pluginok hívnak (`system/status`,
+  · fake Sonar (`stub.py`) — the part of the Web API the plugins call (`system/status`,
     `ce/component`, `qualitygates/project_status`, `issues/search`, `components/show`,
-    `users/current`, `permissions/add_group`, `projects/delete`); a viselkedését a `conf.json`
-    adja (kérésenként újraolvasva), a projektjeit és a névtelen jogot a `state.json` őrzi (a
-    „tartós kötet”), a kéréseket a `requests.jsonl` naplózza;
-  · ál-scanner (`scanner.py`) — a `-D` kapcsolóit, a munkamappáját és a `version.txt`-t a
-    `scans.jsonl`-be írja, és a projektet „létrehozza” az ál-Sonaron;
-  · ál-`podman` — a konténerek állapota egy JSON-fájlban; a `run` / `start` egy ál-Sonart indít a
-    kért `127.0.0.1:<port>`-on, a `stop` leállítja.
+    `users/current`, `permissions/add_group`, `projects/delete`); its behaviour comes from `conf.json`
+    (re-read per request), its projects and the anonymous permission are kept in `state.json` (the
+    "persistent volume"), the requests are logged in `requests.jsonl`;
+  · fake scanner (`scanner.py`) — writes its `-D` switches, its work folder and `version.txt` into
+    `scans.jsonl`, and "creates" the project on the fake Sonar;
+  · fake `podman` — the containers' state in a JSON file; `run` / `start` starts a fake Sonar on the
+    requested `127.0.0.1:<port>`, `stop` stops it.
 """
 
 import hashlib
@@ -220,7 +220,7 @@ elif args[:1] == ["stop"]:
 '''
 
 
-# ── a kellékek ──────────────────────────────────────────────────────────────────
+# ── the props ───────────────────────────────────────────────────────────────────
 
 def _free_port():
     with socket.socket() as s:
@@ -229,7 +229,7 @@ def _free_port():
 
 
 class _Kit:
-    """Egy eset kellékei: a munkamappa scriptjei, az ál-Sonar(ok) és a takarítás."""
+    """One case's props: the work folder's scripts, the fake Sonar(s) and the cleanup."""
 
     def __init__(self, ctx):
         self.ctx = ctx
@@ -258,7 +258,7 @@ class _Kit:
             return {"projects": [], "anon": [], "deleted": []}
 
     def start_stub(self):
-        """Egy ál-Sonar a teszt indításában (a `sonar-remote` esetei): a portja."""
+        """A fake Sonar started by the test (the `sonar-remote` cases): its port."""
         proc = subprocess.Popen([sys.executable, str(self.stub), str(self.conf), "0"], stdin=subprocess.DEVNULL,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         self.procs.append(proc.pid)
@@ -267,10 +267,10 @@ class _Kit:
             if f.is_file() and f.read_text().strip():
                 return int(f.read_text())
             time.sleep(0.05)
-        raise RuntimeError("az ál-Sonar nem indult el")
+        raise RuntimeError("the fake Sonar did not start")
 
     def fake_runtime(self, name="podman"):
-        """Egy ál-`podman` egy saját bin-mappában: (a PATH eleje)."""
+        """A fake `podman` in its own bin folder: (the front of PATH)."""
         b = self.dir / "bin"
         b.mkdir(exist_ok=True)
         code = RUNTIME_PY.replace("__BASE__", repr(str(self.dir))).replace("__STUB__", repr(str(self.stub))) \
@@ -314,7 +314,7 @@ class _Kit:
 
 
 def _project(ctx, name, cycle_dir="cycle-01-x"):
-    """Egy próba-projekt: (gyökér, kód-mappa). A `main` `version.txt`-je „base”, a ciklus ágáé „head”."""
+    """A trial project: (root, code folder). `main`'s `version.txt` is "base", the cycle branch's "head"."""
     root = ctx.workdir / name
     root.mkdir(parents=True, exist_ok=True)
     (root / "conventions.md").write_text("# Projekt konvenciók\n\n- **Fő branch:** `main`\n", encoding="utf-8")
@@ -363,7 +363,7 @@ def _res(root, rd, inst, point="validate_scan", sub=""):
 
 
 def _only_git_path(ctx):
-    """Egy PATH, amelyen csak a `git` áll (nincs `podman` / `docker`)."""
+    """A PATH holding only `git` (no `podman` / `docker`)."""
     b = ctx.workdir / "only-git"
     b.mkdir(exist_ok=True)
     real = shutil.which("git")
@@ -396,15 +396,15 @@ def _out(r):
 
 
 def _cfg_bytes(root, inst):
-    return (root / ".alespec-plugins" / inst / "config.json").read_bytes()
+    return (root / ".alespec-plugins" / "instance" / inst / "config.json").read_bytes()
 
 
 # ── sonar-local ─────────────────────────────────────────────────────────────────
 
 def _sl_no_runtime(ctx):
-    """E6 / E5e — konténer-futtató nélkül (a PATH-on csak a `git`) a `sonar-local` a
-    `validate_scan`-en `FAIL_FATAL` (`exit 2`), az `instructions` a teendővel (podman / docker vagy
-    `sonar-remote`); a `--check` ugyanígy; a config változatlan, gépállapot nem keletkezik."""
+    """E6 / E5e — without a container runtime (only `git` on PATH) `sonar-local` on
+    `validate_scan` is `FAIL_FATAL` (`exit 2`), the `instructions` with the action (podman / docker or
+    `sonar-remote`); `--check` the same; the config unchanged, no machine state is created."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sl-noruntime")
@@ -416,24 +416,24 @@ def _sl_no_runtime(ctx):
     res = _res(root, rd, LOCAL)
     if res.get("status") != "FAIL_FATAL" or "podman" not in (res.get("instructions") or "") \
             or "sonar-remote" not in (res.get("instructions") or ""):
-        problems.append(f"a válasz: {res!r}")
+        problems.append(f"the response: {res!r}")
     r = _plugin_run(ctx, root, codes, "--check", LOCAL, path=path)
     expect(r, 2, "FAIL_FATAL", "podman", "sonar-remote", problems=problems, label="--check")
     if _cfg_bytes(root, LOCAL) != before:
-        problems.append("a config megváltozott")
+        problems.append("the config changed")
     if (root / ".alespec-env" / "local" / f"{LOCAL}.json").exists():
-        problems.append("futtató nélkül gépállapot keletkezett")
+        problems.append("without a runtime machine state was created")
     return done(ctx, problems)
 
 
 def _sl_lifecycle(ctx):
-    """E6 / E2b — a konténer életciklusa ál-`podman`-nal: az első kör szabad portot választ
-    (9100–9399), létrehozza a címkés konténert (`127.0.0.1:<port>`, tartós kötet), engedélyezi a
-    token nélküli elemzést (`admin:admin`), az alap-scan a ciklus kiinduló commitján fut egy külön
-    klónban (`-Dsonar.scm.disabled=true`, `sonar.projectVersion=cycle-01`), utána az elemzés a
-    projektben; a gépállapot a `.alespec-env/`-ben, a config változatlan. A második kör a futó
-    konténert használja, alap-scan nélkül. A takarítás (`after_validate`) törli az `acme-cycle-01`
-    projektet és leállítja a konténert; a következő kör `start`-tal indítja, és újra alap-scannel."""
+    """E6 / E2b — the container's life cycle with a fake `podman`: the first round picks a free port
+    (9100–9399), creates the labelled container (`127.0.0.1:<port>`, persistent volume), allows
+    analysis without a token (`admin:admin`), the base scan runs on the cycle's starting commit in a separate
+    clone (`-Dsonar.scm.disabled=true`, `sonar.projectVersion=cycle-01`), then the analysis in the
+    project; the machine state in `.alespec-env/`, the config unchanged. The second round uses the running
+    container, without a base scan. The cleanup (`after_validate`) deletes the `acme-cycle-01`
+    project and stops the container; the next round starts it with `start`, and again with a base scan."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sl-life")
@@ -442,27 +442,27 @@ def _sl_lifecycle(ctx):
         _local_instance(root, kit)
         before = _cfg_bytes(root, LOCAL)
         r, rd = _scan(ctx, root, codes, 1, path=path)
-        expect(r, 0, "PASS", "Quality Gate OK on acme-cycle-01", problems=problems, label="1. kör")
+        expect(r, 0, "PASS", "Quality Gate OK on acme-cycle-01", problems=problems, label="round 1")
         st_file = root / ".alespec-env" / "local" / f"{LOCAL}.json"
         st = json.loads(st_file.read_text(encoding="utf-8")) if st_file.is_file() else {}
         name = "ale-spec-sonar-sl-life"
         port = st.get("port")
         if st.get("container") != name or st.get("volume") != f"{name}-data" or not (
                 isinstance(port, int) and 9100 <= port <= 9399):
-            problems.append(f"a gépállapot: {st!r}")
+            problems.append(f"the machine state: {st!r}")
         runs = [c for c in kit.calls() if c.startswith("run ")]
         want = f"run -d --name {name} --label ale-spec.managed=local -p 127.0.0.1:{port}:9000"
         if len(runs) != 1 or not runs[0].startswith(want) or f"-v {name}-data:/opt/sonarqube/data" not in runs[0]:
-            problems.append(f"a `run` hívás: {runs!r}")
+            problems.append(f"the `run` call: {runs!r}")
         grants = [q for q in kit.requests() if q["path"].startswith("/api/permissions/add_group")]
         if len(grants) != 2 or any(q["user"] != "admin:admin" for q in grants):
-            problems.append(f"a token nélküli elemzés engedélye: {grants!r}")
+            problems.append(f"the permission for analysis without a token: {grants!r}")
         scans = kit.scans()
         if len(scans) != 2:
-            problems.append(f"az 1. kör scanjei: {len(scans)} (várt 2: alap + elemzés)")
+            problems.append(f"round 1's scans: {len(scans)} (expected 2: base + analysis)")
         else:
             b, a = scans
-            for label, sc, ver, in_root in (("alap-scan", b, "base", False), ("elemzés", a, "head", True)):
+            for label, sc, ver, in_root in (("base scan", b, "base", False), ("analysis", a, "head", True)):
                 p = sc["props"]
                 if sc["version"] != ver or (Path(sc["cwd"]).resolve() == root.resolve()) != in_root \
                         or p.get("sonar.projectKey") != "acme-cycle-01" \
@@ -471,40 +471,40 @@ def _sl_lifecycle(ctx):
                         or sc.get("token") or p.get("t0.scandir") != sc["cwd"]:
                     problems.append(f"{label}: {sc!r}")
         if not (root / rd / "plugins/validate_scan" / LOCAL / "sonar-report.md").is_file():
-            problems.append("nincs sonar-report.md")
+            problems.append("no sonar-report.md")
         if _cfg_bytes(root, LOCAL) != before:
-            problems.append("a config megváltozott")
-        # 2. kör: a futó konténer, alap-scan nélkül
+            problems.append("the config changed")
+        # round 2: the running container, without a base scan
         n_calls = len(kit.calls())
         r, rd = _scan(ctx, root, codes, 2, path=path)
-        expect(r, 0, "PASS", problems=problems, label="2. kör")
+        expect(r, 0, "PASS", problems=problems, label="round 2")
         new = [c for c in kit.calls()[n_calls:] if c.split()[0] in ("run", "start", "stop")]
         if new or len(kit.scans()) != 3:
-            problems.append(f"2. kör: hívások {new!r}, scanek {len(kit.scans())} (várt 3)")
-        # takarítás
+            problems.append(f"round 2: calls {new!r}, scans {len(kit.scans())} (expected 3)")
+        # cleanup
         r, rd = _teardown(ctx, root, codes, 2, path=path)
-        expect(r, 0, "[teardown]", "deleted", "stopped", problems=problems, label="takarítás")
+        expect(r, 0, "[teardown]", "deleted", "stopped", problems=problems, label="cleanup")
         dels = [q for q in kit.requests() if q["path"].startswith("/api/projects/delete")]
         if len(dels) != 1 or dels[0]["user"] != "admin:admin" or dels[0]["form"].get("project") != "acme-cycle-01":
-            problems.append(f"a kulcs törlése: {dels!r}")
+            problems.append(f"the key's deletion: {dels!r}")
         if f"stop {name}" not in kit.calls():
-            problems.append(f"a konténer nem állt le: {kit.calls()[-3:]!r}")
+            problems.append(f"the container did not stop: {kit.calls()[-3:]!r}")
         if _res(root, rd, LOCAL, "after_validate", "teardown").get("status") != "PASS":
-            problems.append("a takarítás válasza nem PASS (a teardown/ almappában)")
-        # 3. kör: start + újra alap-scan
+            problems.append("the cleanup's response is not PASS (in the teardown/ subfolder)")
+        # round 3: start + base scan again
         r, rd = _scan(ctx, root, codes, 3, path=path)
-        expect(r, 0, "PASS", problems=problems, label="3. kör")
+        expect(r, 0, "PASS", problems=problems, label="round 3")
         if f"start {name}" not in kit.calls() or len(kit.scans()) != 5:
-            problems.append(f"3. kör: start? {kit.calls()[-4:]!r}, scanek {len(kit.scans())} (várt 5)")
+            problems.append(f"round 3: start? {kit.calls()[-4:]!r}, scans {len(kit.scans())} (expected 5)")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sl_unlabelled(ctx):
-    """A címke nélküli konténerhez a `sonar-local` soha nem nyúl: a foglalt nevet kihagyja
-    (`<név>-2`), és a takarítás csak a sajátját állítja le; ha a megjegyzett név alatt címke nélküli
-    konténer áll, `FAIL_FATAL` a teendővel, a takarítás pedig érintetlenül hagyja."""
+    """`sonar-local` never touches an unlabelled container: it skips the taken name
+    (`<name>-2`), and the cleanup stops only its own; if an unlabelled container stands under the
+    remembered name, `FAIL_FATAL` with the action, and the cleanup leaves it untouched."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sl-foreign")
@@ -516,36 +516,36 @@ def _sl_unlabelled(ctx):
         (root / ".alespec-env" / "local").mkdir(parents=True, exist_ok=True)
         (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(json.dumps({"port": _free_port()}), encoding="utf-8")
         r, rd = _scan(ctx, root, codes, 1, path=path)
-        expect(r, 0, "PASS", problems=problems, label="foglalt név")
+        expect(r, 0, "PASS", problems=problems, label="taken name")
         st = json.loads((root / ".alespec-env" / "local" / f"{LOCAL}.json").read_text(encoding="utf-8"))
         if st.get("container") != f"{name}-2":
-            problems.append(f"a választott név: {st.get('container')!r}")
+            problems.append(f"the chosen name: {st.get('container')!r}")
         r, _ = _teardown(ctx, root, codes, 1, path=path)
-        expect(r, 0, f"stopped", problems=problems, label="takarítás")
+        expect(r, 0, f"stopped", problems=problems, label="cleanup")
         touched = [c for c in kit.calls() if c.split()[0] in ("start", "stop", "rm") and c.split()[-1] == name]
         if touched or f"stop {name}-2" not in kit.calls():
-            problems.append(f"hívások: {kit.calls()!r}")
-        # a megjegyzett név alatt címke nélküli konténer
+            problems.append(f"calls: {kit.calls()!r}")
+        # an unlabelled container under the remembered name
         (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(
             json.dumps({"container": name, "volume": f"{name}-data", "port": _free_port(), "started": True}),
             encoding="utf-8")
         n = len(kit.calls())
         r, rd = _scan(ctx, root, codes, 2, path=path)
-        expect(r, 2, "FAIL_FATAL", "without the ale-spec.managed=local label", problems=problems, label="címke nélkül")
+        expect(r, 2, "FAIL_FATAL", "without the ale-spec.managed=local label", problems=problems, label="unlabelled")
         r, _ = _teardown(ctx, root, codes, 2, path=path)
-        expect(r, 0, "left untouched", problems=problems, label="takarítás címke nélkül")
+        expect(r, 0, "left untouched", problems=problems, label="cleanup, unlabelled")
         touched = [c for c in kit.calls()[n:] if c.split()[0] in ("run", "start", "stop", "rm")]
         if touched:
-            problems.append(f"a címke nélküli konténerhez nyúlt: {touched!r}")
+            problems.append(f"it touched the unlabelled container: {touched!r}")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sl_fixable(ctx):
-    """A `sonar-local` ítélete: a bukott Quality Gate `FAIL_FIXABLE` (`exit 1`), a blokkoló találat
-    és a bukott feltétel tételként, stabil azonosítóval; a MINOR nem tétel; a `sonar-report.md` a
-    `reports`-ban."""
+    """The verdict of `sonar-local`: the failed Quality Gate is `FAIL_FIXABLE` (`exit 1`), the blocking finding
+    and the failed condition as items, with a stable identifier; the MINOR is no item; `sonar-report.md` is in
+    `reports`."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sl-fix")
@@ -557,19 +557,19 @@ def _sl_fixable(ctx):
         (root / ".alespec-env" / "local" / f"{LOCAL}.json").write_text(json.dumps({"port": _free_port()}), encoding="utf-8")
         r, rd = _scan(ctx, root, codes, 1, path=path)
         expect(r, 1, f'failure-counter --failed-item: "{LOCAL}: {MAJOR_ID}"',
-               f'failure-counter --failed-item: "{LOCAL}: qg:new_coverage"', problems=problems, label="QG bukás")
+               f'failure-counter --failed-item: "{LOCAL}: qg:new_coverage"', problems=problems, label="QG failure")
         res = _res(root, rd, LOCAL)
         if [i["id"] for i in res.get("items", [])] != [MAJOR_ID, "qg:new_coverage"] \
                 or "sonar-report.md" not in res.get("reports", []) or "NOSONAR" not in (res.get("instructions") or ""):
-            problems.append(f"a válasz: {res!r}")
+            problems.append(f"the response: {res!r}")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sl_skip_in_ci(ctx):
-    """`Q10` — a `sonar-local` alapból `skip_in_ci: true`: a CI-ben (`CI=true`) `SKIPPED` az okkal,
-    konténer-hívás nélkül; a `--check` is `SKIPPED` (`exit 0`)."""
+    """`Q10` — `sonar-local` is `skip_in_ci: true` by default: on CI (`CI=true`) `SKIPPED` with the reason,
+    without a container call; `--check` is `SKIPPED` too (`exit 0`)."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sl-ci")
@@ -578,9 +578,9 @@ def _sl_skip_in_ci(ctx):
     r, rd = _scan(ctx, root, codes, 1, env={"CI": "true"}, path=path)
     expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="CI")
     r = _plugin_run(ctx, root, codes, "--check", LOCAL, env={"CI": "true"}, path=path)
-    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="--check a CI-ben")
+    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="--check on CI")
     if kit.calls():
-        problems.append(f"konténer-hívás a CI-ben: {kit.calls()!r}")
+        problems.append(f"container call on CI: {kit.calls()!r}")
     return done(ctx, problems)
 
 
@@ -596,11 +596,11 @@ MINOR = {"severity": "MINOR", "component": "acme:src/b.py", "line": 9, "message"
 
 
 def _sr_path_prefix(ctx):
-    """E6 — `sonar-remote` útvonal-előtaggal (`path_prefix: "sonar/"` → `/sonar`): a `{sonar_url}`
-    és MINDEN Web API kérés az előtag alatt; a cél és a kulcs (`acme` — a megjelölt projekt, ciklusonként nem változik) a configból; a ciklus
-    első elemzése előtt alap-scan (`Q5`) a kiinduló commitból, külön klónban; a token a
-    `.alespec-secrets/`-ből, a scanner a `SONAR_TOKEN` változóban kapja, a válaszban és a riportokban
-    maszkolva; a szerveren semmit nem töröl. A második kör alap-scan nélkül."""
+    """E6 — `sonar-remote` with a path prefix (`path_prefix: "sonar/"` → `/sonar`): `{sonar_url}`
+    and EVERY Web API request under the prefix; the target and the key (`acme` — the marked project, it does not change per cycle) from the config; before the cycle's
+    first analysis a base scan (`Q5`) from the starting commit, in a separate clone; the token from
+    `.alespec-secrets/`, the scanner gets it in the `SONAR_TOKEN` variable, masked in the response and the reports;
+    it deletes nothing on the server. The second round without a base scan."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-prefix")
@@ -610,38 +610,59 @@ def _sr_path_prefix(ctx):
         _remote_instance(root, kit, port, path_prefix="sonar/")
         _secret(root)
         r, rd = _scan(ctx, root, codes, 1)
-        expect(r, 0, "PASS", "Quality Gate OK on acme", problems=problems, label="1. kör")
+        expect(r, 0, "PASS", "Quality Gate OK on acme", problems=problems, label="round 1")
         scans = kit.scans()
         url = f"http://127.0.0.1:{port}/sonar"
         if len(scans) != 2 or [s["version"] for s in scans] != ["base", "head"] \
                 or any(s["props"].get("sonar.host.url") != url or s["props"].get("sonar.projectKey") != "acme"
                        or s["props"].get("sonar.scm.disabled") != "true" or s.get("token") != TOKEN for s in scans):
-            problems.append(f"a scanek: {scans!r}")
+            problems.append(f"the scans: {scans!r}")
         reqs = kit.requests()
         bad = [q["path"] for q in reqs if not q["path"].startswith("/sonar/")]
         if not reqs or bad:
-            problems.append(f"előtag nélküli kérés: {bad[:4]!r}")
+            problems.append(f"request without the prefix: {bad[:4]!r}")
         if any("/api/projects/delete" in q["path"] for q in reqs):
-            problems.append("a sonar-remote törölt a szerveren")
+            problems.append("sonar-remote deleted on the server")
         out_dir = root / rd / "plugins/validate_scan" / REMOTE
         leaked = [p.name for p in out_dir.rglob("*") if p.is_file() and TOKEN in p.read_text(encoding="utf-8")]
         if leaked or TOKEN in _out(r):
-            problems.append(f"a token értéke kiszivárgott: {leaked!r}")
+            problems.append(f"the token's value leaked: {leaked!r}")
         if not (out_dir / "sonar-report.md").is_file():
-            problems.append("nincs sonar-report.md")
+            problems.append("no sonar-report.md")
         r, rd = _scan(ctx, root, codes, 2)
-        expect(r, 0, "PASS", problems=problems, label="2. kör")
+        expect(r, 0, "PASS", problems=problems, label="round 2")
         if len(kit.scans()) != 3:
-            problems.append(f"2. kör: {len(kit.scans())} scan (várt 3 — alap-scan nélkül)")
+            problems.append(f"round 2: {len(kit.scans())} scans (expected 3 — without a base scan)")
+    finally:
+        kit.close()
+    return done(ctx, problems)
+
+
+def _sr_missing_prefix(ctx):
+    """`sonar-remote` without the path prefix of a server under `/sonar`: the 404 on `/api/system/status` is not a
+    server error — `--check` is `FAIL_FATAL` naming the prefix where the server answers, and the setting to fix."""
+    problems = []
+    kit = _Kit(ctx)
+    root, codes = _project(ctx, "sr-noprefix")
+    try:
+        kit.set_conf(prefix="/sonar", token=TOKEN)
+        port = kit.start_stub()
+        _remote_instance(root, kit, port)
+        _secret(root)
+        r = _plugin_run(ctx, root, codes, "--check", REMOTE)
+        expect(r, 2, "FAIL_FATAL", "/sonar", f"plugin update {REMOTE} --set path_prefix=/sonar", problems=problems,
+               label="--check without the prefix")
+        if "server-side error" in _out(r):
+            problems.append("a missing path prefix is reported as a server error")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sr_default_port(ctx):
-    """A cím összerakása (`--check`): a hiányzó port a sémából (`https` → 443, `http` → 80), az
-    előtaggal együtt is; a megadott port marad; a hiányzó `host` és a rossz `scheme` a nevével
-    `FAIL_FATAL`; a hiányzó token a titok nevével."""
+    """Building the address (`--check`): the missing port from the scheme (`https` → 443, `http` → 80), also
+    with the prefix; a given port stays; the missing `host` and the bad `scheme` are `FAIL_FATAL` with
+    their name; the missing token with the secret's name."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-port")
@@ -659,7 +680,7 @@ def _sr_default_port(ctx):
     (root / ".alespec-secrets" / "sonar.env").unlink()
     _remote_instance(root, kit, "", host=host)
     r = _plugin_run(ctx, root, codes, "--check", REMOTE)
-    expect(r, 2, f"`{TOKEN_NAME}` has no value", ".alespec-secrets/", problems=problems, label="token nélkül")
+    expect(r, 2, f"`{TOKEN_NAME}` has no value", ".alespec-secrets/", problems=problems, label="without token")
     return done(ctx, problems)
 
 
@@ -669,11 +690,11 @@ CI_ENV = {"CI": "true", "SONAR_PROJECT_KEY": "acme_demo", "SONAR_ORGANIZATION": 
 
 
 def _sr_ci_pr(ctx):
-    """A CI ága (`CI=true`): a CI változói (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
-    `SONAR_ORGANIZATION`, `SONAR_TOKEN`) felülírják a configot; az ÁLLANDÓ kulccsal PR-elemzés — a
-    szervezet és a három `sonar.pullrequest.*` kapcsoló a parancsban, alap-scan, `scm.disabled` és
-    `-cycle-` nélkül; a kapu és a találatok a PR-é (`pullRequest=7`, `organization=acme`). A hiányzó
-    token és `AS_PR_ID` `FAIL_FATAL` a nevével; a parancsba beírt cím `FAIL_FATAL`."""
+    """The CI branch (`CI=true`): the CI variables (`SONAR_HOST_URL`, `SONAR_PROJECT_KEY`,
+    `SONAR_ORGANIZATION`, `SONAR_TOKEN`) override the config; with the CONSTANT key a PR analysis — the
+    organization and the three `sonar.pullrequest.*` switches in the command, without a base scan, `scm.disabled` and
+    `-cycle-`; the gate and the findings are the PR's (`pullRequest=7`, `organization=acme`). The missing
+    token and `AS_PR_ID` are `FAIL_FATAL` with their name; an address written into the command is `FAIL_FATAL`."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-ci")
@@ -691,31 +712,31 @@ def _sr_ci_pr(ctx):
                 "sonar.pullrequest.branch": "feature/cycle-01-x", "sonar.pullrequest.base": "main"}
         if len(scans) != 1 or any(scans[0]["props"].get(k) != v for k, v in want.items()) \
                 or "sonar.scm.disabled" in scans[0]["props"] or "sonar.projectVersion" in scans[0]["props"]:
-            problems.append(f"a scan: {scans!r}")
+            problems.append(f"the scan: {scans!r}")
         gate = [q["path"] for q in kit.requests() if q["path"].startswith("/api/qualitygates/project_status")]
         issues = [q["path"] for q in kit.requests() if q["path"].startswith("/api/issues/search")]
         if not gate or "projectKey=acme_demo" not in gate[-1] or "pullRequest=7" not in gate[-1]:
-            problems.append(f"a kapu kérése: {gate!r}")
+            problems.append(f"the gate request: {gate!r}")
         if not issues or "pullRequest=7" not in issues[0] or "organization=acme" not in issues[0] \
                 or "inNewCodePeriod" in issues[0]:
-            problems.append(f"a találatok kérése: {issues!r}")
+            problems.append(f"the findings request: {issues!r}")
         for n, drop in ((2, "SONAR_TOKEN"), (3, "AS_PR_ID")):
             r, _ = _scan(ctx, root, codes, n, env={k: v for k, v in env.items() if k != drop})
-            expect(r, 2, "FAIL_FATAL", drop, problems=problems, label=f"{drop} nélkül")
+            expect(r, 2, "FAIL_FATAL", drop, problems=problems, label=f"without {drop}")
         _remote_instance(root, kit, 1, scanner_command=kit.scanner_cmd().replace(
             "{sonar_url}", "http://127.0.0.1:9123"))
         r, _ = _scan(ctx, root, codes, 4, env=env)
-        expect(r, 2, "FAIL_FATAL", "{sonar_url}", problems=problems, label="beírt cím")
+        expect(r, 2, "FAIL_FATAL", "{sonar_url}", problems=problems, label="address written in")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sr_ci_community(ctx):
-    """E8 — a CI ága a szerver kiadása szerint: `community` kiadásnál a PR-elemzés helyett a
-    a ciklus elemzése a példány `project_key`-ébe ( — egy eltérő
-    `SONAR_PROJECT_KEY` mellett is), PR-kapcsoló nélkül, előtte alap-scan (a projekt még nincs a
-    szerveren), és a válasz kimondja; `developer` kiadásnál a PR-elemzés marad."""
+    """E8 — the CI branch by the server's edition: with the `community` edition, instead of the PR analysis,
+    the cycle's analysis goes into the instance's `project_key` (— even with a different
+    `SONAR_PROJECT_KEY`), without a PR switch, preceded by a base scan (the project is not yet on the
+    server), and the response says so; with the `developer` edition the PR analysis stays."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-cc")
@@ -732,10 +753,10 @@ def _sr_ci_community(ctx):
         scans = kit.scans()
         keys = [s["props"].get("sonar.projectKey") for s in scans]
         if keys != ["filekey", "filekey"]:
-            problems.append(f"community: az alap-scan és az elemzés kulcsa: {keys}")
+            problems.append(f"community: the key of the base scan and of the analysis: {keys}")
         if any(k.startswith("sonar.pullrequest") for s in scans for k in s["props"]) \
                 or any(s["props"].get("sonar.scm.disabled") != "true" for s in scans):
-            problems.append(f"community: PR-kapcsoló, vagy hiányzó scm.disabled: {scans!r}")
+            problems.append(f"community: PR switch, or missing scm.disabled: {scans!r}")
         kit.set_conf(token=CI_ENV["SONAR_TOKEN"], edition="developer")
         before = len(kit.scans())
         r, _ = _scan(ctx, root, codes, 2, env=env)
@@ -743,22 +764,22 @@ def _sr_ci_community(ctx):
         new = kit.scans()[before:]
         if len(new) != 1 or new[0]["props"].get("sonar.projectKey") != "acme_demo" \
                 or new[0]["props"].get("sonar.pullrequest.key") != "7":
-            problems.append(f"developer: a scan: {new!r}")
+            problems.append(f"developer: the scan: {new!r}")
         if "Community edition" in (r.stdout or ""):
-            problems.append("developer: a válasz a Community-ágat mondja")
+            problems.append("developer: the response tells the Community branch")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sr_verdicts(ctx):
-    """A Quality Gate ítéletei: bukás blokkoló találattal → `FAIL_FIXABLE`, a tételek
-    `<szabály>:<fájl>:<ujjlenyomat>` és `qg:<metrika>` (a MINOR nem tétel); ugyanaz a találat más
-    soron ugyanazt az azonosítót kapja; `hash` nélkül az üzenet ujjlenyomata; bukás blokkoló találat
-    nélkül → csak a feltétel-tétel (ha a scanner nem importált lefedettségi riportot, a lefedettségi
-    tétel ezt mondja ki: konfigurációs hiány, nem hiányzó teszt); a git által ignorált utak (`target/**`)
-    a projekt saját `sonar.exclusions`-ével és a `specs/**`-szal együtt a `sonar.exclusions`-be kerülnek, a rejtettek nem; a kör indulásánál régebbi lefedettségi
-    riportot a lefedettségi tétel megnevezi; API-hiba (500) és a scanner bukása → `FAIL_FATAL`; `OK` → `PASS`."""
+    """The Quality Gate verdicts: failure with a blocking finding → `FAIL_FIXABLE`, the items
+    `<rule>:<file>:<fingerprint>` and `qg:<metric>` (the MINOR is no item); the same finding on another
+    line gets the same identifier; without `hash` the message's fingerprint; failure without a blocking
+    finding → only the condition item (if the scanner imported no coverage report, the coverage
+    item says so: a configuration gap, not a missing test); the paths git ignores (`target/**`)
+    go into `sonar.exclusions` together with the project's own `sonar.exclusions` and `specs/**`, hidden ones do not; a coverage
+    report older than the round's start is named by the coverage item; API error (500) and the scanner's failure → `FAIL_FATAL`; `OK` → `PASS`."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-verdicts")
@@ -778,15 +799,15 @@ def _sr_verdicts(ctx):
         excl = ((kit.scans() or [{}])[-1].get("props") or {}).get("sonar.exclusions", "")
         parts = excl.split(",")
         if not {"target/**", "specs/**", "legacy/**"} <= set(parts) or any(x.startswith(".") for x in parts if x):
-            problems.append(f"a kizárások (a projekt saját, a specs/**, a git által ignorált build-kimenet; rejtett "
-                            f"út nélkül): {excl!r}")
+            problems.append(f"the exclusions (the project's own, specs/**, the build output git ignores; without a hidden "
+                            f"path): {excl!r}")
         expect(r, 1, f'failure-counter --failed-item: "{REMOTE}: {MAJOR_ID}"',
-               f'failure-counter --failed-item: "{REMOTE}: qg:new_coverage"', problems=problems, label="találat")
+               f'failure-counter --failed-item: "{REMOTE}: qg:new_coverage"', problems=problems, label="finding")
         res = _res(root, rd, REMOTE)
         if res.get("status") != "FAIL_FIXABLE" or [i["id"] for i in res.get("items", [])] != [MAJOR_ID, "qg:new_coverage"]:
-            problems.append(f"találat: {res!r}")
+            problems.append(f"finding: {res!r}")
         if "sonar-report.md" not in res.get("reports", []):
-            problems.append("a riport nincs a reports-ban")
+            problems.append("the report is not in reports")
         moved = dict(MAJOR, line=30)
         nohash = {"severity": "CRITICAL", "component": "acme:src/c.py", "line": 1, "message": "no hash", "rule": "py:S3"}
         kit.set_conf(gate="ERROR", conditions=[COND], issues=[moved, nohash])
@@ -802,14 +823,14 @@ def _sr_verdicts(ctx):
         cov = [i for i in _res(root, rd, REMOTE).get("items", []) if i["id"] == "qg:new_coverage"]
         if not cov or "older than this round" not in cov[0].get("text", "") \
                 or "target/site/jacoco/jacoco.xml" not in cov[0].get("text", ""):
-            problems.append(f"elavult lefedettségi riport: a tétel nem mondja ki: {cov!r}")
+            problems.append(f"stale coverage report: the item does not say so: {cov!r}")
         old_rep.unlink()
         want = [MAJOR_ID, "py:S3:src/c.py:" + hashlib.sha1(b"no hash").hexdigest()[:12], "qg:new_coverage"]
         got = [i["id"] for i in _res(root, rd, REMOTE).get("items", [])]
         if got != want:
-            problems.append(f"stabil azonosító: {got!r} ≠ {want!r}")
+            problems.append(f"stable identifier: {got!r} ≠ {want!r}")
         if any("NO coverage report" in i.get("text", "") for i in _res(root, rd, REMOTE).get("items", [])):
-            problems.append("riport-import mellett is a 'NO coverage report' szöveg áll")
+            problems.append("with a report import too the 'NO coverage report' text stands")
         kit.set_conf(gate="ERROR", conditions=[COND], issues=[MINOR])
         (kit.dir / "no-coverage").write_text("1")
         (root / "pom.xml").write_text("<project><plugin><artifactId>jacoco-maven-plugin</artifactId>"
@@ -817,33 +838,33 @@ def _sr_verdicts(ctx):
         r, rd = _scan(ctx, root, codes, 3)
         (root / "pom.xml").unlink()
         (kit.dir / "no-coverage").unlink()
-        expect(r, 1, f'"{REMOTE}: qg:new_coverage"', problems=problems, label="küszöb")
+        expect(r, 1, f'"{REMOTE}: qg:new_coverage"', problems=problems, label="threshold")
         items = _res(root, rd, REMOTE).get("items", [])
         if [i["id"] for i in items] != ["qg:new_coverage"]:
-            problems.append(f"küszöb: {_res(root, rd, REMOTE)!r}")
+            problems.append(f"threshold: {_res(root, rd, REMOTE)!r}")
         elif "imported NO coverage report" not in items[0].get("text", "") \
                 or "sonar.coverage.jacoco.xmlReportPaths" not in items[0].get("text", "") \
                 or "in this project: jacoco-maven-plugin does not write its report in the `test` phase" \
                 not in items[0].get("text", ""):
-            problems.append(f"riport nélküli lefedettség: a tétel nem mondja ki a konfigurációs hiányt: {items[0]!r}")
+            problems.append(f"coverage without a report: the item does not state the configuration gap: {items[0]!r}")
         kit.set_conf(gate_status=500)
         r, rd = _scan(ctx, root, codes, 4)
-        expect(r, 2, "FAIL_FATAL", "HTTP 500", problems=problems, label="API-hiba")
+        expect(r, 2, "FAIL_FATAL", "HTTP 500", problems=problems, label="API error")
         kit.set_conf(gate="OK")
         (kit.dir / "scanner-rc").write_text("3")
         r, rd = _scan(ctx, root, codes, 5)
-        expect(r, 2, "FAIL_FATAL", "scanner failed (exit 3)", problems=problems, label="a scanner bukása")
+        expect(r, 2, "FAIL_FATAL", "scanner failed (exit 3)", problems=problems, label="the scanner's failure")
         if "scanner.log" not in _res(root, rd, REMOTE).get("reports", []):
-            problems.append("a scanner bukásánál nincs scanner.log a reports-ban")
+            problems.append("on the scanner's failure there is no scanner.log in reports")
         (kit.dir / "scanner-rc").unlink()
         r, rd = _scan(ctx, root, codes, 6)
         expect(r, 0, "PASS", "Quality Gate OK", problems=problems, label="OK")
         if "ignored the coverage" in _res(root, rd, REMOTE).get("message", ""):
-            problems.append("OK: figyelmen kívül hagyott feltétel nélkül is szól róla")
+            problems.append("OK: it mentions an ignored condition even without one")
         kit.set_conf(gate="OK", ignored=True)
         r, rd = _scan(ctx, root, codes, 7)
         expect(r, 0, "PASS", "ignored the coverage and duplication conditions", problems=problems,
-               label="OK, kis változás: a szerver nem alkalmazta a lefedettségi feltételt")
+               label="OK, small change: the server did not apply the coverage condition")
         kit.set_conf(gate="OK")
     finally:
         kit.close()
@@ -851,10 +872,10 @@ def _sr_verdicts(ctx):
 
 
 def _sr_analysis_token(ctx):
-    """A Felhasználó esete: egy SonarQube *analysis token* a `/api/components/show`-ra és a
-    `/api/ce/component`-re 403-at kap. A plugin a projekt létezését a minőségkapu végpontjával méri, a
-    feldolgozásra a szkenner kimenetének feladat-azonosítójával vár (`/api/ce/task?id=…`) — az alap-scan és
-    az elemzés lefut, az ítélet PASS, a két tiltott végpontot nem hívja."""
+    """The User's case: a SonarQube *analysis token* gets 403 on `/api/components/show` and
+    `/api/ce/component`. The plugin measures the project's existence with the quality gate endpoint, and waits
+    for the processing with the task id from the scanner's output (`/api/ce/task?id=…`) — the base scan and
+    the analysis run, the verdict is PASS, it does not call the two forbidden endpoints."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-analysis-token")
@@ -866,24 +887,24 @@ def _sr_analysis_token(ctx):
         r, rd = _scan(ctx, root, codes, 1)
         expect(r, 0, "PASS", problems=problems, label="analysis token")
         if len(kit.scans()) != 2:
-            problems.append(f"{len(kit.scans())} scan (várt 2: alap-scan és elemzés)")
+            problems.append(f"{len(kit.scans())} scans (expected 2: base scan and analysis)")
         paths = [q["path"] for q in kit.requests()]
         if any(p.startswith(("/api/components/show", "/api/ce/component")) for p in paths):
-            problems.append(f"tiltott végpontot hívott: {[p for p in paths if 'components/show' in p or 'ce/component' in p][:3]}")
+            problems.append(f"it called a forbidden endpoint: {[p for p in paths if 'components/show' in p or 'ce/component' in p][:3]}")
         if not any(p.startswith("/api/ce/task?id=T0-TASK-1") for p in paths):
-            problems.append("a feladat-azonosítóval nem várt (`/api/ce/task`)")
+            problems.append("it did not wait with the task id (`/api/ce/task`)")
         labels = [sc["props"].get("sonar.buildString") for sc in kit.scans()]
         if len(labels) != 2 or not (labels[0] or "").startswith("cycle-01/base/") \
                 or labels[1] != "cycle-01/validate/round-01":
-            problems.append(f"a Sonar Activity címkéi (`sonar.buildString`): {labels!r}")
+            problems.append(f"the Sonar Activity labels (`sonar.buildString`): {labels!r}")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sr_unreachable(ctx):
-    """E6 — elérhetetlen szerver (zárt port) → a futás és a `--check` `FAIL_FATAL` az `instructions`
-    teendőjével; a `401` (rossz token) → `FAIL_FATAL` a titok nevével, a rossz érték maszkolva."""
+    """E6 — unreachable server (closed port) → the run and `--check` are `FAIL_FATAL` with the `instructions`
+    action; `401` (bad token) → `FAIL_FATAL` with the secret's name, the bad value masked."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-down")
@@ -891,52 +912,52 @@ def _sr_unreachable(ctx):
         _secret(root)
         _remote_instance(root, kit, _free_port())
         r, rd = _scan(ctx, root, codes, 1)
-        expect(r, 2, "FAIL_FATAL", "not reachable", "curl", problems=problems, label="zárt port")
+        expect(r, 2, "FAIL_FATAL", "not reachable", "curl", problems=problems, label="closed port")
         if not _res(root, rd, REMOTE).get("instructions"):
-            problems.append("elérhetetlen: nincs instructions")
+            problems.append("unreachable: no instructions")
         r = _plugin_run(ctx, root, codes, "--check", REMOTE)
-        expect(r, 2, "FAIL_FATAL", "not reachable", problems=problems, label="--check, zárt port")
+        expect(r, 2, "FAIL_FATAL", "not reachable", problems=problems, label="--check, closed port")
         kit.set_conf(token="the-right-token")
         port = kit.start_stub()
         _remote_instance(root, kit, port)
         r, rd = _scan(ctx, root, codes, 2)
         expect(r, 2, "FAIL_FATAL", "HTTP 401", TOKEN_NAME, problems=problems, label="401")
         if TOKEN in _out(r) or TOKEN in json.dumps(_res(root, rd, REMOTE)):
-            problems.append("401: a token értéke a kimenetben")
+            problems.append("401: the token's value is in the output")
         if kit.scans():
-            problems.append("401: a scanner mégis elindult")
+            problems.append("401: the scanner started anyway")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
 def _sr_where(ctx):
-    """`Q10` — `only_in_ci: true` a fejlesztő gépén `SKIPPED` az okkal (a `--check` is, csak a
-    beállítás alakját nézve); `skip_in_ci: true` a CI-ben `SKIPPED`; egyik sem futtat scannert."""
+    """`Q10` — `only_in_ci: true` on the developer's machine is `SKIPPED` with the reason (`--check` too, looking
+    only at the setting's shape); `skip_in_ci: true` on CI is `SKIPPED`; neither runs the scanner."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-where")
     _secret(root)
     _remote_instance(root, kit, 1, only_in_ci=True)
     r, _ = _scan(ctx, root, codes, 1)
-    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="only_in_ci helyben")
+    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="only_in_ci locally")
     r = _plugin_run(ctx, root, codes, "--check", REMOTE)
-    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="--check only_in_ci helyben")
+    expect(r, 0, "SKIPPED", "only_in_ci", problems=problems, label="--check only_in_ci locally")
     _remote_instance(root, kit, 1, only_in_ci=True, project_key="")
     r = _plugin_run(ctx, root, codes, "--check", REMOTE)
-    expect(r, 2, "`project_key`", problems=problems, label="--check only_in_ci, hiányos beállítás")
+    expect(r, 2, "`project_key`", problems=problems, label="--check only_in_ci, incomplete setting")
     _remote_instance(root, kit, 1, skip_in_ci=True)
     r, _ = _scan(ctx, root, codes, 2, env=dict(CI_ENV, SONAR_HOST_URL="http://127.0.0.1:1"))
-    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="skip_in_ci a CI-ben")
+    expect(r, 0, "SKIPPED", "skip_in_ci", problems=problems, label="skip_in_ci on CI")
     if kit.scans():
-        problems.append("a scanner elindult")
+        problems.append("the scanner started")
     return done(ctx, problems)
 
 
 def _sr_subcycle(ctx):
-    """Az alciklus (`specs/cycle-12.1_bugfix_x/`): a kulcs a megjelölt `acme`, a verzió és a címke a
-    `cycle.id`-ből (`cycle-12.1`, `cycle-12.1/validate/round-01`) — a régi `sonar_common/subcycle-folder`
-    eset utódja."""
+    """The subcycle (`specs/cycle-12.1_bugfix_x/`): the key is the marked `acme`, the version and the label come from
+    `cycle.id` (`cycle-12.1`, `cycle-12.1/validate/round-01`) — the successor of the old `sonar_common/subcycle-folder`
+    case."""
     problems = []
     kit = _Kit(ctx)
     root, codes = _project(ctx, "sr-sub", cycle_dir="cycle-12.1_bugfix_x")
@@ -945,23 +966,23 @@ def _sr_subcycle(ctx):
         _remote_instance(root, kit, port)
         _secret(root)
         r, _ = _scan(ctx, root, codes, 1, cycle_dir="cycle-12.1_bugfix_x")
-        expect(r, 0, "PASS", problems=problems, label="alciklus")
+        expect(r, 0, "PASS", problems=problems, label="subcycle")
         scans = kit.scans()
         if {sc["props"].get("sonar.projectKey") for sc in scans} != {"acme"} \
                 or {sc["props"].get("sonar.projectVersion") for sc in scans} != {"cycle-12.1"} \
                 or scans[-1]["props"].get("sonar.buildString") != "cycle-12.1/validate/round-01":
-            problems.append(f"a kulcs / verzió / címke: {[sc['props'] for sc in scans]!r}")
+            problems.append(f"the key / version / label: {[sc['props'] for sc in scans]!r}")
     finally:
         kit.close()
     return done(ctx, problems)
 
 
-# ── a két kód: ellenőrzés és önteszt ────────────────────────────────────────────
+# ── the two codes: validation and self-test ─────────────────────────────────────
 
 def _codes_selftest(ctx):
-    """E4 — mindkét kód átmegy a `plugin_loader.py validate`-en és a `selftest`-en; a konténer-futtató
-    nélküli `sonar-local` öntesztje környezeti `FAIL_FATAL`, de rendben (figyelmeztető sor); a két
-    plugin egymást nem importálja, `lang/` mappájuk nincs, a régi `command/sonar/` megszűnt."""
+    """E4 — both codes pass `plugin_loader.py validate` and `selftest`; the self-test of `sonar-local`
+    without a container runtime is an environmental `FAIL_FATAL`, but all right (a warning line); the two
+    plugins do not import each other, they have no `lang/` folder, the old `command/sonar/` is gone."""
     problems = []
     loader = [sys.executable, str(SCRIPTS / "plugin_loader.py")]
     for code in ("sonar-local", "sonar-remote"):
@@ -973,26 +994,26 @@ def _codes_selftest(ctx):
         stray = [f for f in (d / "lang").rglob("*") if f.is_file() and f.name != "setup.json"] \
             if (d / "lang").exists() else []
         if stray:
-            problems.append(f"{code}: a lang/ mappában a beállítás szövegén kívül más is áll: {stray[0]}")
+            problems.append(f"{code}: the lang/ folder holds something besides the setting text: {stray[0]}")
         other = "sonar_remote" if code == "sonar-local" else "sonar_local"
         src = (d / "run.py").read_text(encoding="utf-8")
         if other in src or "sonar_common" in src:
-            problems.append(f"{code}: a másik pluginra / a régi modulra hivatkozik")
+            problems.append(f"{code}: it refers to the other plugin / the old module")
     env = dict(os.environ, PATH=_only_git_path(ctx))
     r = ctx.run(loader + ["selftest", str(PLUGINS / "sonar-local")], env=env, stdin_devnull=True, timeout=150)
-    expect(r, 0, "no container runtime", "sonar-remote", problems=problems, label="önteszt futtató nélkül")
+    expect(r, 0, "no container runtime", "sonar-remote", problems=problems, label="self-test without runtime")
     if (PLUGINS / "command" / "sonar").exists():
-        problems.append("a régi prompts/plugins/command/sonar/ még megvan")
+        problems.append("the old prompts/plugins/command/sonar/ still exists")
     return done(ctx, problems)
 
 
 def _coverage_setup(ctx):
-    """A beállítás-kori lefedettség-ellenőrzés (`--check`, mindkét Sonar plugin): a gyors tesztfutásnak
-    kell megírnia a riportot, mert az elemzés közvetlenül utána fut — `prepare-agent` önmagában,
-    `verify`-fázisú `report` és build-fájl nélküli projekt → `⚠ coverage:`; a `test` fázishoz kötött
-    `report`, a `jacoco:report`-ot kérő gyors sor és a Gradle `finalizedBy jacocoTestReport` → csend, ha a
-    `sonar-project.properties` megadja a `sonar.tests`-et; nélküle a scanner a tesztkódot termékkódnak veszi →
-    `⚠ coverage:` a forrás/teszt szétválasztással."""
+    """The setup-time coverage check (`--check`, both Sonar plugins): the quick test run has to
+    write the report, because the analysis runs right after it — `prepare-agent` on its own,
+    a `verify`-phase `report` and a project without a build file → `⚠ coverage:`; a `report` bound to the `test` phase,
+    the quick row asking for `jacoco:report` and Gradle `finalizedBy jacocoTestReport` → silence, if
+    `sonar-project.properties` gives `sonar.tests`; without it the scanner takes the test code for product code →
+    `⚠ coverage:` with the source/test split."""
     import importlib.util
     problems = []
     sys.path.insert(0, str(SCRIPTS))
@@ -1006,15 +1027,15 @@ def _coverage_setup(ctx):
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
         for label, files, warn in (
-                ("nincs build-fájl", {}, "no build file yet"),
-                ("csak prepare-agent", {"pom.xml": pom.format("")}, "`test` phase"),
-                ("verify-fázisú report", {"pom.xml": pom.format(report.format("<phase>verify</phase>"))},
+                ("no build file", {}, "no build file yet"),
+                ("prepare-agent only", {"pom.xml": pom.format("")}, "`test` phase"),
+                ("verify-phase report", {"pom.xml": pom.format(report.format("<phase>verify</phase>"))},
                  "`test` phase"),
-                ("test-fázisú report", {"pom.xml": pom.format(report.format("<phase>test</phase>")),
+                ("test-phase report", {"pom.xml": pom.format(report.format("<phase>test</phase>")),
                                         "sonar-project.properties": split}, None),
-                ("nincs sonar.tests", {"pom.xml": pom.format(report.format("<phase>test</phase>"))},
+                ("no sonar.tests", {"pom.xml": pom.format(report.format("<phase>test</phase>"))},
                  "`sonar.tests=src/test/java`"),
-                ("a gyors sor kéri", {"pom.xml": pom.format(""), "sonar-project.properties": split,
+                ("the quick row asks for it", {"pom.xml": pom.format(""), "sonar-project.properties": split,
                                       "conventions.md":
                                       "| unit | gyors | — | `./mvnw -B test jacoco:report` | x | junit |\n"}, None),
                 ("gradle finalizedBy", {"build.gradle": "plugins { id 'jacoco' }\n"
@@ -1026,9 +1047,9 @@ def _coverage_setup(ctx):
                 (d / f).write_text(body, encoding="utf-8")
             note = mod.coverage_note(d)
             if warn and (not note.startswith("; ⚠ coverage:") or warn not in note):
-                problems.append(f"{name} / {label}: hiányzó figyelmeztetés: {note!r}")
+                problems.append(f"{name} / {label}: missing warning: {note!r}")
             if not warn and note:
-                problems.append(f"{name} / {label}: fölösleges figyelmeztetés: {note!r}")
+                problems.append(f"{name} / {label}: superfluous warning: {note!r}")
     return done(ctx, problems)
 
 
@@ -1039,6 +1060,7 @@ CASES = [
     ("sonar-local/fixable", _sl_fixable),
     ("sonar-local/skip-in-ci", _sl_skip_in_ci),
     ("sonar-remote/path-prefix-baseline", _sr_path_prefix),
+    ("sonar-remote/missing-prefix", _sr_missing_prefix),
     ("sonar-remote/default-port", _sr_default_port),
     ("sonar-remote/ci-pr", _sr_ci_pr),
     ("sonar-remote/ci-community", _sr_ci_community),

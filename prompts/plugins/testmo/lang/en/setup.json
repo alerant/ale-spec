@@ -56,7 +56,7 @@
     },
     "run_name": {
       "label": "Run name",
-      "help": "Default {cycle} · {round}{suffix}."
+      "help": "Default {cycle} · {round}{suffix}. {cycle} is the full cycle folder name (e.g. cycle-05_quick-flow_x)."
     },
     "cli_version": {
       "label": "CLI version",

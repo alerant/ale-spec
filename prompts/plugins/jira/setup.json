@@ -19,6 +19,10 @@
             "issues_from": "cycle-sources",
             "@run": [
               {
+                "point": "brainstorm_sources",
+                "priority": 20
+              },
+              {
                 "point": "cycle_open_sources",
                 "priority": 20
               },
@@ -37,6 +41,10 @@
             "operation": "read",
             "issues_from": "cycle-sources",
             "@run": [
+              {
+                "point": "brainstorm_sources",
+                "priority": 20
+              },
               {
                 "point": "cycle_open_sources",
                 "priority": 20
@@ -94,6 +102,7 @@
     },
     {
       "id": "issues_from",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "branch",
@@ -115,6 +124,7 @@
     },
     {
       "id": "deployment",
+      "advanced": true,
       "type": "enum",
       "choices": [
         "cloud",
@@ -157,7 +167,8 @@
       "shared": true,
       "when": {
         "operation": [
-          "transition"
+          "transition",
+          "read"
         ],
         "transition": [
           ""
@@ -227,6 +238,7 @@
       "from_map": "transition_map",
       "priority": 20,
       "recommend": [
+        "brainstorm_sources",
         "after_merge_deploy_test",
         "after_create_pr",
         "after_merge",
@@ -237,6 +249,7 @@
     },
     {
       "id": "text",
+      "advanced": true,
       "type": "string",
       "when": {
         "operation": [
@@ -247,6 +260,18 @@
     {
       "id": "fields",
       "type": "string",
+      "advanced": true,
+      "when": {
+        "operation": [
+          "read"
+        ]
+      }
+    },
+    {
+      "id": "search_limit",
+      "type": "int",
+      "min": 1,
+      "max": 50,
       "advanced": true,
       "when": {
         "operation": [
@@ -271,6 +296,7 @@
     },
     {
       "id": "where",
+      "advanced": true,
       "type": "enum",
       "key": null,
       "choices": [

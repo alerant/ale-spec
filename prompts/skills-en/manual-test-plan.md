@@ -2,7 +2,7 @@
 name: as-manual-test-plan
 description: "(descriptions.json)"
 prerequisites:
-  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS"
+  - "specs/cycle-NN-<cycle-name>/analyze/analyze-report.md <field:f_status>: PASS (in a training installation <status:pass_training> too)"
   - "in a quick-flow cycle (no plan.md): specs/cycle-NN-<cycle-name>/tasks.md <field:f_status>: <status:ready_for_implement>, <status:ready_for_validate> or <status:done>"
 output:
   - "specs/cycle-NN-<cycle-name>/manual-test-plan.md — the manual test plan (in <status:mtp_planned> or <status:mtp_as_built> mode)"
@@ -72,6 +72,8 @@ This is **not a phase:** it is not part of the `00–09` chain, it **does not to
    **(a) Full flow (there is a `plan.md`) — the analyze gate:** read the `<field:f_status>` field of the header of `specs/cycle-NN-<cycle-name>/analyze/analyze-report.md`. _(If the file is not there, look at the old place in the root of the cycle as well — `specs/cycle-NN-<cycle-name>/analyze-report.md`.)_ **If the file does not exist, or its status is not `PASS`, STOP:**
 
    <!-- INCLUDE:lang/manual-test-plan.md#analyze-kapu-stop -->
+
+   <!-- INCLUDE-TRAINING:shared/training-analyze-accept.md -->
 
    **Do not start writing a plan**, and do not try to invent the missing coordinates: without a `PASS` it is not guaranteed that <sec:environment_coords> is filled in, and the plan is usable precisely because it stands there with concrete values.
 
@@ -147,6 +149,8 @@ The shared context comes first (startup, test data, automated tests), and after 
 - the `TG-NN` identifiers are **unique** within the file and numbered without gaps;
 - for a UI test the "Call / operation" cell contains the **exact URL** and the click step; for REST a `curl`, and the group also has at least one code block with an `http` infostring (the VSCode REST Client / IntelliJ `.http` form);
 - the `<field:f_expected_result>` cell of every step row is **concrete** (a status code, a field name, a screen element) — "it works" and "it runs flawlessly" are not acceptable;
+- **a manual step does not run an automated test** (`mvn test`/`verify`, `-Dtest=`, `gradle test`, `pytest`, `npm test`, `npx playwright test` …): a manual step is black-box, a call and a visible result. The automated test is the machine run of <sec:mt_automated_tests>; if the group also relies on what HTTP does not show (an internal state, a stored value), the group's `<field:f_auto_covered>` line names it (`Class#method`), not a step. A `DoD-NN` that only an automated run proves (the full build, the run of the E2E suite) goes into the <sec:mt_not_manual> table (the gate measures it: MG13);
+- the `<field:f_steps>` cell says in **plain words** what the tester does (*"fetching the tariff list"*, *"the format of the fees"*) — without an internal label (*"read state:"*, *"counted:"*, *"(direct response)"*); the reader of the step is a manual tester who does not know the framework's terms;
 - whatever is not applicable for this cycle gets a `—`; **you may not leave a cell empty**.
 
 ---
@@ -155,7 +159,10 @@ The shared context comes first (startup, test data, automated tests), and after 
 
 1. Every group proves **one coherent behavior**, and its header lists the `DoD-NN` items it covers and the `TS-NN` scenarios it was assembled from — the Testmo plugin (and any reader) joins the manual case to the automated scenario by these.
 2. The content of the group is assembled from the cases of <sec:test_specification> in `spec.md` and from the sequences of <sec:rest_calls_examples> in `plan.md` — **you do not invent a new requirement**, and you do not add an exploratory group.
-3. Every group has **test data** (referring to section 2 or in place) and a **cleanup** (`<field:f_cleanup>`).
+3. Every group has **test data** and a **cleanup** (`<field:f_cleanup>`). **The group can be carried out on its own:** it goes into Testmo group by group, where the rest of the document is not visible. Therefore:
+   - the test data stands **in place**, with its concrete value (the customer, the line, the state); a reference to section 2 is allowed only beside the value, not instead of it (*"Section 2 customer"* on its own is not test data);
+   - the `<field:f_prerequisite>` names **by name** the environment row(s) of section 1 the group needs (the component's name, without its parenthesised note): the Testmo case gets only these; a section or step number (*"section 1, step 2"*) is not enough;
+   - when a step is a shell command (`grep`, `cmp`, a redirection into a file), the `<field:f_prerequisite>` states the shell and the working folder (*"bash, from the repository root"*).
 4. **A `DoD-NN` that cannot be tested manually (MT10):** whatever cannot be checked by hand (an internal refactor, a lint rule, a coverage threshold, a CI configuration) goes into the <sec:mt_not_manual> table: `DoD-NN` + **a one-sentence justification** + which automated test or gate covers it. Do not invent a meaningless manual step instead.
 5. The <sec:mt_coverage> table lists the `DoD-NN → TG-NN` pairs, and it **has to match** the group headers.
 

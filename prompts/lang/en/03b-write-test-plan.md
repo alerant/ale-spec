@@ -9,7 +9,7 @@
 -->
 
 <!-- ANCHOR:statusz-megerosites -->
-*"The test-plan quality check passed and every question is closed. Is the plan ready for writing tasks? If you confirm, I will switch it to `<status:ready_for_tasks>` status."*
+*"The test plan quality check passed and every question is closed. Is the plan ready for writing tasks? If you confirm, I will switch it to `<status:ready_for_tasks>` status."*
 
 <!-- ANCHOR:zaro-uzenet -->
 **The closing message:** the phase's own sentence, then the output of `phase-commit.py` — this call **commits too** (by the rules of the *Phase-closing commit*: the write boundary, secret protection, `cycle-status.md`, the commit with the exact message, the self-check), and the closing tail stands at the end of its output: run it, and pass it on **verbatim**; nothing after it. The tail gives the commit line, the link to the description of the next step, the `/clear` prompt and the command, in this order:

@@ -21,12 +21,13 @@
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
+| `implement-input-from-prev.md` — only in a **training installation**: the `<status:must_fix>` items the analysis left open | the training **05**-analyze (with a training acceptance) | **06**-implement |
 | the `<sec:roadmap_input_from_prev>` subsection of the entry of the target cycle in the roadmap (or the `<sec:roadmap_input_future>` section) — an item meant for a **later cycle** (rule 5) | any phase (planning, `06`, `07`), by appending only | **02** of the target cycle; the items of `<sec:roadmap_input_future>` are assigned by **01**-add-cycles |
 | `spec-input-for-upcoming.md` — a detail-rich item meant for the **next cycle** (rule 8); in the folder of the **own** cycle | any phase of the cycle (planning, `06`, `07`), appended to the end of the file only | when the next cycle is taken up, **01**-add-cycles (or phase 1 of quick-flow) takes it over into the `spec-input-from-prev.md` of the new cycle; if the next cycle had already been taken up, its **02** follows the roadmap pointer |
 
 **One phase may write into several files** in the same run, if the information has to be spread out (e.g. a technical detail coming up in 02 goes into the `plan-input`, and the testing prerequisite following from it goes into the `validate-input`).
 
-> **06-implement** deliberately does **not** get such a file: it reads `plan.md` and `tasks.md` anyway, so an implementation detail belongs there, not into a separate channel. A detailed item meant for the next cycle, however, it writes into `spec-input-for-upcoming.md` (rule 8).
+> **06-implement** deliberately does **not** get such a file: it reads `plan.md` and `tasks.md` anyway, so an implementation detail belongs there, not into a separate channel. The single exception is the training installation: there the training `05` hands over the `<status:must_fix>` items left open in `implement-input-from-prev.md`. A detailed item meant for the next cycle, however, it writes into `spec-input-for-upcoming.md` (rule 8).
 
 **Item format** (a checkbox list, following the pattern of the question files):
 

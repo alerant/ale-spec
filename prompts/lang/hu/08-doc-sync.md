@@ -182,8 +182,11 @@ _(Opcionális appendix, TC12 — nem számozott szekció. Ide kerül, amit a fel
 - **Cél:** <egy állítás-mondat: mit bizonyít ez a teszt, és melyik képességről>
 - **Lépések:**
   1. <konkrét parancs / hívás — szó szerint kiadhatóan, nem viselkedés-szintű összefoglaló>
+     - **Elvárt eredmény:** <ennek a lépésnek eldönthető értéke backtickben: státuszkód, mezőnév, darabszám>
+     - **Ellenőrző tesztek:** `<a lépést ellenőrző tesztmetódus pontos neve>`
   2. <...>
-- **Elvárt eredmény:** <eldönthető érték backtickben: státuszkód, mezőnév, darabszám>
+     - **Elvárt eredmény:** <...>
+     - **Ellenőrző tesztek:** `<...>`
 - **Futtató parancs:** `<a szelektoros futtatás EGY sorban — csak ezt az egy tesztet futtatja>`
 - **Recept:** <`R-NN` hivatkozás a `specs/test-conventions.md`-be, vagy `—`, ha nincs>
 - **Utolsó futás:** <YYYY-MM-DD> (local | remote)
@@ -196,9 +199,14 @@ _(Opcionális appendix, TC12 — nem számozott szekció. Ide kerül, amit a fel
 - **Cél:** bizonyítja, hogy az init-hash idempotens, és a duplikált init nem hoz létre második session-t.
 - **Lépések:**
   1. `curl -s -X POST "https://tmp-dev.example.local/init-hash" -H 'Content-Type: application/json' -d '{"clientRef":"dev01"}'`
+     - **Elvárt eredmény:** `200` + `{"initHash":"<64 hex>"}`
+     - **Ellenőrző tesztek:** `idempotent init returns the hash`
   2. Ugyanaz a hívás, változatlan payloaddal, 1 másodpercen belül.
+     - **Elvárt eredmény:** `409` + `TMP_031` errorCode
+     - **Ellenőrző tesztek:** `idempotent init rejects the repeat`
   3. `curl -s "https://tmp-dev.example.local/sessions?clientRef=dev01"`
-- **Elvárt eredmény:** az 1. lépésre `200` + `{"initHash":"<64 hex>"}`; a 2. lépésre `409` + `TMP_031` errorCode; a 3. lépésre pontosan `1` session.
+     - **Elvárt eredmény:** pontosan `1` session
+     - **Ellenőrző tesztek:** `idempotent init keeps one session`
 - **Futtató parancs:** `npx playwright test test/e2e/init-hash.spec.ts --grep "idempotent init"`
 - **Recept:** R03
 - **Utolsó futás:** 2026-09-04 (remote)

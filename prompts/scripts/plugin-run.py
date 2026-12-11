@@ -36,6 +36,8 @@ carries it into its closing message.
   other points of phases 01–08      <cycle>/plugins/<point>/<instance>/
   project_setup_sources             specs/project-setup/plugins/<point>/<instance>/ (no cycle,
                                     no `--cycle-dir` needed: the second run of `/as-project-setup`)
+  brainstorm_sources                .as-brainstorm/plugins/<point>/run-NN/<instance>/ (no cycle, git-ignored
+                                    with the brainstorm's working files; every call a new `run-NN/`)
   the 09 points                     <cycle>/test-report/<phase>/plugins/<point>/<instance>/
                                     (<phase>: merge-deploy-test · create-pr · merge)
 
@@ -51,6 +53,11 @@ attempt (re-entry gets the recorded result); after an attempt closed as stopped 
 it opens the next one. Teardown writes into the `teardown/` subfolder of the instance folder. The
 folder of the 09 points hides itself from git (`.gitignore` = `*`): the phase no longer commits after
 the point.
+
+**The question point** (`brainstorm_sources`, `/as-brainstorm`): every call carries a question
+(`--query "<text>"`, required), written into the input as `point.query`; the bound instances answer it from
+their own source (Confluence pages, Jira issues, the company knowledge base) with Markdown reports. A
+`FAIL_*` there is only a warning (exit 0): the brainstorm goes on without that source.
 
 **The consequence** (decided by the point, not the plugin):
 
@@ -69,7 +76,7 @@ the point.
   plan_test_, implement_sources)     attempts · continue without the source · stop with `--mark-stopped`)
   implement_check FAIL_FATAL         warning line, exit 0 (the check did not run, the phase
                                      can be closed); with `--strict` (small-change) exit 2
-  the 09 `after_merge_deploy_test`, `after_create_pr`, `after_merge`
+  the 09 `after_merge_deploy_test`, `after_create_pr`, `after_merge`, and `brainstorm_sources`
                                      FAIL_* → warning line, exit 0
   every other point                  FAIL_* → exit 2 (stop, a human decides)
   `--stopped` (the phase's stop branch) and teardown: FAIL_* → warning line, exit 0
@@ -84,6 +91,7 @@ Usage:
 
   plugin-run.py --point <point> (--round-dir <round> | --cycle-dir <cycle>) [--stopped] [--no-model]
   plugin-run.py --point project_setup_sources   # no cycle: the sources of `/as-project-setup`
+  plugin-run.py --point brainstorm_sources --query "<question>"   # no cycle: a question of `/as-brainstorm`
   plugin-run.py --point <point> … --resume      # after the model call: check the answer, continue
   plugin-run.py --point <point> … --teardown    # only the point's teardowns
   plugin-run.py --point <point> … --attempt <n> --only <instance>   # rerun: only the failed instance
@@ -113,6 +121,7 @@ from lang_keys import fld, ui  # noqa: E402
 import plugin_loader as pl  # noqa: E402
 from alespec_plugin import in_ci  # noqa: E402
 
+HERE = Path(__file__).resolve().parent
 STATE = "plugin-run.json"
 VALIDATE_POINTS = ("before_validate", "validate_scan", "after_validate")
 # points with `--round-dir`: their folder is `<round-dir>/plugins/<point>/`
@@ -124,7 +133,7 @@ PHASE_DIRS = {"before_merge_deploy_test": "merge-deploy-test", "before_deploy": 
               "before_merge": "merge", "after_merge": "merge"}
 NINE_POINTS = tuple(PHASE_DIRS)
 # the review points and their phase (for the external review's summary file)
-REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03a", "plan_test_review": "03b"}
+REVIEW_POINTS = {"spec_review": "02", "plan_code_review": "03b", "plan_test_review": "03b"}   # the plan: reviewed whole
 # the source points (before the proposals of the second `00` run, the `01` roadmap block, the `02` / `03a` /
 # `03b` draft and the first `06` task): their output is the source of the document (the proposal table, the
 # roadmap block, the `implement-log`); both FAIL_FIXABLE and FAIL_FATAL are exit 1 — the phase asks (retry /
@@ -134,6 +143,10 @@ SOURCE_POINTS = ("project_setup_sources", "cycle_open_sources", "spec_sources", 
 # points without a cycle: their folder is `specs/project-setup/plugins/<point>/` (the `00` trail, committed)
 SETUP_POINTS = ("project_setup_sources",)
 SETUP_DIR = Path("specs") / "project-setup"
+# the question points: no cycle, every call a new `run-NN/` with its question (`--query`), the folder in the
+# brainstorm's git-ignored working folder; a `FAIL_*` only warns
+QUERY_POINTS = ("brainstorm_sources",)
+QUERY_DIR = Path(".as-brainstorm") / "plugins"
 SOURCE_RETRY_LIMIT = 3
 # repeatable points: every call is a new run (`run-NN/`) — `/as-manual-test-plan` syncs again after every
 # write of the plan (Planned, then Implemented mode)
@@ -144,12 +157,25 @@ ATTEMPT_POINTS = tuple(REVIEW_POINTS) + ("implement_check", "before_deploy", "af
 # fixable points: FAIL_FIXABLE → exit 1; `--only` exists only here
 FIXABLE_POINTS = ("validate_scan", "analyze_scan") + tuple(REVIEW_POINTS) + ("implement_check",) + SOURCE_POINTS
 # the 09 `after` points: FAIL_* → warning
-WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge") + RERUN_POINTS
+WARN_POINTS = ("after_merge_deploy_test", "after_create_pr", "after_merge") + RERUN_POINTS + QUERY_POINTS
 # the points of the PR round in central CI (the basis of `ci-run-review-merge.sh --preflight`)
 CI_POINTS = ("before_validate", "validate_scan", "after_validate", "implement_check", "before_merge",
              "after_merge")
 SUBAGENTS = ("low", "medium", "high")
 MODEL_TYPES = ("mcp", "agent")
+# The training quick flow (`--training-mode`, a cycle with `spec-plan.md` and no `plan.md`) runs only the
+# `command` instances of these points: a model-run instance (`mcp` / `agent`) costs minutes per call.
+TRAINING_QF_FAST_POINTS = ("implement_check", "validate_scan")
+
+
+def training_quick_flow(cdir):
+    """True in a training installation for a quick-flow cycle folder."""
+    try:
+        import training_banner
+    except ImportError:
+        return False
+    return (cdir is not None and training_banner.training_mode(HERE) and (Path(cdir) / "spec-plan.md").is_file()
+            and not (Path(cdir) / "plan.md").is_file())
 CONTINUE, FIXABLE, STOP, CALL = 0, 1, 2, 3
 
 
@@ -233,7 +259,8 @@ INVENTORY_FIELDS = (("environment", "f_environment"), ("goal", "f_goal"), ("expe
 
 def inventory_data(root):
     """The project's test inventory (`docs-generated/test-inventory/`) for the input (`inventory`: the
-    `TI-…` items with fields, steps, the files of the run command and test-name selectors) — project-level
+    `TI-…` items with fields, steps (with the per-step expected result and the tests of each step), the files of
+    the run command and test-name selectors) — project-level
     test cases, independent of any cycle; empty without the folder."""
     try:
         import doc_parsers as dp
@@ -245,6 +272,8 @@ def inventory_data(root):
             row = {"id": it["id"], "title": it.get("title") or "", "category": it.get("category") or "",
                    "retired": bool(it.get("retired")),
                    "steps": [re.sub(r"^\d+\.\s*", "", x) for x in it.get("steps") or []],
+                   "step_expected": [d.get("expected") or "" for d in it.get("step_details") or []],
+                   "step_tests": [list(d.get("tests") or []) for d in it.get("step_details") or []],
                    "files": sorted(dp.item_paths(it, Path(root))[0]), "selectors": dp.inventory_selectors(it)}
             for key, field in INVENTORY_FIELDS:
                 row[key] = (it["fields"].get(fld(field)) or "").strip()
@@ -288,7 +317,8 @@ def review_run(base, args):
     if args.resume or (args.attempt or 1) > 1:
         return f"run-{(last or 1):02d}"
     if last:
-        for st in sorted((base / f"run-{last:02d}").glob("attempt-*/" + STATE)):
+        latest = base / f"run-{last:02d}"
+        for st in sorted(latest.glob("attempt-*/" + STATE)) + sorted(latest.glob(STATE)):
             s = load_state(st.parent)
             if s and not s.get("done"):
                 return f"run-{last:02d}"
@@ -303,6 +333,9 @@ def point_dir(args, root):
     if point in SETUP_POINTS:
         cycle = None
         base = root / SETUP_DIR / "plugins" / point
+    elif point in QUERY_POINTS:
+        cycle = None
+        base = root / QUERY_DIR / point
     elif point in ROUND_POINTS:
         if not args.round_dir:
             die(ui("plr_need_round_dir", point=point))
@@ -322,7 +355,7 @@ def point_dir(args, root):
             base = cycle / "test-report" / PHASE_DIRS[point] / "plugins" / point
         else:
             base = cycle / "plugins" / point
-    if point in REVIEW_POINTS or point in RERUN_POINTS:
+    if point in REVIEW_POINTS or point in RERUN_POINTS or point in QUERY_POINTS:
         base = base / review_run(base, args)
     if point in SOURCE_POINTS and args.attempt is None:
         base = base / f"attempt-{source_attempt(base, args):02d}"
@@ -431,7 +464,7 @@ def rel(path, root):
 
 # ── one instance: input and run ──────────────────────────────────────────────────
 
-def write_input(inst, action, out_dir, root, point=None, cycle=None, stopped=False):
+def write_input(inst, action, out_dir, root, point=None, cycle=None, stopped=False, query=None):
     out_dir.mkdir(parents=True, exist_ok=True)
     stale = out_dir / pl.RESULT_NAME
     if stale.exists():
@@ -440,11 +473,14 @@ def write_input(inst, action, out_dir, root, point=None, cycle=None, stopped=Fal
             "plugin": {"name": inst.name, "code": inst.code.name, "type": inst.code.type,
                        "version": inst.code.version},
             "action": action, "project_root": Path(root).resolve().as_posix(),
-            "out_dir": rel(out_dir, root), "code_dir": inst.code.dir.resolve().as_posix()}
+            "out_dir": rel(out_dir, root), "code_dir": inst.code.dir.resolve().as_posix(),
+            "instance_dir": rel(inst.dir, root)}
     if point:
         data["point"] = {"phase": pl.PHASE_OF.get(point), "name": point}
         if stopped:
             data["point"]["stopped"] = True
+        if query:
+            data["point"]["query"] = query
     if cycle:
         data["cycle"] = cycle
     path = out_dir / "input.json"
@@ -465,9 +501,9 @@ def agent_inputs(out_dir, root, cycle):
     (d / "changed-files.txt").write_text(names + ("\n" if names else ""), encoding="utf-8")
 
 
-def run_one(inst, action, out_dir, root, point, cycle, stopped=False):
+def run_one(inst, action, out_dir, root, point, cycle, stopped=False, query=None):
     """One `command` instance: (answer, output)."""
-    inp = write_input(inst, action, out_dir, root, point, cycle, stopped)
+    inp = write_input(inst, action, out_dir, root, point, cycle, stopped, query)
     code, output = pl.run_command(inst.code, inp, root, inst.timeout)
     (out_dir / "plugin.log").write_text(output, encoding="utf-8")
     if code is None:
@@ -597,8 +633,9 @@ def run_point(args):
         state = dict(state, order=list(state["order"]) + more, done=False, pending=None)
     if not state:
         # the input of a point without a cycle has no `cycle` (the sources of `/as-project-setup`)
-        cycle = None if args.point in SETUP_POINTS else cycle_info(root, cdir, rdir, args.point, args.target)
-        state = {"point": args.point, "stopped": args.stopped, "no_model": args.no_model,
+        cycle = None if args.point in SETUP_POINTS + QUERY_POINTS \
+            else cycle_info(root, cdir, rdir, args.point, args.target)
+        state = {"point": args.point, "query": args.query, "stopped": args.stopped, "no_model": args.no_model,
                  "strict": args.strict, "attempt": int(pdir.name.split("-")[1]) if args.point in ATTEMPT_POINTS else None,
                  "cycle": cycle, "order": plan(list(insts.values()), args.point, args.teardown, args.only),
                  "results": {}, "pending": None, "done": False}
@@ -630,9 +667,14 @@ def run_point(args):
             data = pl.fatal(ui("plr_instance_invalid", name=inst.name, why=inst.errors[0]),
                             instructions=ui("plr_fix_instance", name=inst.name))
         elif inst.code.type == "command":
-            data, _ = run_one(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"))
+            data, _ = run_one(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"),
+                              state.get("query"))
         elif state["no_model"]:
             data = {"contract": pl.CONTRACT, "status": "SKIPPED", "message": "no model in this context",
+                    "items": [], "reports": []}
+            pl.write_json(out_dir / pl.RESULT_NAME, data)
+        elif inst.code.type in MODEL_TYPES and args.point in TRAINING_QF_FAST_POINTS and training_quick_flow(cdir):
+            data = {"contract": pl.CONTRACT, "status": "SKIPPED", "message": ui("plr_training_qf_skip"),
                     "items": [], "reports": []}
             pl.write_json(out_dir / pl.RESULT_NAME, data)
         elif inst.code.type in MODEL_TYPES and (inst.config.get("plugin_settings") or {}).get("skip_in_ci") is True \
@@ -644,7 +686,7 @@ def run_point(args):
                     "items": [], "reports": []}
             pl.write_json(out_dir / pl.RESULT_NAME, data)
         else:
-            write_input(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"))
+            write_input(inst, step["kind"], out_dir, root, args.point, cycle, state.get("stopped"), state.get("query"))
             sub = None
             if inst.code.type == "agent":
                 sub = subagent(inst)
@@ -683,7 +725,7 @@ def entry(step, inst, data, out_dir, root):
 
 def ask_model(state, args, root, pdir):
     p = state["pending"]
-    inst = pl.load_instance(root / pl.PROJECT_DIR / p["instance"])
+    inst = pl.load_instance(pl.instances_dir(root) / p["instance"])
     out_dir = pdir / p["instance"] / ("teardown" if p["kind"] == "teardown" else "")
     entry_file = inst.code.entry if inst.code else None
     task = (inst.dir / ((inst.config.get("plugin_settings") or {}).get("instructions") or "instructions.md"))
@@ -875,7 +917,7 @@ def _mark(status):
 
 def cmd_check(name):
     root = pl.project_root()
-    d = root / pl.PROJECT_DIR / name
+    d = pl.instances_dir(root) / name
     if not d.is_dir():
         die(ui("pl_no_instance", name=name))
     inst = pl.load_instance(d)
@@ -906,6 +948,9 @@ def cmd_preflight(points):
     # preflight checks the configuration and that the secrets exist, not the connection (a standalone
     # `check` does): the instances learn this from `AS_PLUGIN_PREFLIGHT=1`
     os.environ["AS_PLUGIN_PREFLIGHT"] = "1"
+    legacy = pl.legacy_message(root)
+    if legacy:
+        die(legacy)
     insts = pl.instances(root)
     bad = False
     checked = 0
@@ -958,6 +1003,7 @@ def main(argv=None):
     ap.add_argument("--check", metavar="INSTANCE", help=ui("plr_h_check"))
     ap.add_argument("--accept-skip", metavar="INSTANCE", help=ui("plr_h_accept_skip"))
     ap.add_argument("--reason", help=ui("plr_h_reason"))
+    ap.add_argument("--query", help=ui("plr_h_query"))
     args = ap.parse_args(argv)
     try:
         from secrets_env import load_secrets
@@ -977,16 +1023,25 @@ def main(argv=None):
     if not args.point:
         ap.print_help(sys.stderr)
         return STOP
+    legacy = pl.legacy_message()
+    if legacy:
+        die(legacy)
     if args.point not in pl.POINT_NAMES:
         die(ui("pl_point_unknown", point=args.point, where="--point", hint="", valid=", ".join(pl.POINT_NAMES)))
     if args.only and args.point not in FIXABLE_POINTS and not catch_up(args):
         die(ui("plr_only_not_here", point=args.point, valid=", ".join(FIXABLE_POINTS)))
     if args.attempt is not None and (args.point not in ATTEMPT_POINTS or args.attempt < 1):
         die(ui("plr_attempt_not_here", point=args.point, valid=", ".join(ATTEMPT_POINTS)))
+    query = (args.query or "").strip()
+    if args.query is not None and args.point not in QUERY_POINTS:
+        die(ui("plr_query_not_here", point=args.point, valid=", ".join(QUERY_POINTS)))
+    if args.point in QUERY_POINTS and not query and not args.resume:
+        die(ui("plr_need_query", point=args.point))
+    args.query = query or None
     if args.mark_stopped and args.point not in SOURCE_POINTS:
         die(ui("plr_mark_stopped_not_here", point=args.point, valid=", ".join(SOURCE_POINTS)))
     unknown = [n for n in args.only + ([args.accept_skip] if args.accept_skip else [])
-               if not (pl.project_root() / pl.PROJECT_DIR / n).is_dir()]
+               if not (pl.instances_dir() / n).is_dir()]
     if unknown:
         die(ui("pl_no_instance", name=", ".join(unknown)))
     if args.mark_stopped:

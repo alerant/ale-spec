@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
-"""A keret fejlesztési köreinek állapot-táblája: az `improvements/improvement-status.md` generálása.
+"""Status table of the framework's development rounds: generates `improvements/improvement-status.md`.
 
-Források, elsőbbségi sorrendben:
-  1. a kör listájának fejléce, ha az új, gépileg olvasható alakú — magyarul vagy angolul (a kör
-     nyelvét az első fejlécsor mezőneve rögzíti):
-       > **Állapot:** `<státusz>` (<ÉÉÉÉ-HH-NN>) — <szabad megjegyzés>     (angolul: `Status:`)
-       > **Branch:** `<ág>`
-     A státusz magyar vagy angol értéke egyaránt érvényes (`STATUS_PAIRS`); a tábla az angol
-     alakot mutatja.
-  2. a rögzített történeti tábla (`improvements/improvement-history.json`) — a régi
-     (szabad szövegű) fejlécű, lezárt körökhöz; a régi fejlécet a script nem értelmezi;
-  3. a git: a kezdet (a lista fájlját létrehozó commit, áthelyezésen át követve), a merge (az első fő-ági
-     commit, amely az ág csúcsát tartalmazza — csak `Master merge kész` státusznál),
-     a release (az első `v*` címke, amely a merge commitot tartalmazza).
+Sources, in order of precedence:
+  1. the header of the round's list, if it has the new, machine-readable form — in Hungarian or in
+     English (the round's language is fixed by the field name of the first header line):
+       > **Status:** `<status>` (<YYYY-MM-DD>) — <free note>     (in Hungarian: `Állapot:`)
+       > **Branch:** `<branch>`
+     The Hungarian and the English value of the status are equally valid (`STATUS_PAIRS`); the
+     table shows the English form.
+  2. the recorded history table (`improvements/improvement-history.json`) — for the closed rounds
+     with an old (free-text) header; the script does not parse the old header;
+  3. git: the start (the commit that created the list file, followed across renames), the merge
+     (the first main-line commit that contains the branch tip — only for the `Merged to main`
+     status), the release (the first `v*` tag that contains the merge commit).
 
-A körök listái az `improvements/improvement-cycles/` mappában állnak: `improve-listNN[.M].md`
-(sorszámozott körök) és `bugfix-<ÉÉÉÉ-HH-NN>-<slug>.md` (hibajavítások — külön részben,
-dátum szerint, sorszám nélkül). A spec-kit átvétel körei (`list-speckit-0N`) a
-`spec-kit-analysis/improvement-cycles/` almappában állnak, és a tábla külön részében jelennek
-meg; náluk a `Vázlat` állapot is érvényes (a specifikáció előtti vázlat).
+The round lists live in the `improvements/improvement-cycles/` folder: `improve-listNN[.M].md`
+(numbered rounds) and `bugfix-<YYYY-MM-DD>-<slug>.md` (bug fixes — in a separate part, by date,
+without a number). The rounds of the spec-kit adoption (`list-speckit-0N`) live in the
+`spec-kit-analysis/improvement-cycles/` subfolder and appear in a separate part of the table;
+for them the `Draft` status is also valid (the draft before the specification).
 
-A tábla nem tartalmaz generálási időbélyeget: a `--check` csak tartalmi eltérésre bukik.
+The table carries no generation timestamp: `--check` fails only on a difference in content.
 
-Figyelmeztetés (nem hiba, a kilépő kódot nem érinti):
-  - `Master merge kész`, de az ág csúcsa nincs a fő ágban;
-  - `Végrehajtásra kész`, de a `-tasks.md` végrehajtási szakaszában már van pipa;
-  - `Végrehajtás alatt`, de a végrehajtási szakasz minden tétele pipált.
+Warnings (not errors, they do not affect the exit code):
+  - `Merged to main`, but the branch tip is not on the main branch;
+  - `Ready for implementation`, but the execution section of the `-tasks.md` already has a tick;
+  - `In implementation`, but every item of the execution section is ticked.
 
-Használat:
-  improvement-status.py                 # a tábla újragenerálása (írja a fájlt)
-  improvement-status.py --check         # összevetés a meglévő fájllal, nem ír
-  improvement-status.py --stdout        # a tábla a kimenetre, nem ír
-  improvement-status.py --root <repó>   # a repó gyökere (alap: a szkript helyéből)
-  improvement-status.py --main <ág>     # a fő ág neve (alap: main)
+Usage:
+  improvement-status.py                 # regenerate the table (writes the file)
+  improvement-status.py --check         # compare with the existing file, do not write
+  improvement-status.py --stdout        # the table to stdout, do not write
+  improvement-status.py --root <repo>   # the repository root (default: from the script's location)
+  improvement-status.py --main <branch> # the name of the main branch (default: main)
 
-Kilépő kód: 0 = rendben (vagy megírva), 1 = `--check`: a fájl elavult vagy hiányzik,
-2 = használati vagy adathiba (ismeretlen státusz, hibás történeti tábla, git nélkül).
+Exit code: 0 = fine (or written), 1 = `--check`: the file is outdated or missing,
+2 = usage or data error (unknown status, broken history table, no git).
 
-REPÓ-KARBANTARTÓ eszköz: a célprojektbe NEM települ.
+REPOSITORY-MAINTAINER tool: it is NOT installed into the target project.
 """
 import argparse
 from datetime import date
@@ -47,13 +47,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-# a kör öt státusza sorrendben: (magyar, angol) — a tábla és a kapuk az angol alakkal számolnak
+# the round's five statuses in order: (Hungarian, English) — the table and the gates count with the
+# English form; the Hungarian half is round vocabulary, read from Hungarian lists
 STATUS_PAIRS = [("Specifikáció alatt", "In specification"),
                 ("Végrehajtásra kész", "Ready for implementation"),
                 ("Végrehajtás alatt", "In implementation"),
                 ("Végrehajtás kész", "Implementation done"),
                 ("Master merge kész", "Merged to main")]
-DRAFT_PAIR = ("Vázlat", "Draft")
+DRAFT_PAIR = ("Vázlat", "Draft")  # Hungarian round vocabulary, read from the list
 STATUSES = [en for _, en in STATUS_PAIRS]
 MERGED = "Merged to main"
 DRAFT = "Draft"
@@ -62,10 +63,11 @@ CANON.update({en: en for _, en in STATUS_PAIRS + [DRAFT_PAIR]})
 
 
 def canon(status):
-    """A státusz angol alakja (a magyar és az angol érték egyaránt); ismeretlennél None."""
+    """The English form of the status (for the Hungarian and the English value alike); None if unknown."""
     return CANON.get(status)
 
 
+# Hungarian round vocabulary (`Állapot:`), read from the list next to its English pair
 STATUS_RE = re.compile(r"^>\s*\*\*(?:Állapot|Status):\*\*[ \t]*`([^`]+)`\s*\((\d{4}-\d{2}-\d{2})\)\s*(?:—\s*(.*?))?\s*$")
 BRANCH_RE = re.compile(r"^>\s*\*\*Branch:\*\*[ \t]*`([^`]+)`\s*$")
 LIST_RE = re.compile(r"^improve-list(\d+(?:\.\d+)?)?\.md$")
@@ -92,7 +94,7 @@ def git(root, *args, check=True):
 
 
 def round_key(name):
-    """`improve-list.md` → list1; `improve-list20.1.md` → list20.1. Rendezési kulcs: (20, 1)."""
+    """`improve-list.md` → list1; `improve-list20.1.md` → list20.1. Sort key: (20, 1)."""
     m = LIST_RE.match(name)
     if not m:
         return None
@@ -111,7 +113,7 @@ def list_files(root):
 
 
 def bugfix_files(root):
-    """A hibajavító listák (`bugfix-<dátum>-<slug>.md`) dátum, majd név szerint."""
+    """The bug-fix lists (`bugfix-<date>-<slug>.md`) by date, then by name."""
     out = []
     for p in (root / CYCLES_REL).glob("bugfix-*.md"):
         if p.name.endswith(BUGFIX_EXCLUDE):
@@ -123,7 +125,7 @@ def bugfix_files(root):
 
 
 def speckit_files(root):
-    """A spec-kit átvétel körei (`improve-list-speckit-0N.md`) sorszám szerint."""
+    """The rounds of the spec-kit adoption (`improve-list-speckit-0N.md`) by number."""
     out = []
     for p in (root / SPECKIT_REL).glob("improve-list-speckit-*.md"):
         m = SPECKIT_RE.match(p.name)
@@ -140,7 +142,7 @@ def title_of(path):
 
 
 def parse_header(path, allowed=STATUSES):
-    """Az új alakú fejléc (státusz, dátum, megjegyzés, branch) — vagy None."""
+    """The new-form header (status, date, note, branch) — or None."""
     lines = path.read_text(encoding="utf-8").splitlines()[:HEADER_LINES]
     status = branch = None
     for line in lines:
@@ -155,8 +157,8 @@ def parse_header(path, allowed=STATUSES):
     value = canon(status[0])
     if value not in allowed:
         hu = {en: hu for hu, en in STATUS_PAIRS + [DRAFT_PAIR]}
-        raise DataError(f"{path.name}: ismeretlen státusz a fejlécben: `{status[0]}` "
-                        f"(megengedett: {', '.join(f'{hu[a]} / {a}' for a in allowed)})")
+        raise DataError(f"{path.name}: unknown status in the header: `{status[0]}` "
+                        f"(allowed: {', '.join(f'{hu[a]} / {a}' for a in allowed)})")
     return {"status": value, "date": status[1], "note": status[2], "branch": branch,
             "raw_status": status[0]}
 
@@ -168,11 +170,11 @@ def load_history(root):
     try:
         data = json.loads(p.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
-        raise DataError(f"{HISTORY_REL}: hibás JSON — {e}")
+        raise DataError(f"{HISTORY_REL}: invalid JSON — {e}")
     rounds = data.get("rounds", {})
     for key, row in rounds.items():
         if canon(row.get("status")) not in STATUSES:
-            raise DataError(f"{HISTORY_REL}: `{key}`: ismeretlen státusz `{row.get('status')}`")
+            raise DataError(f"{HISTORY_REL}: `{key}`: unknown status `{row.get('status')}`")
         row["status"] = canon(row["status"])
     return rounds
 
@@ -182,10 +184,10 @@ class Git:
         self.root = root
         self.main = main
         if git(root, "rev-parse", "--verify", "--quiet", main, check=False).returncode != 0:
-            raise DataError(f"a fő ág (`{main}`) nem található")
+            raise DataError(f"the main branch (`{main}`) was not found")
         self.root_commits = set(git(root, "rev-list", "--max-parents=0", main).stdout.split())
         self.main_line = git(root, "rev-list", "--first-parent", "--reverse", main).stdout.split()
-        self.tags = []  # (verzió-kulcs, címke) — verzió szerint rendezve
+        self.tags = []  # (version key, tag) — sorted by version
         for t in git(root, "tag", "-l", "v*").stdout.split():
             m = re.match(r"^v(\d+)\.(\d+)\.(\d+)$", t)
             if m:
@@ -209,9 +211,9 @@ class Git:
         return git(self.root, "rev-parse", "--short=7", commit).stdout.strip()
 
     def created(self, rel):
-        # --follow: a `git mv` utáni útvonalon is a valódi létrehozó commitot adja; a még
-        # commitolatlan (staged) áthelyezésnél a régi útvonalon keres, hogy a tábla a
-        # commit előtt és után ugyanaz legyen
+        # --follow: gives the real creating commit on the path after a `git mv` too; for a rename
+        # not committed yet (staged) it searches on the old path, so that the table is the same
+        # before and after the commit
         for path in (rel, self.staged_renames().get(rel)):
             if not path:
                 continue
@@ -250,7 +252,7 @@ class Git:
 
 
 def tasks_execution_state(list_path):
-    """A `-tasks.md` végrehajtási szakaszának (pipált, összes) tételszáma — vagy None."""
+    """The (ticked, total) item count of the execution section of the `-tasks.md` — or None."""
     tasks = list_path.with_name(list_path.stem + "-tasks.md")
     if not tasks.is_file():
         return None
@@ -258,6 +260,7 @@ def tasks_execution_state(list_path):
     done = total = 0
     for line in tasks.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
+            # Hungarian round vocabulary (section title), read from the list next to its English pair
             in_exec = "Végrehajtás" in line or "Execution" in line
             continue
         if in_exec:
@@ -287,17 +290,17 @@ def build(root, main):
                    "branch": hist.get("branch")}
             branch, commit = hist.get("branch"), hist.get("commit")
         else:
-            raise DataError(f"{rel}: nincs új alakú fejléc, és a történeti táblában sincs `{key}` sor")
+            raise DataError(f"{rel}: no new-form header, and no `{key}` row in the history table either")
 
-        # kezdet: a fájlt létrehozó commit — a git-történet kezdete előtti körnél nem ismert
+        # start: the commit that created the file — unknown for a round before the start of the git history
         start = (hist or {}).get("start") if not header else None
         if not start:
             c = g.created(rel)
             if c:
                 start = g.date(c) if c not in g.root_commits else "—"
             elif not g.in_head(rel):
-                # új, még nem commitolt lista: a kezdete a felvételi commit napja, azaz ma —
-                # így a felvételi commitban generált tábla a commit után is naprakész
+                # a new list not committed yet: its start is the day of the intake commit, i.e. today —
+                # so the table generated in the intake commit is up to date after the commit too
                 start = date.today().isoformat()
             else:
                 start = "—"
@@ -306,13 +309,13 @@ def build(root, main):
         if src["status"] == MERGED:
             tip = g.resolve(branch) if branch else (g.resolve(commit) if commit else None)
             if tip is None:
-                warnings.append(f"{key}: `{MERGED}`, de az ág / commit nem található "
+                warnings.append(f"{key}: `{MERGED}`, but the branch / commit was not found "
                                 f"(`{branch or commit}`)")
             else:
                 mc = g.first_main_containing(tip)
                 if mc is None:
-                    warnings.append(f"{key}: `{MERGED}`, de az ág csúcsa (`{branch or commit}`) "
-                                    f"nincs a `{main}` ágban")
+                    warnings.append(f"{key}: `{MERGED}`, but the branch tip (`{branch or commit}`) "
+                                    f"is not on the `{main}` branch")
                 else:
                     merge = f"{g.date(mc)} `{g.short(mc)}`"
                     if mc in g.root_commits:
@@ -324,14 +327,14 @@ def build(root, main):
         if header:
             ex = tasks_execution_state(path)
             if ex and src["status"] == "Ready for implementation" and ex[0] > 0:
-                warnings.append(f"{key}: a fejléc `Végrehajtásra kész`, de a `-tasks.md` végrehajtási "
-                                f"szakaszában már {ex[0]} pipa áll — elavult fejléc?")
+                warnings.append(f"{key}: the header is `{header['raw_status']}`, but the execution section "
+                                f"of the `-tasks.md` already has {ex[0]} tick(s) — outdated header?")
             if ex and src["status"] == "In implementation" and ex[0] == ex[1]:
-                warnings.append(f"{key}: a fejléc `Végrehajtás alatt`, de a végrehajtási szakasz "
-                                f"minden tétele pipált — elavult fejléc?")
+                warnings.append(f"{key}: the header is `{header['raw_status']}`, but every item of the "
+                                f"execution section is ticked — outdated header?")
 
         status = f"`{src['status']}`" + (f" ({src['date']})" if src.get("date") else "")
-        # a tábla az `improvements/` gyökerében áll: a link a listához onnan relatív
+        # the table lives in the root of `improvements/`: the link to the list is relative to it
         link = path.relative_to(root / "improvements").as_posix()
         target.append([f"[`{key}`]({link})", title_of(path), status,
                        f"`{branch}`" if branch else "—", start, merge, release,
@@ -397,38 +400,42 @@ def render(rows, bugfix_rows=(), speckit_rows=()):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
-    ap.add_argument("--main", default="main")
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parents[2]),
+                    help="the repository root (default: from the script's location)")
+    ap.add_argument("--main", default="main", help="the name of the main branch (default: main)")
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true")
-    mode.add_argument("--stdout", action="store_true")
+    mode.add_argument("--check", action="store_true",
+                      help="compare with the existing file, do not write (exit 1 if outdated)")
+    mode.add_argument("--stdout", action="store_true", help="print the table to stdout, do not write")
     args = ap.parse_args()
     root = Path(args.root).resolve()
 
     try:
         rows, bugfix_rows, speckit_rows, warnings = build(root, args.main)
     except DataError as e:
-        print(f"HIBA: {e}", file=sys.stderr)
+        print(f"ERROR: {e}", file=sys.stderr)
         return 2
     text = render(rows, bugfix_rows, speckit_rows)
     for w in warnings:
-        print(f"FIGYELMEZTETÉS: {w}", file=sys.stderr)
+        print(f"WARNING: {w}", file=sys.stderr)
 
     out = root / OUT_REL
+    counts = f"{len(rows)} round{'s' if len(rows) != 1 else ''}" + (
+        f", {len(bugfix_rows)} bug fix{'es' if len(bugfix_rows) != 1 else ''}" if bugfix_rows else "")
     if args.stdout:
         sys.stdout.write(text)
         return 0
     if args.check:
         if not out.is_file():
-            print(f"ELAVULT: {OUT_REL} hiányzik — futtasd: improvement-status.py")
+            print(f"OUTDATED: {OUT_REL} is missing — run: improvement-status.py")
             return 1
         if out.read_text(encoding="utf-8") != text:
-            print(f"ELAVULT: {OUT_REL} eltér a generálttól — futtasd: improvement-status.py")
+            print(f"OUTDATED: {OUT_REL} differs from the generated table — run: improvement-status.py")
             return 1
-        print(f"OK: {OUT_REL} naprakész ({len(rows)} kör{f', {len(bugfix_rows)} hibajavítás' if bugfix_rows else ''})")
+        print(f"OK: {OUT_REL} is up to date ({counts})")
         return 0
     out.write_text(text, encoding="utf-8")
-    print(f"megírva: {OUT_REL} ({len(rows)} kör{f', {len(bugfix_rows)} hibajavítás' if bugfix_rows else ''})")
+    print(f"written: {OUT_REL} ({counts})")
     return 0
 
 

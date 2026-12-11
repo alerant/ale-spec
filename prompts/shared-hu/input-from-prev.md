@@ -21,12 +21,13 @@
 | `plan-input-from-prev.md` | 01, 02 | **03**-write-plan |
 | `tasks-input-from-prev.md` | 02, 03 | **04**-write-tasks |
 | `validate-input-from-prev.md` | 03, 04 | **07**-validate |
+| `implement-input-from-prev.md` — csak **gyakorló telepítésben**: az elemzés nyitva maradt `<status:must_fix>` tételei | a gyakorló **05**-analyze (gyakorló elfogadásnál) | **06**-implement |
 | a roadmap célciklus-bejegyzésének `<sec:roadmap_input_from_prev>` alszakasza (vagy a `<sec:roadmap_input_future>` szakasz) — egy **későbbi ciklusnak** szóló tétel (5. szabály) | bármely fázis (tervezés, `06`, `07`), csak hozzáfűzéssel | a célciklus **02**-je; a `<sec:roadmap_input_future>` tételeit az **01**-add-cycles osztja be |
 | `spec-input-for-upcoming.md` — a **következő ciklusnak** szóló, részletgazdag tétel (8. szabály); a **saját** ciklus mappájában | a ciklus bármely fázisa (tervezés, `06`, `07`), csak a fájl végére fűzve | a következő ciklus felvételekor az **01**-add-cycles (vagy a quick-flow 1. fázisa) veszi át az új ciklus `spec-input-from-prev.md`-jébe; ha a következő ciklus már fel volt véve, annak **02**-je a roadmap-mutatót követve |
 
 **Egy fázis több fájlba is írhat** ugyanabban a futásban, ha az infót szét kell szórni (pl. a 02-ben felmerülő technikai részlet a `plan-input`-ba, a belőle következő tesztelési előfeltétel a `validate-input`-ba megy).
 
-> A **06-implement** szándékosan **nem** kap ilyen fájlt: az eleve beolvassa a `plan.md`-t és a `tasks.md`-t, tehát az implementációs részlet oda tartozik, nem külön csatornába. A következő ciklusnak szóló részletes tételt viszont a `spec-input-for-upcoming.md`-be írja (8. szabály).
+> A **06-implement** szándékosan **nem** kap ilyen fájlt: az eleve beolvassa a `plan.md`-t és a `tasks.md`-t, tehát az implementációs részlet oda tartozik, nem külön csatornába. Egyetlen kivétel a gyakorló telepítés: ott a gyakorló `05` a nyitva maradt `<status:must_fix>` tételeket az `implement-input-from-prev.md`-ben adja át neki. A következő ciklusnak szóló részletes tételt viszont a `spec-input-for-upcoming.md`-be írja (8. szabály).
 
 **Tétel-formátum** (checkbox-lista, a kérdés-fájlok mintájára):
 

@@ -277,3 +277,57 @@ def read_env_value(name, start=None):
 if __name__ == "__main__":
     names = load_secrets(quiet=True)
     print("\n".join(names))
+
+
+# ── the local files across a git operation ────────────────────────────────────
+# A pull / merge / switch DELETES a file from the disk when the file was tracked on the old commit and the new
+# one takes it out of tracking (`git rm --cached` on another machine): the developer's own secrets would go
+# with it. The framework's own git operations (`git-preflight.py --pull`, `finish-pr.py`) run under this
+# guard: what was there before and is gone after is written back (readable only by its owner). Values are
+# never printed.
+LOCAL_FILES_EXTRA = (".alespec-env/agent.local.env",)
+
+
+def local_files(root):
+    """{relative path: bytes} — every file under `.alespec-secrets/` (except the README) and the local agent
+    choice."""
+    root = Path(root)
+    found = {}
+    folder = root / SECRETS_DIR
+    if folder.is_dir():
+        for f in folder.rglob("*"):
+            if f.is_file() and f.name != "README.md":
+                try:
+                    found[f.relative_to(root).as_posix()] = f.read_bytes()
+                except OSError:
+                    pass
+    for rel in LOCAL_FILES_EXTRA:
+        f = root / rel
+        if f.is_file():
+            try:
+                found[rel] = f.read_bytes()
+            except OSError:
+                pass
+    return found
+
+
+def restore_local_files(root, before):
+    """Writes back the files of `before` (`local_files`) that are gone now. → [the restored paths]."""
+    root = Path(root)
+    restored = []
+    for rel, data in sorted(before.items()):
+        f = root / rel
+        if f.exists():
+            continue
+        try:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(data)
+            try:
+                os.chmod(f, 0o600)
+            except OSError:
+                pass
+            restored.append(rel)
+        except OSError:
+            pass
+    return restored
+

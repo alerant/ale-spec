@@ -58,7 +58,7 @@ python3 <platform-scripts-mappa>/git-preflight.py --json
   - `no-vcs` → **STOP**, it does not even start: <!-- INCLUDE:lang/small-change.md#no-vcs -->
   - the `head` is not `main` (`own-cycle`, `foreign-cycle`, `detached`) → **STOP**: <!-- INCLUDE:lang/small-change.md#futo-ciklus -->
   - `dirty` → **STOP**: the small-change path starts with a clean working tree, on the main branch; ask the user to commit or set aside their own change, and call it again;
-  - `pull` → `git pull --ff-only`, then on; the other values (`branch`, `push-first`, `tools-missing`) → on.
+  - `pull` → `python3 <platform-scripts-mappa>/git-preflight.py --pull`, then on; the other values (`branch`, `push-first`, `tools-missing`) → on.
 
 ---
 
