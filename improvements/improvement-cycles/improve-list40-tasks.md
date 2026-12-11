@@ -40,8 +40,6 @@
 - [ ] `P6` — a régi fogalmak söprése (a 9. szakasz mérése újra), statikus kapuk
   - [ ] elfogadási próba: `E8`
 
-- [ ] ciklus-próba a GitHubos teszt-projekten, Copilot + Haiku (a Napló 2026-12-11-i sora): init, 3 lépéses roadmap, 1. ciklus végig, 2. ciklus spec- és plan-PR-rel végig, 3. ciklus indul + bugfix végig, beszúrt ciklus quick-flow-ban végig, a 4. (volt 3.) ciklus befejezése
-
 ## D. Beolvasztás
 
 - [ ] beolvasztás a `main`-be (`can-merge`)
