@@ -137,7 +137,7 @@ antigravity-legacy/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	6e937d75
 antigravity-legacy/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ba8ecf7055771fccd329e3d1d96911994f370036e7a356c56a4eb7e65a10d97a
 antigravity-legacy/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	5c31e31be4e7d7eb3101bd6e093cbbf0128133c957df243449a8cc1056892145
 antigravity-legacy/en-en/isolated	.agents/skills/as-external-review-create/SKILL.md	87f29233fdf13d9d450df1b7d85a5c14a32453fd40a7f3bea0219eab5abb5f55
-antigravity-legacy/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	36713f0a6dfd842e0559bf025569d09f4082fbe363a9a163645eff8358a58c6b
+antigravity-legacy/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	883e64ff812cf43f5c30f3b57af56cfd104820378d1f2024674ddc26b0dcade8
 antigravity-legacy/en-en/isolated	.agents/skills/as-help/SKILL.md	b434bade87ec94358f467e15993a4dd734ea5737d6e19822f5a7834bd5b3ed9a
 antigravity-legacy/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	6c501826e47969f26a61c2626d032f7edb9ba486e0e90cf280844bb60906715b
 antigravity-legacy/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	c8c4782a0b813df39231007f6d1884fd84a59222988d9ade419f499c5d5e7b48
@@ -169,7 +169,7 @@ antigravity-legacy/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571eb
 antigravity-legacy/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity-legacy/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 antigravity-legacy/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+antigravity-legacy/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 antigravity-legacy/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 antigravity-legacy/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 antigravity-legacy/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -339,7 +339,7 @@ antigravity-legacy/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	e3337e37
 antigravity-legacy/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	40ece7fd75537077f5ef630c2c285d254c25830ef7f7ea66d5328577f27d0029
 antigravity-legacy/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	5fe69b72557960b211564cb7289ee53fb2328195cbceb84056dc939423d1a8c3
 antigravity-legacy/en-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	5095a8527deb71d817e59de4c268d47e377ed9e46ebdeda9c6b90af1326e3890
-antigravity-legacy/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	9ed506a6b166b7f6b1c0bcccbc2781c44aa152c2e9f2edf381e495d084d78f25
+antigravity-legacy/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	ae5d1024d5aa1393fd68052e117cffbe4defc2d288d2d6b8c172ad77c0841239
 antigravity-legacy/en-hu/isolated	.agents/skills/as-help/SKILL.md	c5effdb1aff36bcb4b11594080d77883617126af40b556b21982b3e057899921
 antigravity-legacy/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	ae097f3bc993f4e7e81d5e4214f5d41f449d8788d8bf41924cf19cd9f1df8b43
 antigravity-legacy/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	6e3b04d357211db31b3eaa066704912730055f0ea575b4890bf57e8a2945d446
@@ -371,7 +371,7 @@ antigravity-legacy/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e
 antigravity-legacy/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity-legacy/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 antigravity-legacy/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+antigravity-legacy/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 antigravity-legacy/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 antigravity-legacy/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 antigravity-legacy/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -541,7 +541,7 @@ antigravity-legacy/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	baff134f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	5392b4f7f46a59de7cd599afc4d8cd653d82c192c66181903333b15de7d04557
 antigravity-legacy/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	3ac690982862743aff3f4668ab37f48622f7740462fd174045ef22c5a8441458
 antigravity-legacy/hu-en/isolated	.agents/skills/as-external-review-create/SKILL.md	1807d95e5a7b11fe4655423928896d86301c37af825727fa0cd9aee4063bb42b
-antigravity-legacy/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	bd5cf7abfb97fe262946ec8d9edca66e3ad44baf1b89708239bd0011e7ba6fdf
+antigravity-legacy/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	1c9b2e50603ef26db5df114ba1037dc5bab1337c2f1257c785f3b4b11141359f
 antigravity-legacy/hu-en/isolated	.agents/skills/as-help/SKILL.md	933d53769909e0d198b79fb2c8a0cad06bdae830b15dd64b7a74abc939ed65a4
 antigravity-legacy/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	b93b8c0aee3130fdb4d633a0edcbe8e489cbd3f34d07b19870167482ac863795
 antigravity-legacy/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	c7b88e44892394646b5c900ec1f38c30118103a364ede79f64af3f0a5bb90017
@@ -573,7 +573,7 @@ antigravity-legacy/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571eb
 antigravity-legacy/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity-legacy/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 antigravity-legacy/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+antigravity-legacy/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 antigravity-legacy/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 antigravity-legacy/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 antigravity-legacy/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -743,7 +743,7 @@ antigravity-legacy/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	0c46edb7
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	c83cf344cca0704ca9902060e1048964223b9a68e0755295123045637e6c6903
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	c00b0ace3874c35450faa507c66af3c83929c11f0f1bdf2c11281662c574471d
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	fefbdcaa7ef55ae7519e928ac3371c267c7237dd20f4d74e28a7b00bbff4f430
-antigravity-legacy/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	96bfb7122c0260b77bb1ec2044195d66e8a7e192918c7e3e7a7d5f809b35784a
+antigravity-legacy/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	cf7891cf7910044b27f301b90310c9d28c57798cd3bacc4df241768a69286d15
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-help/SKILL.md	ca49ccad69f8f2cbf977ef0575ae1a9bcca267d10d8e591fa250af151abf2df2
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	ba7d45692f64d87250a6af5f41bf24235c159e291a5ce96972ba7d13da2a79ff
 antigravity-legacy/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	ef0a1360b4c13cb0474ab6394ed3243c89c407bb45de3d181def23ec5f1f06a3
@@ -775,7 +775,7 @@ antigravity-legacy/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e
 antigravity-legacy/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity-legacy/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 antigravity-legacy/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+antigravity-legacy/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 antigravity-legacy/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 antigravity-legacy/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 antigravity-legacy/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -945,7 +945,7 @@ antigravity/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	6e937d755e56162
 antigravity/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	ba8ecf7055771fccd329e3d1d96911994f370036e7a356c56a4eb7e65a10d97a
 antigravity/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	5c31e31be4e7d7eb3101bd6e093cbbf0128133c957df243449a8cc1056892145
 antigravity/en-en/isolated	.agents/skills/as-external-review-create/SKILL.md	87f29233fdf13d9d450df1b7d85a5c14a32453fd40a7f3bea0219eab5abb5f55
-antigravity/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	36713f0a6dfd842e0559bf025569d09f4082fbe363a9a163645eff8358a58c6b
+antigravity/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	883e64ff812cf43f5c30f3b57af56cfd104820378d1f2024674ddc26b0dcade8
 antigravity/en-en/isolated	.agents/skills/as-help/SKILL.md	b434bade87ec94358f467e15993a4dd734ea5737d6e19822f5a7834bd5b3ed9a
 antigravity/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	6c501826e47969f26a61c2626d032f7edb9ba486e0e90cf280844bb60906715b
 antigravity/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	c8c4782a0b813df39231007f6d1884fd84a59222988d9ade419f499c5d5e7b48
@@ -977,7 +977,7 @@ antigravity/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c
 antigravity/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 antigravity/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+antigravity/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 antigravity/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 antigravity/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 antigravity/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -1147,7 +1147,7 @@ antigravity/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	e3337e377b8cd47
 antigravity/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	40ece7fd75537077f5ef630c2c285d254c25830ef7f7ea66d5328577f27d0029
 antigravity/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	5fe69b72557960b211564cb7289ee53fb2328195cbceb84056dc939423d1a8c3
 antigravity/en-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	5095a8527deb71d817e59de4c268d47e377ed9e46ebdeda9c6b90af1326e3890
-antigravity/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	9ed506a6b166b7f6b1c0bcccbc2781c44aa152c2e9f2edf381e495d084d78f25
+antigravity/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	ae5d1024d5aa1393fd68052e117cffbe4defc2d288d2d6b8c172ad77c0841239
 antigravity/en-hu/isolated	.agents/skills/as-help/SKILL.md	c5effdb1aff36bcb4b11594080d77883617126af40b556b21982b3e057899921
 antigravity/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	ae097f3bc993f4e7e81d5e4214f5d41f449d8788d8bf41924cf19cd9f1df8b43
 antigravity/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	6e3b04d357211db31b3eaa066704912730055f0ea575b4890bf57e8a2945d446
@@ -1179,7 +1179,7 @@ antigravity/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d
 antigravity/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 antigravity/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+antigravity/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 antigravity/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 antigravity/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 antigravity/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -1349,7 +1349,7 @@ antigravity/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	baff134f702f06e
 antigravity/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	5392b4f7f46a59de7cd599afc4d8cd653d82c192c66181903333b15de7d04557
 antigravity/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	3ac690982862743aff3f4668ab37f48622f7740462fd174045ef22c5a8441458
 antigravity/hu-en/isolated	.agents/skills/as-external-review-create/SKILL.md	1807d95e5a7b11fe4655423928896d86301c37af825727fa0cd9aee4063bb42b
-antigravity/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	bd5cf7abfb97fe262946ec8d9edca66e3ad44baf1b89708239bd0011e7ba6fdf
+antigravity/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	1c9b2e50603ef26db5df114ba1037dc5bab1337c2f1257c785f3b4b11141359f
 antigravity/hu-en/isolated	.agents/skills/as-help/SKILL.md	933d53769909e0d198b79fb2c8a0cad06bdae830b15dd64b7a74abc939ed65a4
 antigravity/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	b93b8c0aee3130fdb4d633a0edcbe8e489cbd3f34d07b19870167482ac863795
 antigravity/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	c7b88e44892394646b5c900ec1f38c30118103a364ede79f64af3f0a5bb90017
@@ -1381,7 +1381,7 @@ antigravity/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c
 antigravity/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 antigravity/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 antigravity/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+antigravity/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 antigravity/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 antigravity/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 antigravity/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -1551,7 +1551,7 @@ antigravity/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	0c46edb75021265
 antigravity/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	c83cf344cca0704ca9902060e1048964223b9a68e0755295123045637e6c6903
 antigravity/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	c00b0ace3874c35450faa507c66af3c83929c11f0f1bdf2c11281662c574471d
 antigravity/hu-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	fefbdcaa7ef55ae7519e928ac3371c267c7237dd20f4d74e28a7b00bbff4f430
-antigravity/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	96bfb7122c0260b77bb1ec2044195d66e8a7e192918c7e3e7a7d5f809b35784a
+antigravity/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	cf7891cf7910044b27f301b90310c9d28c57798cd3bacc4df241768a69286d15
 antigravity/hu-hu/isolated	.agents/skills/as-help/SKILL.md	ca49ccad69f8f2cbf977ef0575ae1a9bcca267d10d8e591fa250af151abf2df2
 antigravity/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	ba7d45692f64d87250a6af5f41bf24235c159e291a5ce96972ba7d13da2a79ff
 antigravity/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	ef0a1360b4c13cb0474ab6394ed3243c89c407bb45de3d181def23ec5f1f06a3
@@ -1583,7 +1583,7 @@ antigravity/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d
 antigravity/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 antigravity/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 antigravity/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+antigravity/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 antigravity/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 antigravity/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 antigravity/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -1658,7 +1658,7 @@ claude/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4b
 claude/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 claude/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 claude/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-claude/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+claude/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 claude/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 claude/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 claude/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -1806,7 +1806,7 @@ claude/en-en/isolated	.claude/skills/as-brainstorm/SKILL.md	588059b83950515ebef5
 claude/en-en/isolated	.claude/skills/as-cycle-status/SKILL.md	96cf5e7c668b108bdf1e41f99cd7da7132fcc65f20589abb946e2a2d087df387
 claude/en-en/isolated	.claude/skills/as-export-doc/SKILL.md	d65bd68d8a19aea5708009846b84cf5e15c1d199eadab417df407d9cb4255ecc
 claude/en-en/isolated	.claude/skills/as-external-review-create/SKILL.md	91f82e62321b57601832917563539e693243999a3be9fe54d45b589d8219f5ba
-claude/en-en/isolated	.claude/skills/as-external-review-process/SKILL.md	e300ffbe3bf281c0881b389f05cc043954f7df9ff68bc14245d349b2a0eae310
+claude/en-en/isolated	.claude/skills/as-external-review-process/SKILL.md	630b4ca610d0da1e2bad140ec99ca8af7eb14ee0488e1420ce91dba2cf511c25
 claude/en-en/isolated	.claude/skills/as-help/SKILL.md	f6481ed7468cc3207fe72eb4a489d2c03aca8c3abf118fcf097ba7da63d21edd
 claude/en-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	7b7fd8f0f37c151e6adb3d82ecb1bb01cfe5644986c41ed22eae794229110eca
 claude/en-en/isolated	.claude/skills/as-quick-flow/SKILL.md	3f3dfcdd60e553ec3de65bacf07682d59b56b392e56559111e165caa48ec9ad7
@@ -1861,7 +1861,7 @@ claude/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1
 claude/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 claude/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 claude/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+claude/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 claude/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 claude/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 claude/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -2009,7 +2009,7 @@ claude/en-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	ba37254a4242e0ffed65
 claude/en-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	f3b64bd92178c82727418878503cef3eb4c4539ba2b9e7aa0b3c5faadd03a53a
 claude/en-hu/isolated	.claude/skills/as-export-doc/SKILL.md	d50568ed11de706eef1720ed6ffa4135606516e56d6d5687ae1b3d25e84ba0f8
 claude/en-hu/isolated	.claude/skills/as-external-review-create/SKILL.md	7255a49d96b0115bdd12f0edd3cf091d7567cd309a6dc76c3f4f971864b6380d
-claude/en-hu/isolated	.claude/skills/as-external-review-process/SKILL.md	a22135b7eabd88c4a3ac8599195c377f0db69bdfc09e446b4fb99ac15645436b
+claude/en-hu/isolated	.claude/skills/as-external-review-process/SKILL.md	ea07d0af44fe7f1f55f7646b47141f5daffeef943ce2648023ea35e6dcc4fb85
 claude/en-hu/isolated	.claude/skills/as-help/SKILL.md	619dac480476fbe23b04c582899ac8120254f3999e5b6bf4c322d962ac49f99e
 claude/en-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	c90b7602557006fb3334acbf7d2e650d5f04a043601237eac7ec37462974c67b
 claude/en-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	4b4b6229d8b044b9e3523078dac54c0a45f7d3fa9b8a0004c12bbbaf85f16876
@@ -2064,7 +2064,7 @@ claude/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4b
 claude/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 claude/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 claude/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+claude/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 claude/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 claude/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 claude/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -2212,7 +2212,7 @@ claude/hu-en/isolated	.claude/skills/as-brainstorm/SKILL.md	efb6cd4bb31b2d570acd
 claude/hu-en/isolated	.claude/skills/as-cycle-status/SKILL.md	b694a6892b80cb371d143b1cbca8f7f76f27c739c44991920507136adf3e66fe
 claude/hu-en/isolated	.claude/skills/as-export-doc/SKILL.md	c039d3ce270debe6c1ea67d9559211b676516cdc2432b77819e96f7ebd75e630
 claude/hu-en/isolated	.claude/skills/as-external-review-create/SKILL.md	712b868852c69bd8af376c4eb1911f146cba39edf0b37a843253ef6c57ec5de4
-claude/hu-en/isolated	.claude/skills/as-external-review-process/SKILL.md	6110c0391ddb72f90413a07df941a5d04cbaa3053d4a396a36cfa75555452733
+claude/hu-en/isolated	.claude/skills/as-external-review-process/SKILL.md	98ff5f158b168d8033f050d45b15693978813fbddc60ac935b3f13fda3a42272
 claude/hu-en/isolated	.claude/skills/as-help/SKILL.md	a92d56d9aae1cc696a71231f0d57c230a7f0c607bf8745e3c4332a5ff47dede7
 claude/hu-en/isolated	.claude/skills/as-manual-test-plan/SKILL.md	b96accc4a8e5f207c5ca8e28022bbcdbafb979811d8e937186ece2e80a0727fd
 claude/hu-en/isolated	.claude/skills/as-quick-flow/SKILL.md	6c882965c7e3fcd1cf2e1c9e88d01843b160a95ee48463dcef2748750a7d9126
@@ -2267,7 +2267,7 @@ claude/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1
 claude/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 claude/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 claude/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+claude/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 claude/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 claude/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 claude/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -2415,7 +2415,7 @@ claude/hu-hu/isolated	.claude/skills/as-brainstorm/SKILL.md	6cbbc7ed3c9cb9e6dc06
 claude/hu-hu/isolated	.claude/skills/as-cycle-status/SKILL.md	493236febc210ba1487c37f0cf1799532fe713f8af05508a0dc06eb63c6d350b
 claude/hu-hu/isolated	.claude/skills/as-export-doc/SKILL.md	b2495f091e6daac06c1502a1b8cc830669ca0250ee5dad939440313be0f7634f
 claude/hu-hu/isolated	.claude/skills/as-external-review-create/SKILL.md	5601ac35a00b116efc6fcded598d0f81c4f1f71a8c34fc381fd0d8178f3fe340
-claude/hu-hu/isolated	.claude/skills/as-external-review-process/SKILL.md	8dc8f9fd78d51ae44e9df5a656dfec8e19ad1d7bfcae1efd2c52d0e9dfef1085
+claude/hu-hu/isolated	.claude/skills/as-external-review-process/SKILL.md	05601b6d714d1b746f71b33b3d17bd4d45cfa02f1c6196ff2b4bc2301650e792
 claude/hu-hu/isolated	.claude/skills/as-help/SKILL.md	36f96124a0d309eb35b4615246dc929300733a63f1aa9b06e599ee1e9f65d635
 claude/hu-hu/isolated	.claude/skills/as-manual-test-plan/SKILL.md	16383d5c2fbcc8999a1612a4c702cd60b48d09fca46bd5289ce14c4b488ad482
 claude/hu-hu/isolated	.claude/skills/as-quick-flow/SKILL.md	5e30f8d0cc525665ff0a4f188fb5fe633d0f87bf96bdc4c99aea570b79b89e79
@@ -2468,7 +2468,7 @@ codex/en-en/isolated	.agents/skills/as-brainstorm/SKILL.md	361381dc963f5ab6643fa
 codex/en-en/isolated	.agents/skills/as-cycle-status/SKILL.md	07188ec35250a73ab9299fdfa095792fa1b7dbc0c29d4f8fef5abe55957e86f7
 codex/en-en/isolated	.agents/skills/as-export-doc/SKILL.md	320515d5f2df75361b59e75094e93b98f99bdacd49911aa6cd881314b92b9d05
 codex/en-en/isolated	.agents/skills/as-external-review-create/SKILL.md	f913a1730a98c6c1cdaff611a2164724af9276d9f974102a4ccbcee74b90b7e4
-codex/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	9355ad0ef6a952db8eb3f2a6938dd0e53d03aa2b0bd4bdb2eb4a89544609aac5
+codex/en-en/isolated	.agents/skills/as-external-review-process/SKILL.md	e27c525c845510fc1c943fb3c97cf5ea0aeffceb0b8f9201567d1223a0f5a6e8
 codex/en-en/isolated	.agents/skills/as-help/SKILL.md	3fd486a3f6f5704bb2e4c70114d5d00cda067a66bd7f9a27d1438215fcc18ff2
 codex/en-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	60e7fcfec09b3e2087f8f1c8541c10692e6fe953b1fffaeedbc20275eef1a685
 codex/en-en/isolated	.agents/skills/as-quick-flow/SKILL.md	5796d84e245212733b4bb096f83ff68c68d5e5a86ad1d42f73b5e868fa65efb8
@@ -2500,7 +2500,7 @@ codex/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4be
 codex/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 codex/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 codex/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-codex/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+codex/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 codex/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 codex/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 codex/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -2670,7 +2670,7 @@ codex/en-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	b13a194f03619ec94952f
 codex/en-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	f78dfeed4932631bb73647ac4b4a20bfb1edab4f021b2e1b721ff90170e15319
 codex/en-hu/isolated	.agents/skills/as-export-doc/SKILL.md	2517bfcf5a2b1a58505e31a8e699619a60d4282bd866e1ce22ada3e49692c982
 codex/en-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	225e3eb7eefe58cdc3ecf9f3704ff79409c4853e2e0fc9049467a0a3de5660dc
-codex/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	98aedea420fc183d4a8ea5608a4fcccb3d161eeb1f094f8d75dbfaeda1fdc104
+codex/en-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	d9d64d7902f0eabf88173b12f66540c48821ee81e3f14c249df6b5b2c46796e0
 codex/en-hu/isolated	.agents/skills/as-help/SKILL.md	c25752593915640e7b778fd9e21a2ea8dc9c0968d5a57ae29b4c089ee8c14a72
 codex/en-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	f57040026cd867a9c614c1fcdacf8d2771a1c75ad603fdd2ca808dd006fc03f9
 codex/en-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	a85812161c492ce89b15dd33a277b937530af481c7783aff1c7aa457bfc95a2a
@@ -2702,7 +2702,7 @@ codex/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1a
 codex/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 codex/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 codex/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+codex/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 codex/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 codex/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 codex/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -2872,7 +2872,7 @@ codex/hu-en/isolated	.agents/skills/as-brainstorm/SKILL.md	4a5c58d5b8b6e6f5b426d
 codex/hu-en/isolated	.agents/skills/as-cycle-status/SKILL.md	b1664975d585e63562494becc802bce79e1ac9281984798145108ef7a5322466
 codex/hu-en/isolated	.agents/skills/as-export-doc/SKILL.md	269988d8f6cfb960e4bca247a27d097db19b199166b1a0c7786dfc980cfd18e3
 codex/hu-en/isolated	.agents/skills/as-external-review-create/SKILL.md	2c4f7aaf319f12a2fcc1892582013639761da2fbdb8a5d88bad92182e0748e10
-codex/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	b84191a1bbc6722d2dc4fcd3919066743439c028364aabd0f60d1999dd94783e
+codex/hu-en/isolated	.agents/skills/as-external-review-process/SKILL.md	9142b24da557612541d775cf49bec33a058558f741a3098672f41523cbb7fc36
 codex/hu-en/isolated	.agents/skills/as-help/SKILL.md	4bdc18bcfb14975dbceb6ae35ddd48dd5670ba190947bb3ec1df0aac88c9a748
 codex/hu-en/isolated	.agents/skills/as-manual-test-plan/SKILL.md	de2bfc6d5b88befd1eba9e1edc3f210de3f7c37b739bd604ca32ce6a67b3515a
 codex/hu-en/isolated	.agents/skills/as-quick-flow/SKILL.md	9b7489581f368210449d70a9f86ad20fb78337f63c4ebd0b904728d82067fe16
@@ -2904,7 +2904,7 @@ codex/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4be
 codex/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 codex/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 codex/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+codex/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 codex/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 codex/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 codex/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -3074,7 +3074,7 @@ codex/hu-hu/isolated	.agents/skills/as-brainstorm/SKILL.md	8af8bfdf7ca827909fefc
 codex/hu-hu/isolated	.agents/skills/as-cycle-status/SKILL.md	fa8c7a2368b15e8429e6270d3653f20ac7c22085f495f17dc8a790704dcc2f93
 codex/hu-hu/isolated	.agents/skills/as-export-doc/SKILL.md	8949c1c85e0ccd8c09a1da1f028b62a5bf429fbb42afd77bb71513b9b4a24020
 codex/hu-hu/isolated	.agents/skills/as-external-review-create/SKILL.md	7ca60919696b06344eb7988e80f712bb7c3404a7f1d1b874f4ae5b4babfb5377
-codex/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	e8589d53caa6db6effec487908cf52011c9963b11a016ed76b722399396083a1
+codex/hu-hu/isolated	.agents/skills/as-external-review-process/SKILL.md	8b11bab016d7ce81177dbede5359468990edb4b41f47dd177cae5d1de2a975df
 codex/hu-hu/isolated	.agents/skills/as-help/SKILL.md	56b2f29a500a5d220fa6b1d7d420ba7c4957fb06f229e7c6b444ce7a83e1dabb
 codex/hu-hu/isolated	.agents/skills/as-manual-test-plan/SKILL.md	528efe08e6332db632ad8d17b1cccd3987d676ece1d9cce8b137360c9c1097ec
 codex/hu-hu/isolated	.agents/skills/as-quick-flow/SKILL.md	b0122d3b543ffcae21f9b1331e224f19d6bb09c3edbee5b531ea2be0a8ee3dc0
@@ -3106,7 +3106,7 @@ codex/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1a
 codex/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 codex/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 codex/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+codex/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 codex/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 codex/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 codex/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -3278,7 +3278,7 @@ copilot/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4
 copilot/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 copilot/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 copilot/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+copilot/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 copilot/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 copilot/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 copilot/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -3427,7 +3427,7 @@ copilot/en-en/isolated	.github/skills/as-brainstorm/SKILL.md	512fe5a4ff3ba10fc58
 copilot/en-en/isolated	.github/skills/as-cycle-status/SKILL.md	0f9c56f75d57168ad866ab5506eb1b92dcf9196ac304849c9a6707735bba53ce
 copilot/en-en/isolated	.github/skills/as-export-doc/SKILL.md	d65bd68d8a19aea5708009846b84cf5e15c1d199eadab417df407d9cb4255ecc
 copilot/en-en/isolated	.github/skills/as-external-review-create/SKILL.md	6c8bd4a4ba11c52bbb30c564f4c38e387ae97fe9da3a8751e3106e6da01161c0
-copilot/en-en/isolated	.github/skills/as-external-review-process/SKILL.md	82d2c06cee5f05272d7723aa8a36edd5e66f975756a7538ea0a657e788f794cd
+copilot/en-en/isolated	.github/skills/as-external-review-process/SKILL.md	3e02a8b01231b261297dc9fd1109779440bd80ccdefcbb056ddaf3afcfc5873e
 copilot/en-en/isolated	.github/skills/as-help/SKILL.md	4c226e9231677c0f93f0be1af8190cd428e2504a4a84429d64ffeb4f22c7a362
 copilot/en-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	c02f6a37f69a45f72e50683869e81f11ba85d97995887ffe8aa76f88aa11d926
 copilot/en-en/isolated	.github/skills/as-quick-flow/SKILL.md	6fd31849b0345b1a9f70af23a4b245239dd8b75bdcfedfa4a282fdc865396de9
@@ -3482,7 +3482,7 @@ copilot/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a
 copilot/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 copilot/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 copilot/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+copilot/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 copilot/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 copilot/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 copilot/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -3631,7 +3631,7 @@ copilot/en-hu/isolated	.github/skills/as-brainstorm/SKILL.md	11da68b5e5ff51952e1
 copilot/en-hu/isolated	.github/skills/as-cycle-status/SKILL.md	ae9625c568067e44dd94da04ce3f15c505d6f1f7b9090ff860e92011674e40c8
 copilot/en-hu/isolated	.github/skills/as-export-doc/SKILL.md	d50568ed11de706eef1720ed6ffa4135606516e56d6d5687ae1b3d25e84ba0f8
 copilot/en-hu/isolated	.github/skills/as-external-review-create/SKILL.md	91a8b3547076b3db6ae083516e5c55d420e2f5c3254277f04764772f3181f875
-copilot/en-hu/isolated	.github/skills/as-external-review-process/SKILL.md	9b21cb8322c6432b33397020d8c89ccb35c53873e011565236e78ae3a953c5fa
+copilot/en-hu/isolated	.github/skills/as-external-review-process/SKILL.md	9cdf87b5acb4e65ce530b2d9a4adfd181e6f259e4f545eaf8218db38a974a1b6
 copilot/en-hu/isolated	.github/skills/as-help/SKILL.md	11c2c8deb0d4b2b5904151af19524f8835db568afb750f6d55a45f8eebcd47ee
 copilot/en-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	4c851180aa559363eb7d590d745f2e3fa61a640a7deffc1a9439430f61208309
 copilot/en-hu/isolated	.github/skills/as-quick-flow/SKILL.md	0d4e51d2fdb1c5e5415ce8dcc418b99c68455fc5d5f04b01a86e791d6024e3d8
@@ -3686,7 +3686,7 @@ copilot/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4
 copilot/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 copilot/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 copilot/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+copilot/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 copilot/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 copilot/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 copilot/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -3835,7 +3835,7 @@ copilot/hu-en/isolated	.github/skills/as-brainstorm/SKILL.md	5c84e20161346dcd1d2
 copilot/hu-en/isolated	.github/skills/as-cycle-status/SKILL.md	9d625033e723a012c7b305cda09437dcdd2ddbb236f2f5c9d8416722c1754893
 copilot/hu-en/isolated	.github/skills/as-export-doc/SKILL.md	c039d3ce270debe6c1ea67d9559211b676516cdc2432b77819e96f7ebd75e630
 copilot/hu-en/isolated	.github/skills/as-external-review-create/SKILL.md	336d7ac0befc75553f4a412444836c2ba71b4f2fa698e26fff4efa0db524002c
-copilot/hu-en/isolated	.github/skills/as-external-review-process/SKILL.md	2c74a302a1a9be9b8f6f272f6ab9f01033e7eae903875beba84e26b2d77f70c9
+copilot/hu-en/isolated	.github/skills/as-external-review-process/SKILL.md	1c27f6ef40a43de4263f4612644c820e48f5e2222bc84e0b4f55d1bb2050aee3
 copilot/hu-en/isolated	.github/skills/as-help/SKILL.md	9b26734f9391fc97821f9f3046958b89a38f76daee32f093d80b239f8ee7c54e
 copilot/hu-en/isolated	.github/skills/as-manual-test-plan/SKILL.md	958dd7d33c4752659490005385e7c09fac6b190a2d039d9882099595d4a8e009
 copilot/hu-en/isolated	.github/skills/as-quick-flow/SKILL.md	8b60edccdaf77ec9ad43715a2dbb5676705fc58e35b8d8d2a5bea5191682c1a6
@@ -3890,7 +3890,7 @@ copilot/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a
 copilot/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 copilot/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 copilot/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+copilot/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 copilot/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 copilot/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 copilot/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -4039,7 +4039,7 @@ copilot/hu-hu/isolated	.github/skills/as-brainstorm/SKILL.md	8b78e2a475f88d88965
 copilot/hu-hu/isolated	.github/skills/as-cycle-status/SKILL.md	b2c4a4aa3a1dbc7f0c49bc375574d98ce326b100b1037bffb4e6bc83c07d1d89
 copilot/hu-hu/isolated	.github/skills/as-export-doc/SKILL.md	b2495f091e6daac06c1502a1b8cc830669ca0250ee5dad939440313be0f7634f
 copilot/hu-hu/isolated	.github/skills/as-external-review-create/SKILL.md	4510593277ce360ad13b44277af5704549eb09de8b0610fb3665ac211e6f32f4
-copilot/hu-hu/isolated	.github/skills/as-external-review-process/SKILL.md	c78ec462f06c6dd5b83035fe1eedcbaf589c53914086e7b2f7900fa931685da9
+copilot/hu-hu/isolated	.github/skills/as-external-review-process/SKILL.md	57b2442bbcb00a0a0f3b7e8d52e09431d874de226b4ad02737cd48183a291373
 copilot/hu-hu/isolated	.github/skills/as-help/SKILL.md	19126c51bce04c1f0bf2ab6972a353d15e7a23df6565a3b65ef362c0ca6aa980
 copilot/hu-hu/isolated	.github/skills/as-manual-test-plan/SKILL.md	c51e475c9a6f0c992020d75284a545c3cd67359274b31ebb447b00a84b901b1f
 copilot/hu-hu/isolated	.github/skills/as-quick-flow/SKILL.md	a75b7ab77f5e6558ebbc1d7ddbc51a605b2b0978179292caec5e06623ce0eb0d
@@ -4094,7 +4094,7 @@ cursor/en-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4b
 cursor/en-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 cursor/en-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 cursor/en-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+cursor/en-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 cursor/en-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 cursor/en-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 cursor/en-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -4241,7 +4241,7 @@ cursor/en-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	1f87c94eb58ddf552edf
 cursor/en-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	eb8ff0ecdf0c2ad76c3bfb12c8af788ff34c1bbe5433ab5ce97cf2a240039802
 cursor/en-en/isolated	.cursor/skills/as-export-doc/SKILL.md	5c31e31be4e7d7eb3101bd6e093cbbf0128133c957df243449a8cc1056892145
 cursor/en-en/isolated	.cursor/skills/as-external-review-create/SKILL.md	0f672ba40e4284ca076cca0059ab27eae4b967fdbb8893037da1bee64d9e45da
-cursor/en-en/isolated	.cursor/skills/as-external-review-process/SKILL.md	4fc95bd071930d69e8c107c7081cf0a2060a59d1c02b79c6051e4423fadc1b91
+cursor/en-en/isolated	.cursor/skills/as-external-review-process/SKILL.md	8ab97e68a4abc0568d27ea190802b06220bb20356ab3ea890503aabe7b5df3f7
 cursor/en-en/isolated	.cursor/skills/as-help/SKILL.md	e3f17a8907f7135444f76eea703eb75fcee2be3e7e80f3f7801b6e28438b7162
 cursor/en-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	1d31ae8456b210a26097138721aff594a3d5705f306eef7357bf48857aa25843
 cursor/en-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	0f590a1ddd98e9c017cdb851a3ef85e63a66ceb89f81c72cc745fd7eafc19536
@@ -4296,7 +4296,7 @@ cursor/en-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1
 cursor/en-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 cursor/en-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 cursor/en-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+cursor/en-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 cursor/en-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 cursor/en-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 cursor/en-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -4443,7 +4443,7 @@ cursor/en-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	ca56cb9e8d9f692d67dd
 cursor/en-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	94f1b22d64f73e92b89bdf771538be55a638d73efbdea59847c119a420ba45b9
 cursor/en-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	5fe69b72557960b211564cb7289ee53fb2328195cbceb84056dc939423d1a8c3
 cursor/en-hu/isolated	.cursor/skills/as-external-review-create/SKILL.md	da5f9649b7de620ce49af98bfae1094ede0462bf093106ea6c1522e92b9fed53
-cursor/en-hu/isolated	.cursor/skills/as-external-review-process/SKILL.md	a4d42b572a6eed1b5b37b274cb8bf3aa355d455a649218cf8aa6f14007b0fc43
+cursor/en-hu/isolated	.cursor/skills/as-external-review-process/SKILL.md	fbb2e6a50bc7482ec7bf9c87789bb2cf3910439589aa0e7a33582696117150c6
 cursor/en-hu/isolated	.cursor/skills/as-help/SKILL.md	3c7c418040552acaffb2813e5cf09968252a3d3cbb3eab6f585b397793c75f22
 cursor/en-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	af3753f0a8359670126e14b0a5528c3a4ec39e5020db7aa2476a73e9efd24ad9
 cursor/en-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	f51a42668fd199684a2c3157203e0967e516293cc4656215c8dd2e265785d2d9
@@ -4498,7 +4498,7 @@ cursor/hu-en/isolated	.alespec-docs/quality-gates.md	1c8e525ddb571ebd90035c4fb4b
 cursor/hu-en/isolated	.alespec-docs/quick-start.md	7c0360bcf21639891efd532afdfebbb504efa2c16ad3dc0acf60f80e4e411d8e
 cursor/hu-en/isolated	.alespec-docs/routes.md	4b110a6efcafcdc083f93ec37bd5439de08f38ff5139de908e5969d68e9b12d3
 cursor/hu-en/isolated	.alespec-docs/self-healing-loops.md	45ceab8ce0dc5b8fc2d6571aa4b2190436ef0b312b6b158092f29ad113b530bf
-cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	d49b5bc0af5cbb8a2e7c65b72c51b4af70cb6d7950b3eb603f5960ab58119873
+cursor/hu-en/isolated	.alespec-docs/skills-and-agents.md	6f354d29d711a92bc2b92f20f68267fb8e2ccb7d4f8108edcf64cb97685eefe4
 cursor/hu-en/isolated	.alespec-docs/troubleshooting.md	ad85529e5208f0a99cb7f5721e3e516326e0a604540abae7cbab3186c0d61645
 cursor/hu-en/isolated	.alespec-docs/upgrade.md	36655863f4dbad5d07ad04f79f1ace274b286257e5d7f603143f190655e22d8a
 cursor/hu-en/isolated	.alespec-env/README.md	8d345a1d78b7bdcf6cedbfa208de1b8f6b7cfc9920dc7e9cb214cb6e8e150bc3
@@ -4645,7 +4645,7 @@ cursor/hu-en/isolated	.cursor/skills/as-brainstorm/SKILL.md	815537f0931c89d39c5a
 cursor/hu-en/isolated	.cursor/skills/as-cycle-status/SKILL.md	000caf71bd20c18b96a3002dc43a9760e1855e0a1a1b3013f0835b3be0ad79be
 cursor/hu-en/isolated	.cursor/skills/as-export-doc/SKILL.md	3ac690982862743aff3f4668ab37f48622f7740462fd174045ef22c5a8441458
 cursor/hu-en/isolated	.cursor/skills/as-external-review-create/SKILL.md	6c4eb9cfc7c9dbf91c9c0a931d23d990d26ce6096529e29aca6899eca6469113
-cursor/hu-en/isolated	.cursor/skills/as-external-review-process/SKILL.md	0412f5b94ac628dccab5383ee1a6e5662e5c925ec1ff85b4d9ee721d35baf334
+cursor/hu-en/isolated	.cursor/skills/as-external-review-process/SKILL.md	676c856446854cbbaeba09ffddffbc89bf81ad6f4cd5e152d888ee744ef641a7
 cursor/hu-en/isolated	.cursor/skills/as-help/SKILL.md	d8815bfd11c54fe90bd8cd4b0a2ef52e7ac27a47361703ee558c7a7bb7205bac
 cursor/hu-en/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	d33c603fc9d51a338cdf65cf4bd00ef1cc03ac1eba542b2323296d8e227896b3
 cursor/hu-en/isolated	.cursor/skills/as-quick-flow/SKILL.md	4de72c36b7c6c6895b77cd1e02746bc9280b3e94561e5793421ea11122302235
@@ -4700,7 +4700,7 @@ cursor/hu-hu/isolated	.alespec-docs/quality-gates.md	524dc91a0ecd70e1cd806d519a1
 cursor/hu-hu/isolated	.alespec-docs/quick-start.md	632fc1c8d9fcfa8597177186a25f781fb119b802111f5dedf55716291d67fc27
 cursor/hu-hu/isolated	.alespec-docs/routes.md	014f11416ba3721af09ebd41a9d57076ca11e3a45f185987e09a603222ef3018
 cursor/hu-hu/isolated	.alespec-docs/self-healing-loops.md	c82aea1dc467e40606507749d5b694d228e949141e37b6f32caad853687d0896
-cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	b6c3196c015b00697ccb20f49fd39f80978952ad6a2110c576b7b0640e70745b
+cursor/hu-hu/isolated	.alespec-docs/skills-and-agents.md	2210444e0465f6ccb2631bf523d27a007ba77077979855ae3bed17e033bfa369
 cursor/hu-hu/isolated	.alespec-docs/troubleshooting.md	6e89edeaa7e34fed642845930c9e8db75347e39c4ee4cb9b750986d8fd421a6e
 cursor/hu-hu/isolated	.alespec-docs/upgrade.md	bfe92004d52058c61b5d9394302fe46d760b64f3eb960de076bc3cc189ce7e9e
 cursor/hu-hu/isolated	.alespec-env/README.md	363ca1183cccd7829783d5b111607148698effb7fbc8efe8c3b6e9a78a35800b
@@ -4847,7 +4847,7 @@ cursor/hu-hu/isolated	.cursor/skills/as-brainstorm/SKILL.md	81bb092a37423b35604f
 cursor/hu-hu/isolated	.cursor/skills/as-cycle-status/SKILL.md	7fc8a00ff6cb239603942b4671ba34fe23430bbd0f351f95504d86548a911f62
 cursor/hu-hu/isolated	.cursor/skills/as-export-doc/SKILL.md	c00b0ace3874c35450faa507c66af3c83929c11f0f1bdf2c11281662c574471d
 cursor/hu-hu/isolated	.cursor/skills/as-external-review-create/SKILL.md	1be1e9902315415e06e123732ef82557133c375f5285c9678ae21bd83747b065
-cursor/hu-hu/isolated	.cursor/skills/as-external-review-process/SKILL.md	9f4b4d173e908efcf9c136c03311431b7ecaf75a276e5d085c3d64184947b9bd
+cursor/hu-hu/isolated	.cursor/skills/as-external-review-process/SKILL.md	7d277a2bef3ce9323a043598889eb80b2373d7c79965a9fd26865f82d90ea5a6
 cursor/hu-hu/isolated	.cursor/skills/as-help/SKILL.md	e74e015bcc22b189f1440b7b2a9751106f96235038e8301e79e253c0d268888a
 cursor/hu-hu/isolated	.cursor/skills/as-manual-test-plan/SKILL.md	4fbb0558c450bc0701c7d67eed412219699d4f109654facdad7b8882a7289fb6
 cursor/hu-hu/isolated	.cursor/skills/as-quick-flow/SKILL.md	a462cb5370a5b225bf31914202d9fdd83441846836602dd96d02d8173ea06e1d
