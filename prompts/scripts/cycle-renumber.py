@@ -187,7 +187,7 @@ def runtime_only(root, folder):
         if line[:2] not in ("??", "!!"):
             continue
         path = line[3:].strip().strip('"')
-        if not CO.runtime_product(f"specs/{folder}", path):
+        if not CO.runtime_product(f"specs/{folder}", path, root):
             bad.append(path)
     return bad
 
@@ -317,8 +317,16 @@ def plan(root, text, vcs, args):
         return data, ui("crn_running_sub", folder=running["folder"])
     if vcs:
         dirty = out(["status", "--porcelain", "--untracked-files=no"], root)
-        if dirty is None or dirty.strip():
-            return data, ui("crn_dirty", files=", ".join(l[3:] for l in (dirty or "").splitlines()[:8]) or "?")
+        if dirty is None:
+            return data, ui("crn_dirty", files="?")
+        if dirty.strip():
+            if not args.dry_run:
+                return data, ui("crn_dirty", files=", ".join(l[3:] for l in dirty.splitlines()[:8]))
+        if args.dry_run:
+            # a próba és a belépő (`--check-running`) nem áll meg a nem commitolt munkán: megnevezi — a skill
+            # ugyanabban a kérdésben felajánlja a commitot (PE1), az éles futás előtt
+            loose = out(["status", "--porcelain", "--untracked-files=all"], root) or ""
+            data["uncommitted"] = [l[3:].strip().strip('"') for l in loose.splitlines() if l.strip()]
         if at_cycle_end(root, main, running):
             return data, ui("crn_cycle_end", folder=running["folder"])
     fixes = [i for i in items if i["bugfix"] and to_id(i["id"]) and len(to_id(i["id"])) > 1
@@ -335,7 +343,7 @@ def plan(root, text, vcs, args):
         for i in shifted:
             if i["folder"] and Path(root, i["folder"]).is_dir() and i["branch"] == running["branch"]:
                 bad = runtime_only(root, i["folder"].split("/", 1)[-1])
-                if bad:
+                if bad and not args.dry_run:
                     return data, ui("crn_untracked", folder=i["folder"], files=", ".join(bad[:8]))
     wts = worktrees(root) if vcs else {}
     shifts = []
@@ -420,8 +428,10 @@ def main():
     data, why = plan(root, text, vcs, args)
     if why:
         return stop(args, data, why)
+    warn = [ui("crn_uncommitted", files=", ".join(data["uncommitted"][:12])
+               + (" …" if len(data["uncommitted"]) > 12 else ""))] if data.get("uncommitted") else []
     if args.check_running:
-        print(ui("crn_check_running_ok", folder=data["running"]["folder"]))
+        print("\n".join([ui("crn_check_running_ok", folder=data["running"]["folder"])] + warn))
         return 0
     threshold = to_id(data["threshold"])
     rows = cycle_ids.parse_log(run_log_text(root, vcs, data))
@@ -442,7 +452,7 @@ def main():
                         b=f" · `{s['from_branch']}` → `{s['to_branch']}`" if s["from_branch"] else ""))
     lines.append(ui("crn_new", folder=data["new_folder"]))
     if args.dry_run:
-        return emit(args, data, [ui("crn_dry")] + lines)
+        return emit(args, data, [ui("crn_dry")] + lines + warn)
 
     pushed, wt_notes = [], []
     if not vcs:

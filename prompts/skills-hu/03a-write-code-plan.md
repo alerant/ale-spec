@@ -505,6 +505,8 @@ _Új csomagok és külső függőségek, ha a ciklus igényli — tech stacktől
 
 _Új env var-ok, docker módosítások, konfigurációs fájl változások. Ha nincs ilyen, explicit írd ki: "Nincs konfiguráció változás."_
 
+_**A build kimenete a `.gitignore`-ba kerül (BO1).** Ha a terv egy build-eszköz fájlját nevezi meg (`pom.xml`, `build.gradle`, `package.json`, `Cargo.toml`, egy `.csproj`), és a projekt `.gitignore`-ja még nem zárja ki a kimenetét (`target/`, `build/` + `.gradle/`, `node_modules/`, `target/`, `bin/` + `obj/`), itt egy sor megnevezi a `.gitignore`-szabályt (például `` `.gitignore`: `/target/` ``), és egy feladat beírja. A keret a `.gitignore`-ba csak a saját sorait írja: e sor nélkül a build kimenete a commitokba kerül._
+
 _**Konfiguráció-életút (KF1) — minden új/módosított paraméterhez kötelező sor.** Egy paraméter bevezetése nem ér véget a kód olvasásánál: **minden futtatási módban** el kell jutnia a futó processzhez, különben a teszt más konfigurációval fut, mint a fejlesztés._
 
 | Paraméter | Honnan jön (default / fájl / env) | Lokális futás | Unit/integrációs teszt | Konténer / compose | Dev deploy | Ha hiányzik | <field:f_kf_effect> | <field:f_kf_proof_test> |

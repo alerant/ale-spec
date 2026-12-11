@@ -77,7 +77,7 @@ Javasolj egy rövid, kebab-case nevet (`[a-z0-9-]`), és erősítsd meg. Utána 
 python3 <platform-scripts-mappa>/cycle-renumber.py --insert <név> [--flow quick-flow] --dry-run --json
 ```
 
-A script keresi meg a futó ciklust (a `06`–`09` sávban álló aktív nyitott ciklus, a commitjaiból; ha a sáv üres, a mostani ág ciklusa), és kiírja, mi tolódik: régi → új mappa és ág, a küszöb, az új ciklus mappája. **`exit 1` → megállt**, a kimenet a teendővel — szó szerint add tovább: piszkos munkafa; egy eltolódó ciklus nyitott külső review-ja (előbb azt kell végigvinni vagy lezárni); quick-flow-ban a projekt első, még le nem zárt teljes ciklusa (az első ciklus csak teljes lehet — ilyenkor a teljes flow-t ajánld); alsorszámos futó ciklus, vagy egy nyitott hibajavító ciklus előtte (előbb azt kell lezárni); a ciklusvégen tartó futó ciklus; ha nem egyértelmű, melyik a futó, kérdezd meg a felhasználót, és hívd újra a `--running NN`-nel. A futó ciklus fázisa:
+A script keresi meg a futó ciklust (a `06`–`09` sávban álló aktív nyitott ciklus, a commitjaiból; ha a sáv üres, a mostani ág ciklusa), és kiírja, mi tolódik: régi → új mappa és ág, a küszöb, az új ciklus mappája. **`exit 1` → megállt**, a kimenet a teendővel — szó szerint add tovább: egy eltolódó ciklus nyitott külső review-ja (előbb azt kell végigvinni vagy lezárni); quick-flow-ban a projekt első, még le nem zárt teljes ciklusa (az első ciklus csak teljes lehet — ilyenkor a teljes flow-t ajánld); alsorszámos futó ciklus, vagy egy nyitott hibajavító ciklus előtte (előbb azt kell lezárni); a ciklusvégen tartó futó ciklus; ha nem egyértelmű, melyik a futó, kérdezd meg a felhasználót, és hívd újra a `--running NN`-nel. A futó ciklus fázisa:
 
 ```bash
 python3 <platform-scripts-mappa>/cycle-status.py specs/<a futó ciklus mappája>
@@ -91,7 +91,7 @@ Ajánlj, indokkal, az `as-add-cycles` flow-méret szabálya szerint: **`quick-fl
 
 ## 4. A futó ciklus munkája commitolva (`PE1`)
 
-`git status --short` — commitolatlan munkánál kérdezd meg, commitolhatod-e; igen esetén:
+**A commitolatlan munka nem állítja meg a belépőt és a `--dry-run`-t:** a kimenetük megnevezi (a `⚠ nem commitolt munka` sor, `--json`-ban az `uncommitted` lista). A beékelés ágat vált, ezért az 5. lépés előtt mindent commitolni kell. Mondd ki a 3. lépés jóváhagyó kérdésében — mely fájlok, miért (az ágváltás), a javaslattal: commitold őket a futó ciklus ágán —, és ajánld fel a commitot; ha a felhasználó nem kéri, állj meg: commitolatlan munkával az átszámozás nem indul. Jóváhagyás esetén:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/<a futó ciklus mappája> --message "cycle-NN: <fázis-tag> — felfüggesztés előtt"

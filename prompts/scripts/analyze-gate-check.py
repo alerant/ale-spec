@@ -298,6 +298,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -4981,6 +4982,55 @@ def build_tokens(cmd):
     return list(dict.fromkeys(out))
 
 
+# ── BO1 — a build-eszköz kimenete a `.gitignore`-ban ─────────────────────────
+# Miért kell: a keret a `.gitignore`-ba csak a saját sorait írja; a build-eszközt a ciklus vezeti be
+# (adam-demo: a `pom.xml` a 03a tervében született, a `target/` senkinek nem volt dolga — egy
+# kereten kívüli commit bevitte a gitbe, és a doc-sync belépője megállt rajta). Ahol a terv egy
+# build-eszköz fájlját nevezi meg, ott a kimenetét vagy már kizárja a projekt `.gitignore`-ja,
+# vagy a terv egy `.gitignore`-t említő sora nevezi meg.
+BUILD_OUTPUTS = (
+    (re.compile(r"(?<![\w.-])pom\.xml\b"), ("target/",)),
+    (re.compile(r"(?<![\w.-])build\.gradle(?:\.kts)?\b"), ("build/", ".gradle/")),
+    (re.compile(r"(?<![\w.-])package\.json\b"), ("node_modules/",)),
+    (re.compile(r"(?<![\w.-])Cargo\.toml\b"), ("target/",)),
+    (re.compile(r"[\w.-]+\.csproj\b"), ("bin/", "obj/")),
+)
+
+
+def _git_ignores(repo_root, out_dir):
+    """True / False: a projekt `.gitignore`-ja kizárja-e az `out_dir` egy fájlját; None: nincs git."""
+    try:
+        r = subprocess.run(["git", "-C", str(repo_root), "check-ignore", "-q", "--no-index",
+                            out_dir + "alespec-probe"], capture_output=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return {0: True, 1: False}.get(r.returncode)
+
+
+def check_build_output_ignored(plan_text, repo_root, f):
+    """BO1 — a terv által megnevezett build-eszköz kimenete (`pom.xml` → `target/`, …) ki van zárva a
+    `.gitignore`-ban, vagy a terv egy `.gitignore`-t említő sora megnevezi."""
+    body = "\n".join(section_body(plan_text, sec(k)) for k in ("planned_changes", "config_build_changes",
+                                                                 "new_dependencies"))
+    ignore_lines = [l for l in plan_text.splitlines() if ".gitignore" in l]
+    missing = []
+    for rx, outs in BUILD_OUTPUTS:
+        m = rx.search(body)
+        if not m:
+            continue
+        for out in outs:
+            if any(out.rstrip("/") + "/" in l or "`" + out.rstrip("/") + "`" in l for l in ignore_lines):
+                continue
+            ignored = _git_ignores(repo_root, out)
+            if ignored is None:
+                return
+            if not ignored:
+                missing.append((m.group(0), out))
+    if missing:
+        f.add("BO1", "03", ui("ag_bo1", v1=", ".join(f"`{b}` → `{o}`" for b, o in missing),
+                              v2=sec("config_build_changes")))
+
+
 def check_build_consumers(plan_text, conventions_path, repo_root, f):
     """BC1 — a cycle that builds the build system (`**<f_builds_build>:** yes` in the plan header): the build section
     (`[P-BUILD…]`) carries the build consumer inventory, and every Maven / Gradle / npm plugin or goal of the commands
@@ -5106,7 +5156,8 @@ TRAINING_SKIPPED = frozenset({
 # HT1) a `run-tests.py`-nak és a `ds22-gate-check.py`-nak; a bélyeg (GA1) és a verziólépés (VS1) a
 # `phase-commit.py`-nak és a `version-bump.py`-nak; a roadmap ideiglenes szerkezetei (TMP1–TMP5) a
 # `roadmap-merge.py`-nak; a forrás-pontok (SRC1), a visszaküldés (NX4, NX6), az útvonal-formátum (R1), a
-# konfiguráció-mozgatás (G1), az építő ciklus leltára (BC1) és a kötelező táblák (S1) a későbbi kapuknak.
+# konfiguráció-mozgatás (G1), az építő ciklus leltára (BC1) és a kötelező táblák (S1) a későbbi kapuknak; a
+# build-kimenet kizárása (BO1) a `phase-commit.py`-nak (a ki nem zárt kimenet minden fázis-commitnál `OUTSIDE`).
 # Egyetlen script sem olvassa — tehát a tervezési fázisban `Suggested`: A2 (fájl:sor horgonyok), A3 (a dokumentum
 # hangja), C5 (a visszaállítás állapota), C7 (a deploy-konfiguráció forrása), FT1 (nyitott feltevés), V1 (a spec
 # artefaktumának átvétele). A gyakorló `05` a teljes gyakorló profillal mér.
@@ -5115,7 +5166,7 @@ TRAINING_BLOCKING = frozenset({
     "D1", "D2", "T1", "T2", "T3", "T4", "T5", "T6", "TX1", "NX4", "NX6", "R1",
     "TMP1", "TMP2", "TMP3", "TMP4", "TMP5", "SRC1", "BC1",
     "GA1", "VS1", "C6", "EV1", "EV2", "EV3", "EV4", "EV5", "EV11", "EV12", "DA1", "DA2", "DA3", "DA4",
-    "HT1", "A1", "S1",
+    "HT1", "A1", "S1", "BO1",
 })
 
 
@@ -5462,6 +5513,7 @@ def main():
     check_tls_connections(plan_text, Path(args.conventions), f, plan_only=not code_only)
     check_env_coordinates(plan_text, f)
     check_build_consumers(plan_text, Path(args.conventions), Path(args.repo_root), f)
+    check_build_output_ignored(plan_text, Path(args.repo_root), f)
     if not code_only:
         check_no_running_env(plan_text, f)
     # SRC1: a `--plan-code-only` (a 03a) a kód-felet, a `--plan-only` (a 03b) a két terv-felet, a

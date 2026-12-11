@@ -361,6 +361,41 @@ def list_open(root, text, vcs):
 BUGFIX_FIELD_NAMES = ("Hibajavító ciklus", "Bugfix cycle")
 
 
+_SUSPENSION_FIELDS = ("Hibajavító ciklus", "Bugfix cycle", "Előrevett ciklus", "Priority cycle")
+
+
+def resumable(root, text, vcs):
+    """The suspended open cycles whose cause (the priority or bugfix cycle in its `suspended.md`) is already
+    closed on the main branch's roadmap (`✅`) or merged into the main branch: they wait only for their
+    continuation (`/as-synchronize` on their branch). [{branch, folder, cause}]; a cause still open — none."""
+    main, items = list_open(root, text, vcs)
+    if not items:
+        return []
+    base = next((ref for ref in (f"refs/remotes/origin/{main}", f"refs/heads/{main}")
+                 if out(["rev-parse", "--verify", "--quiet", ref], root)), None)
+    if base is None:
+        return []
+    rm = out(["show", f"{base}:specs/roadmap.md"], root) or ""
+    rx = re.compile(r"^\s*\*\*(?:" + "|".join(re.escape(n) for n in _SUSPENSION_FIELDS) + r"):\*\*(.*)$", re.MULTILINE)
+    found = []
+    for i in items:
+        if not i.get("suspended") or not i.get("folder"):
+            continue
+        marker = out(["show", f"{i['ref']}:{i['folder']}/suspended.md"], root) or ""
+        m = rx.search(marker)
+        hit = re.search(r"\b(cycle-\d+(?:\.\d+)?[\w.-]*)", m.group(1) if m else marker)
+        if not hit:
+            continue
+        cause = hit.group(1).rstrip(".-")
+        merged = out(["cat-file", "-e", f"{base}:specs/{cause}"], root) is not None
+        cid = parse(cause)
+        closed = bool(cid) and any(line.lstrip().startswith("#") and cycle_ids.heading_matches(line.strip(), cid)
+                                   and "✅" in line for line in rm.splitlines())
+        if merged or closed:
+            found.append({"branch": i["branch"], "folder": i["folder"], "cause": cause})
+    return found
+
+
 def bugfix_suspended(root, ref, folder):
     """Egyszer már felfüggesztve egy HIBAJAVÍTÓ ciklus miatt: a `suspended.md` valamelyik változata
     az ág történetében a `Hibajavító ciklus` mezőt hordozta (a szinkron törli a jelölőt; az
@@ -416,9 +451,26 @@ RUNTIME_DIRS = ("test-report/", "analyze/slices/")
 OS_METADATA = (".DS_Store", "Thumbs.db", "desktop.ini")
 
 
-def runtime_product(folder, path):
+def runtime_product(folder, path, root="."):
     rel = path[len(folder) + 1:] if path.startswith(folder + "/") else path
-    return rel.startswith(RUNTIME_DIRS) or rel.rsplit("/", 1)[-1] in OS_METADATA
+    return (rel.startswith(RUNTIME_DIRS) or rel.rsplit("/", 1)[-1] in OS_METADATA
+            or (rel.startswith("plugins/") and _self_hidden(Path(root), folder, rel)))
+
+
+def _self_hidden(root, folder, rel):
+    """Egy plugin saját magát elrejtő mappájában áll-e (a mappa `.gitignore`-ja egyetlen `*`, pl. a
+    docbridge `pages/`-e: a beolvasott oldal szövege, sosem commitolódik) — a pont futási terméke."""
+    base = root / folder
+    p = base / rel
+    for parent in ([p] if p.is_dir() else []) + list(p.parents):
+        if parent == base or base not in parent.parents:
+            break
+        try:
+            if (parent / ".gitignore").read_text(encoding="utf-8").strip() == "*":
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def orphan_scan(root, keep):
@@ -440,7 +492,7 @@ def orphan_scan(root, keep):
             continue
         others = [line[3:] for line in status.splitlines() if line.strip()]
         ignored = [f for f in ignored.splitlines() if f.strip()]
-        bad = others + [f for f in ignored if not runtime_product(rel, f)]
+        bad = others + [f for f in ignored if not runtime_product(rel, f, root)]
         (blocking if bad else clean).append({"folder": rel, "files": bad[:20] if bad else ignored})
     return clean, blocking
 
@@ -887,6 +939,11 @@ def main():
             lines += [f"⚠ {x}" for x in st["errors"] + st["fixable"]] + [f"· {x}" for x in st["info"]]
             if st["errors"]:
                 lines.append(ui("co_rm_fix_by_hand"))
+        # a suspended cycle whose cause is already done waits only for its continuation: the skill asks
+        # (continue it first — the recommendation — or open a new cycle next to it)
+        data["resumable"] = resumable(root, text, vcs)
+        for r in data["resumable"]:
+            lines.append(ui("co_next_resumable", branch=r["branch"], folder=r["folder"], cause=r["cause"]))
         first = first_cycle_block(root, args)
         if first:
             return fail(args, 2, first, dict(data, first_cycle=True))

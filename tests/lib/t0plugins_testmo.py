@@ -1212,6 +1212,11 @@ def _quick_flow_cases(ctx, kit):
     root, _ = _project(ctx)
     _instance(root, "06-testmo-results", "testmo", run=[("after_validate", 50)],
               settings=_settings(url, folder_root="pricing-service"))
+    (root / QF_CYCLE).mkdir(parents=True, exist_ok=True)
+    (root / QF_CYCLE / "spec-plan.md").write_text(
+        "# Cycle 02.1: Fix rounding\n\n## Goal and behavior\n\nPrices round half up to two decimals.\n\n"
+        "## Testing strategy\n\n- **[local] Rounding (DoD-01):** run `mvn -q -Dtest=PriceTest#rounds_half_up test`. "
+        "The price 1.005 becomes 1.01.\n", encoding="utf-8")
     for n in (1, 2):
         rd = QF_ROUND.format(n)
         (root / rd).mkdir(parents=True, exist_ok=True)
@@ -1241,6 +1246,18 @@ def _quick_flow_cases(ctx, kit):
                         f"{[(c['name'], c.get('links')) for c in cases]}")
     if "automated" not in _report(root, QF_ROUND.format(2), "06-testmo-results"):
         problems.append("the report does not name the `automated` folder")
+    # the case's content from `spec-plan.md` (adam-demo: the case held only its name and tags): the goal, the strategy
+    # line, the step with the run command and the expected result, the `dod-nn` tag
+    half = next((c for c in cases if c["name"].endswith("rounds_half_up")), {})
+    desc = half.get("custom_description", "")
+    step = (half.get("custom_steps") or [{}])[0]
+    if "round half up" not in desc or "Rounding (DoD-01)" not in desc or "fix-rounding" not in desc:
+        problems.append(f"the description of the cycle's own case: {desc!r}")
+    if "PriceTest#rounds_half_up" not in step.get("text1", "") or "1.01" not in step.get("text3", ""):
+        problems.append(f"the step of the cycle's own case: {step!r}")
+    tag_names = {v: k for k, v in kit.state().get("tags", {}).items()}
+    if "dod-01" not in [tag_names.get(t) for t in half.get("tags", [])]:
+        problems.append(f"the DoD tag of the cycle's own case: {half.get('tags')}")
     return done(ctx, problems)
 
 CASES = [("testmo/shape", _shape), ("testmo/results-rest", _results_rest), ("testmo/results-cli", _results_cli),

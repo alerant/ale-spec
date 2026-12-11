@@ -2,7 +2,7 @@
   "contract": 1,
   "name": "testmo",
   "type": "command",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "summary": "Testmo: cases and results",
   "description": "Test results of the validation as Testmo automation runs, linked to the project's test inventory (TI-<PREFIX>-NNNN cases in Test-inventory/<category>); the manual test plan's groups of a cycle as manual test cases (cycles/<cycle>/manual); a quick-flow cycle's tests outside the inventory as cases in cycles/<cycle>/automated.",
   "defaults": {

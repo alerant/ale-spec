@@ -77,7 +77,7 @@ Propose a short kebab-case name (`[a-z0-9-]`), and confirm it. Then the plan, wi
 python3 <platform-scripts-mappa>/cycle-renumber.py --insert <name> [--flow quick-flow] --dry-run --json
 ```
 
-The script finds the running cycle (the active open cycle in the `06`–`09` band, from its commits; if the band is empty, the cycle of the current branch), and prints what moves: old → new folder and branch, the threshold, the folder of the new cycle. **`exit 1` → it stopped**, the output with what to do — pass it on verbatim: a dirty working tree; an open external review of a cycle that would move (it has to be finished or closed first); in the quick flow the project's first full cycle not closed yet (the first cycle can only be a full one — then recommend the full flow); a sub-numbered running cycle, or an open bugfix cycle before it (that one has to be closed first); a running cycle at its end; if it is not unambiguous which one is running, ask the user, and call again with `--running NN`. The phase of the running cycle:
+The script finds the running cycle (the active open cycle in the `06`–`09` band, from its commits; if the band is empty, the cycle of the current branch), and prints what moves: old → new folder and branch, the threshold, the folder of the new cycle. **`exit 1` → it stopped**, the output with what to do — pass it on verbatim: an open external review of a cycle that would move (it has to be finished or closed first); in the quick flow the project's first full cycle not closed yet (the first cycle can only be a full one — then recommend the full flow); a sub-numbered running cycle, or an open bugfix cycle before it (that one has to be closed first); a running cycle at its end; if it is not unambiguous which one is running, ask the user, and call again with `--running NN`. The phase of the running cycle:
 
 ```bash
 python3 <platform-scripts-mappa>/cycle-status.py specs/<the running cycle's folder>
@@ -91,7 +91,7 @@ Recommend, with a reason, by the flow-size rule of `as-add-cycles`: **`quick-flo
 
 ## 4. The running cycle's work committed (`PE1`)
 
-`git status --short` — with uncommitted work ask whether you may commit it; if yes:
+**Uncommitted work does not stop the entry and the `--dry-run`:** their output names it (the `⚠ uncommitted work` line, in `--json` the `uncommitted` list). The insertion switches branches, so everything has to be committed before step 5. Say it in the approval question of step 3 — which files, why (the branch switch), with the recommendation: commit them on the running cycle's branch — and offer the commit; if the user declines, stop: the renumbering does not start with uncommitted work. With approval:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-commit.py --phase report-bug-presuspend --cycle specs/<the running cycle's folder> --message "cycle-NN: <phase tag> — before the suspension"

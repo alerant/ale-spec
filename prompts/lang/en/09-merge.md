@@ -27,10 +27,10 @@ python3 <platform-scripts-mappa>/phase-close.py --phase 09 --result pass --cycle
 
 _If the script cannot run, the tail by hand, in the same order — ONE command according to the roadmap:_
 > `Commit: <identifier> — <message>`
-> <there is a next, open cycle on the roadmap: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> <the next cycle of the roadmap is already opened (its folder exists): <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | it is only planned, or there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *Before starting the new cycle, be sure to run a `/clear` command to empty the context, then use this command:*
 > ```
-> <a next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | none: /as-add-cycles>
+> <an opened next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | a planned one, or none: /as-add-cycles>
 > ```
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_
@@ -197,10 +197,10 @@ python3 <platform-scripts-mappa>/phase-close.py --phase 09b --result pass --cycl
 
 _If the script cannot run, the tail by hand, in the same order — ONE command according to the roadmap:_
 > `Commit: <identifier> — <message>`
-> <there is a next, open cycle on the roadmap: <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
+> <the next cycle of the roadmap is already opened (its folder exists): <doc-link:`/as-write-spec`|skills-and-agents#as-write-spec> | it is only planned, or there is none: <doc-link:`/as-add-cycles`|skills-and-agents#as-add-cycles>>
 > *Before starting the next cycle, run a `/clear` command:*
 > ```
-> <a next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | none: /as-add-cycles>
+> <an opened next cycle: /as-write-spec input: @specs/roadmap.md, cycle: cycle-NN-<cycle-name> | a planned one, or none: /as-add-cycles>
 > ```
 
 _For a bugfix cycle, if the `Suspended cycle` field of `bugfix-01/bug-report.md` names a cycle and it is still suspended, instead of the command its continuation:_

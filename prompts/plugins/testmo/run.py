@@ -816,10 +816,78 @@ def test_case_name(test):
     return (f"{folder}.{name}" if folder and name else name or folder)[:250]
 
 
-def link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines):
+def _plan_text(root, cycle):
+    """The quick-flow cycle's `spec-plan.md` (an old cycle: `spec.md`), or ""."""
+    cdir = Path(root) / (cycle.get("dir") or "")
+    for name in ("spec-plan.md", "spec.md"):
+        try:
+            return (cdir / name).read_text(encoding="utf-8")
+        except OSError:
+            continue
+    return ""
+
+
+def _first_section_paragraph(text):
+    """The first paragraph of the plan's first `##` section (the goal), without its markup lines."""
+    m = re.search(r"^##\s+.*$", text, re.MULTILINE)
+    if not m:
+        return ""
+    para = []
+    for line in text[m.end():].splitlines():
+        if line.startswith("#"):
+            break
+        if not line.strip():
+            if para:
+                break
+            continue
+        if line.lstrip().startswith(("_", ">", "|", "<!--")):
+            continue
+        para.append(line.strip())
+    return " ".join(para)
+
+
+def cycle_test_body(test, plan, cycle, s, template, tags):
+    """The Testmo case of a quick-flow cycle's own test, from its `spec-plan.md`: the description with the
+    cycle's goal, the test's line of the testing strategy, the test file and the cycle; one step with the
+    run command and the expected result (the rest of the strategy line); a `dod-nn` tag per DoD the line
+    names. Without a matching line only the goal and the cycle."""
+    method = re.sub(r"\(.*$", "", str(test.get("name") or "")).strip()
+    cls = str(test.get("folder") or "").strip().rsplit(".", 1)[-1]
+    keys = [k for k in (method, cls) if len(k) >= 4]
+    line = next((l.strip()[2:].strip() for l in plan.splitlines()
+                 if l.lstrip().startswith(("- ", "* ")) and any(k in l for k in keys)), "")
+    cmd = next((c for c in re.findall(r"`([^`]+)`", line) if any(k in c for k in keys)), "")
+    expected = ""
+    if cmd:
+        expected = line.split(f"`{cmd}`", 1)[1].lstrip(" .;,—-").strip()
+    fields = template.get("fields") or []
+    steps_field = next((f for f in fields if f.get("type") == 10), None)
+    text_fields = [f for f in fields if f.get("type") in (2, 3) or str(f.get("name")).lower() == "description"]
+    desc_field = next((f for f in text_fields if str(f.get("name")).lower() == "description"),
+                      text_fields[0] if text_fields else None)
+    parts = []
+    goal = _first_section_paragraph(plan)
+    for title, value in (("Goal", goal), ("Test strategy", line),
+                         ("Test", f"`{test_case_name(test)}`"), ("Source cycle", cycle_name(cycle))):
+        if value:
+            parts.append(f"<p><strong>{title}:</strong> {md(value)}</p>")
+    dods = uniq([d.lower() for d in re.findall(r"\bDoD-\d+[a-z]?\b", line)])
+    body = {"tags": uniq(list(tags) + dods)}
+    if desc_field:
+        body[field_key(desc_field["name"])] = "".join(parts)
+    if steps_field and (cmd or line):
+        body[field_key(steps_field["name"])] = [{
+            "text1": f"<p><code>{html.escape(cmd)}</code></p>" if cmd else f"<p>{md(line)}</p>",
+            "text3": f"<p>{md(expected)}</p>" if expected else ""}]
+    return body
+
+
+def link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines, root="."):
     """A quick-flow cycle: every uploaded test that no TI-… case links gets a case in
     `<folder_root> / cycles / <cycle folder> / automated` (found again by its automation link, else by its
-    name — never a second case), and the case links the test. [(case name, case id)] of the linked cases."""
+    name — never a second case), with the description and the step from the cycle's `spec-plan.md`
+    (`cycle_test_body`; an existing case is updated when it differs), and the case links the test.
+    [(case name, case id)] of the linked cases."""
     own = [t for t in tests if t.get("automation_case_id") and t.get("automation_case_id") not in linked_ids]
     if not own:
         return []
@@ -829,14 +897,17 @@ def link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines):
         warnings.append(f"no `{AUTOMATED_FOLDER}` folder could be made for {cycle_name(cycle)}: the cycle's own "
                         "tests are not linked")
         return []
-    want = {}
+    want, first = {}, {}
     for t in own:
         want.setdefault(test_case_name(t), set()).add(t["automation_case_id"])
+        first.setdefault(test_case_name(t), t)
     existing = api.cases_in(folder)
     by_link = {i: c for c in existing for i in c["link_ids"] if i}
     by_name = {str(c.get("name") or ""): c for c in existing}
     tags = uniq(["alespec", AUTOMATED_TAG, tag(cycle_name(cycle))] + [tag(t) for t in as_list(s.get("extra_tags"))])
-    new = [{"name": n, "tags": tags, "folder_id": folder, "template_id": template["id"]}
+    plan = _plan_text(root, cycle)
+    bodies = {n: cycle_test_body(first[n], plan, cycle, s, template, tags) for n in want}
+    new = [dict(bodies[n], name=n, folder_id=folder, template_id=template["id"])
            for n, ids in sorted(want.items())
            if n not in by_name and not any(i in by_link for i in ids)]
     for i in range(0, len(new), CASES_PER_BATCH):
@@ -851,6 +922,11 @@ def link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines):
         if not case:
             warnings.append(f"`{n}`: no case in `{AUTOMATED_FOLDER}` after creating it — its results are not linked")
             continue
+        if n not in created:
+            body = dict(bodies[n], name=n)
+            body["tags"] = body["tags"] + [t for t in case["tag_names"] if t and t not in body["tags"]]
+            if not case_same(case, body):
+                api.call("PATCH", f"projects/{api.project}/cases", dict(body, ids=[case["id"]]))
         if not ids <= set(case["link_ids"]):
             try:
                 patch_links(api, case, ids)
@@ -951,7 +1027,7 @@ def mode_results(ctx, s, warnings, lines):
     own = []
     if is_quick_flow(cycle):
         try:
-            own = link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines)
+            own = link_cycle_tests(api, s, cycle, tests, linked_ids, warnings, lines, ctx.project_root)
         except Upload as e:
             warnings.append(f"the cases of the cycle's own tests (`{CYCLES_FOLDER} / {cycle_name(cycle)} / "
                             f"{AUTOMATED_FOLDER}`) failed: {e}")

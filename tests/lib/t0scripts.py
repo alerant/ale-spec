@@ -5707,6 +5707,35 @@ def _co_list_open_was_suspended(ctx):
         problems.append(f"text output: the marker does not stand on the synced branch's line — {rt.stdout.strip()[-300:]}")
     return done(ctx, problems)
 
+def _co_next_resumable(ctx):
+    """`--next` `resumable`: a suspended cycle whose priority cycle is still open is not listed; once the priority
+    cycle is merged into the main branch (its folder there), `--next` names the suspended one (`resumable`, the `⚠`
+    line with `/as-synchronize`) — `/as-add-cycles` asks to continue it first (adam-demo: it would have opened a new
+    cycle next to the waiting one, silently)."""
+    root = project(ctx, conventions())
+    git(root, "switch", "-q", "-c", "feature/cycle-15-var", "main")
+    d = root / "specs/cycle-15-var"
+    d.mkdir(parents=True)
+    (d / "spec.md").write_text("# Spec\n", encoding="utf-8")
+    (d / "suspended.md").write_text("# Felfüggesztve\n\n**Előrevett ciklus:** `cycle-14_priority_p`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-15: renumber (cycle-14 → cycle-15)")
+    git(root, "switch", "-q", "main")
+    problems = []
+    r, dd = _co(ctx, root, "--next")
+    if r.returncode != 0 or dd.get("resumable"):
+        problems.append(f"the priority cycle still open: rc={r.returncode} {dd.get('resumable')}")
+    (root / "specs/cycle-14_priority_p").mkdir(parents=True)
+    (root / "specs/cycle-14_priority_p/spec-plan.md").write_text("# P\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "Merge cycle-14_priority_p")
+    r, dd = _co(ctx, root, "--next")
+    want = [{"branch": "feature/cycle-15-var", "folder": "specs/cycle-15-var", "cause": "cycle-14_priority_p"}]
+    if r.returncode != 0 or dd.get("resumable") != want:
+        problems.append(f"the priority cycle merged: rc={r.returncode} {dd.get('resumable')}")
+    rt = script(ctx, "cycle-open.py", "--next", cwd=root)
+    if "/as-synchronize input: @specs/cycle-15-var" not in (rt.stdout or ""):
+        problems.append(f"the text output does not name the continuation: {rt.stdout.strip()[-300:]}")
+    return done(ctx, problems)
+
 # ── phase-commit — closing the phase in one call ─────────────────────────────
 
 def _pcm_repo(ctx, cyc="cycle-01-x"):
@@ -7721,7 +7750,8 @@ def _fp_branch(root):
 def _finish_pr_github(ctx):
     """GitHub: open PR → `exit 1` (the sentence of `fp_open`), the branch does not switch; merged at the provider
     (with the stub, squash) → `exit 0`, we stand on the main branch, the main branch carries the merged commit,
-    the roadmap's `✅` is there; `phase-close --phase 09c` gives the next cycle."""
+    the roadmap's `✅` is there; `phase-close --phase 09c` gives the next step: `/as-add-cycles` for a planned
+    cycle, `/as-write-spec` for an opened one."""
     keys = _rs_keys()
     problems = []
     root, env = _fp_repo(ctx, "gh")
@@ -7737,8 +7767,17 @@ def _finish_pr_github(ctx):
         problems.append(f"merged PR: we are not on the main branch ({_fp_branch(root)})")
     if "✅" not in (root / "specs" / "roadmap.md").read_text(encoding="utf-8"):
         problems.append("merged PR: no `✅` on the main branch's roadmap")
+    # the next cycle is only planned (no folder, no branch): `/as-add-cycles` opens it (the branch, the folder, the
+    # source point, `after_cycle_open`) — not `/as-write-spec` (adam-demo: `/as-finish-pr` offered the spec)
     r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", FP_CYCLE, cwd=root, env=env)
-    expect(r, 0, "cycle-02", problems=problems, label="phase-close 09c")
+    expect(r, 0, "/as-add-cycles", problems=problems, label="phase-close 09c (planned)")
+    if "/as-write-spec" in (r.stdout or ""):
+        problems.append("phase-close 09c: a planned cycle got `/as-write-spec`")
+    # an opened next cycle (its folder exists): its spec
+    (root / "specs" / "cycle-02-y").mkdir(parents=True)
+    (root / "specs" / "cycle-02-y" / "cycle-design-input.md").write_text("# x\n", encoding="utf-8")
+    r = script(ctx, "phase-close.py", "--phase", "09c", "--result", "pass", "--cycle", FP_CYCLE, cwd=root, env=env)
+    expect(r, 0, "/as-write-spec", "cycle-02", problems=problems, label="phase-close 09c (opened)")
     return done(ctx, problems)
 
 
@@ -8221,7 +8260,9 @@ def _phase_close_effort(ctx):
     (tools / "phase-close-links.json").write_text("{}\n", encoding="utf-8")   # the installed form
     c = "specs/cycle-01-x"
     root = project(ctx, conventions(), cycle="cycle-01-x",
-                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## cycle-02 — y\n", f"{c}/spec.md": "# S\n"},
+                   files={"specs/roadmap.md": "# Roadmap\n\n## Cycle 01 — x ✅\n\n## cycle-02 — y\n", f"{c}/spec.md": "# S\n",
+                          # cycle-02 already opened (its folder): after `09b` the spec comes, not `/as-add-cycles`
+                          "specs/cycle-02-y/cycle-design-input.md": "# D\n"},
                    branch="feature/cycle-01-x")
 
     def close(phase):
@@ -8983,6 +9024,13 @@ for c in cases:
         agc.check_build_consumers(text, "conventions.md", ".", f)
     elif c["check"] == "ti1":
         agc.check_test_ids(text, f)
+    elif c["check"] == "bo1":
+        import os, subprocess, tempfile
+        repo = tempfile.mkdtemp(dir=".")
+        subprocess.run(["git", "init", "-q", repo], check=True)
+        if c.get("gitignore") is not None:
+            open(os.path.join(repo, ".gitignore"), "w", encoding="utf-8").write(c["gitignore"])
+        agc.check_build_output_ignored(text, repo, f)
     elif c["check"] == "tr":
         import os, pathlib
         for rel, body in c.get("files", {}).items():
@@ -9850,6 +9898,26 @@ def _ag_ti1_reference(ctx):
     return done(ctx, problems)
 
 
+BO_PLAN = ("## {planned_changes}\n\n### [P-BUILD] Maven build\n\n- **Affected files:** `pom.xml`{extra}\n\n"
+           "## {config_build_changes}\n\nThere is no configuration change.\n")
+
+
+def _ag_bo1_build_output(ctx):
+    """`BO1`: a plan naming `pom.xml` in a repository whose `.gitignore` does not exclude `target/` is `BO1`
+    (adam-demo: `target/` landed in a commit); an ignoring `.gitignore`, or a plan line naming the
+    `.gitignore` rule, is clean; a plan without a build file is clean."""
+    secs = ["planned_changes", "config_build_changes"]
+    def case(extra="", gitignore=None, plan=BO_PLAN):
+        return {"check": "bo1", "secs": secs, "gitignore": gitignore, "plan": plan.replace("{extra}", extra)}
+    cases = [case(), case(gitignore="/target/\n"), case(extra=", `.gitignore` (`/target/`)"),
+             case(plan=BO_PLAN.replace("`pom.xml`", "`src/app.py`")), case(gitignore="node_modules/\n")]
+    r, got = _ag_probe(ctx, cases)
+    problems = []
+    if r.returncode != 0 or got != [[["BO1", "03"]], [], [], [], [["BO1", "03"]]]:
+        problems.append(f"BO1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
+    return done(ctx, problems)
+
+
 TR_INV_U1 = ("# TI-U-0001 — Az egészség-végpont\n\n- **Környezet:** local\n"
              "- **Futtató parancs:** `python3 -m pytest test/unit/test_health.py::test_up -q`\n"
              "- **Forrás-ciklus:** cycle-01\n")
@@ -10302,7 +10370,8 @@ def cycle_rows(text):
 
 def _crn_stops(ctx):
     """A stop without change: an open bug-fix cycle before it, a running one with a sub-number, a running one at the
-    cycle's end (`08-doc-sync`), a dirty working tree; the cycle in a worktree is processed in the worktree."""
+    cycle's end (`08-doc-sync`), a dirty working tree (the dry run and `--check-running` name it, without a stop); a
+    plugin's self-hiding folder is no stop; the cycle in a worktree is processed in the worktree."""
     problems = []
 
     def frozen(root):
@@ -10337,6 +10406,32 @@ def _crn_stops(ctx):
         _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
         (root / "conventions.md").write_text((root / "conventions.md").read_text(encoding="utf-8") + "\nx\n", encoding="utf-8")
     case("piszkos", dirty, "nem tiszta")
+    # the dry run and the entry (`--check-running`) do not stop on uncommitted work: they name it (the skill offers
+    # the commit before the renumbering — adam-demo: the entry stopped, the commit was never offered)
+    sub = ctx.workdir / "proba"
+    sub.mkdir()
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    dirty(root)
+    (root / "uj.txt").write_text("x\n", encoding="utf-8")
+    r, d = _rn(ctx, root, "--insert", "x", "--dry-run")
+    if r.returncode != 0 or not {"conventions.md", "uj.txt"} <= set(d.get("uncommitted") or []):
+        problems.append(f"dry run with uncommitted work: rc={r.returncode} {d.get('uncommitted')} {d.get('stopped')}")
+    r = script(ctx, "cycle-renumber.py", "--check-running", cwd=root)
+    expect(r, 0, "conventions.md", problems=problems, label="check-running with uncommitted work")
+    # a plugin's self-hiding folder (the docbridge `pages/`, `.gitignore` = `*`) is a run product: no stop (like
+    # `test-report/`, the orphan cleanup of the new branch may delete it — the page is read again at the next anchor)
+    sub = ctx.workdir / "rejtett"
+    sub.mkdir()
+    root = project(_Sub(ctx, sub), conventions(), files={"specs/roadmap.md": RN_ROADMAP})
+    _rn_cycle(root, "feature/cycle-13-fut", "cycle-13-fut", ["cycle-13: 05-analyze"], code=True)
+    git(root, "switch", "-q", "feature/cycle-13-fut")
+    pages = root / "specs/cycle-13-fut/plugins/cycle_open_sources/attempt-01/02-docbridge-design-input/pages"
+    pages.mkdir(parents=True)
+    (pages / ".gitignore").write_text("*\n", encoding="utf-8")
+    (pages / "LLD.md").write_text("# LLD\n", encoding="utf-8")
+    r, d = _rn(ctx, root, "--insert", "x")
+    if r.returncode != 0:
+        problems.append(f"self-hiding pages/: rc={r.returncode} {d.get('stopped') or (r.stdout + r.stderr)[-200:]}")
     # the cycle in a worktree: the script renumbers in the worktree
     sub = ctx.workdir / "munkafa"
     sub.mkdir()
@@ -12047,6 +12142,7 @@ CASES = [
     ("cycle-open/no-vcs", _co_no_vcs),
     ("cycle-open/list-open", _co_list_open),
     ("cycle-open/list-open-was-suspended", _co_list_open_was_suspended),
+    ("cycle-open/next-resumable", _co_next_resumable),
     ("cycle-ids/priority-tag", _cids_priority_tag),
     ("cycle-renumber/insert-before-running", _crn_insert_before_running),
     ("cycle-renumber/insert-twice", _crn_insert_twice),
@@ -12142,6 +12238,7 @@ CASES = [
     ("analyze-gate-check/https-test-list", _ag_https_test_list),
     ("analyze-gate-check/ev5-local-tag", _ag_ev5_local_tag),
     ("analyze-gate-check/ti1-reference", _ag_ti1_reference),
+    ("analyze-gate-check/bo1-build-output", _ag_bo1_build_output),
     ("analyze-gate-check/tr-reuse", _ag_tr_reuse),
     ("analyze-gate-check/p4-deleted-task", _ag_p4_deleted_task),
     ("analyze-gate-check/analyzed-state-sha", _ag_analyzed_state_sha),

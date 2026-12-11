@@ -505,6 +505,8 @@ _New packages and external dependencies, if the cycle requires them — regardle
 
 _New env vars, docker modifications, configuration file changes. If there are none, write it out explicitly: "There is no configuration change."_
 
+_**The build output goes into `.gitignore` (BO1).** If the plan names a build tool's file (`pom.xml`, `build.gradle`, `package.json`, `Cargo.toml`, a `.csproj`) and the project's `.gitignore` does not exclude its output yet (`target/`, `build/` + `.gradle/`, `node_modules/`, `target/`, `bin/` + `obj/`), a line here names the `.gitignore` rule (for example `` `.gitignore`: `/target/` ``), and a task writes it. The framework writes only its own lines into `.gitignore`: without this line the build output lands in the commits._
+
 _**The configuration lifecycle (KF1) — a mandatory row for every new/modified parameter.** Introducing a parameter does not end at reading the code: **in every run mode** it has to reach the running process, otherwise the test runs with a different configuration than the development._
 
 | Parameter | Where it comes from (default / file / env) | Local run | Unit/integration test | Container / compose | Dev deploy | If it is missing | <field:f_kf_effect> | <field:f_kf_proof_test> |
