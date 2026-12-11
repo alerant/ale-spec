@@ -104,10 +104,26 @@ Fázistábla (`cycle-NN: <tag>`, ha nincs `--message`):
   report-bug-fix     report-bug XX        csak a bugfix-XX/ (`--bugfix XX`, vagy az egyetlen
                                           változott bugfix-mappa)
   report-bug-new     report-bug           az új mappa + specs/roadmap.md
+  external-review-start  <fázis>-review-start  a külső review levétele a CIKLUS ágán (az
+                                          `external-review-check.py start` hívja; `--review-of`
+                                          kötelező): a mappa és a változott roadmap minden
+                                          függő változása, a tárgy dokumentuma (`spec.md` /
+                                          `plan.md`) viszont `git rm --cached` — a munkafában
+                                          marad, a review-ág rakja vissza; a commit üres is
+                                          lehet (a levétel jele) · a fázis írási határa · záró
+                                          üzenet nélkül; megáll, ha a `HEAD` review-ág
   external-review    <fázis>-review [(PR #N)]  a spec / terv külső review-jának commitja a
                                           review-ágon (`--review-of 02|03b`, kötelező;
-                                          `--pr N` → ` (PR #N)`): a mappa · a fázis írási
-                                          határa · záró üzenet nélkül; megáll, ha a `HEAD` nem
+                                          `--pr N` → ` (PR #N)`): CSAK a tárgy dokumentuma, a
+                                          fázis eredményfájlja (`<spec|plan>-pr-result-<N>.md`),
+                                          a tárgy review-pontjainak mappája
+                                          (`plugins/spec_review/` · `plugins/plan_code_review/`,
+                                          `plugins/plan_test_review/`) és a generált
+                                          `cycle-status.md` / `ale-spec.version`; más változás a
+                                          ciklus mappájában vagy a roadmapon → `exit 1`, commit
+                                          nélkül, a fájlokkal (review alatt csak a dokumentum
+                                          változhat) · a fázis írási határa · záró üzenet
+                                          nélkül; megáll, ha a `HEAD` nem
                                           `<a ciklus ága>--review-<fázis>`
   external-review-reject  <fázis>-review-rejected [(PR #N)]  az elutasított review piszkozata és
                                           eredményfájlja a CIKLUS ágán (`--review-of`, `--pr`;
@@ -181,7 +197,11 @@ PHASES = {
     "report-bug-suspend": ("suspended (report-bug)", False, "suspended", None, None),
     "report-bug-fix": ("report-bug {bugfix}", False, "bugfix", "report-bug", None),
     "report-bug-new": ("report-bug", False, "cycle+roadmap", "report-bug", None),
-    "external-review": ("{review}-review{pr}", True, "cycle", None, None),
+    # the removal of the reviewed document from the cycle branch (`external-review-check.py start`): the PR's
+    # three-way diff then shows the whole document, as a new file
+    "external-review-start": ("{review}-review-start", True, "review-start", None, None),
+    # on the review branch only the document and the files that belong to it, written by machine
+    "external-review": ("{review}-review{pr}", True, "review", None, None),
     # the rejected review's draft and result file, back on the cycle branch (`external-review-check.py reject`)
     "external-review-reject": ("{review}-review-rejected{pr}", True, "cycle", None, None),
     "add-cycle-before-current": ("add-cycle-before-current", False, "cycle+roadmap+log",
@@ -202,8 +222,37 @@ CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
 REVIEW_PHASES = ("02", "03b")
 # The phases with the `cycle` stage rule that may write the roadmap (closing their cycle's input items,
 # appending items for later cycles): a changed `specs/roadmap.md` is staged with them.
-ROADMAP_WRITERS = ("03a", "03b", "04", "05", "external-review", "external-review-reject", "quick-flow-1",
+ROADMAP_WRITERS = ("03a", "03b", "04", "05", "external-review-start", "external-review-reject", "quick-flow-1",
                    "quick-flow-2")
+# The external review's phases (`--review-of` required) and what may change on the review branch: the subject's
+# document, the phase's result file, the subject's review points' folders and the two generated files.
+REVIEW_COMMIT_PHASES = ("external-review-start", "external-review", "external-review-reject")
+REVIEW_DOC = {"02": "spec.md", "03b": "plan.md"}
+REVIEW_SUBJECT = {"02": "spec", "03b": "plan"}
+REVIEW_POINT_DIRS = {"02": ("plugins/spec_review/",), "03b": ("plugins/plan_code_review/", "plugins/plan_test_review/")}
+GENERATED = ("cycle-status.md", "ale-spec.version")
+
+
+def review_allowed(rel, phase):
+    """Whether a path relative to the cycle folder may change on the review branch of `phase`."""
+    if rel == REVIEW_DOC[phase] or rel in GENERATED:
+        return True
+    if re.fullmatch(re.escape(REVIEW_SUBJECT[phase]) + r"-pr-result-\d+\.md", rel):
+        return True
+    return any(rel.startswith(d) for d in REVIEW_POINT_DIRS[phase])
+
+
+def review_stray(root, cycle, phase):
+    """The changed paths of the working tree in the cycle folder and the roadmap that may not change on the
+    review branch (`external-review`)."""
+    own = cycle.as_posix().rstrip("/") + "/"
+    out_ = []
+    for p in changed_paths(root):
+        if p == "specs/roadmap.md":
+            out_.append(p)
+        elif p.startswith(own) and not review_allowed(p[len(own):], phase):
+            out_.append(p)
+    return sorted(set(out_))
 
 
 def git(args, cwd=None):
@@ -370,6 +419,26 @@ def changed_paths(root):
     return [line[3:].split(" -> ")[-1].strip('"') for line in text.splitlines() if line.strip()]
 
 
+def removed_doc_ranges(root, path):
+    """An untracked file that the external review's removal took off the branch (`cycle-NN: <phase>-review-start`,
+    the last commit that deleted it): the lines added since its version before the removal — [(from, to)] —; on the
+    review branch and after the rejection the document is new to git, but its old lines were measured when they
+    were written. None = the whole file (any other untracked file)."""
+    sha = (out(["log", "-1", "--format=%H %s", "--diff-filter=D", "--", path], root) or "").strip()
+    if not sha or not re.match(r"^\S+ cycle-\d+(?:\.\d+)?: (02|03b)-review-start\b", sha):
+        return None
+    old = out(["show", f"{sha.split()[0]}^:{path}"], root)
+    if old is None:
+        return None
+    import difflib
+    new = (root / path).read_text(encoding="utf-8").splitlines()
+    ranges = []
+    for tag, _i1, _i2, j1, j2 in difflib.SequenceMatcher(None, old.splitlines(), new, autojunk=False).get_opcodes():
+        if tag in ("replace", "insert") and j2 > j1:
+            ranges.append((j1 + 1, j2))
+    return ranges
+
+
 def added_md_lines(root, cycle):
     """A ciklus mappájának commitolatlan `.md` fájljai és a hozzáadott soraik:
     {út: [(tól, ig)] | None} — `None` = az egész fájl (új, még nem követett fájl). A generált
@@ -390,7 +459,9 @@ def added_md_lines(root, cycle):
                 or not (root / path).is_file()):
             continue
         if code == "??":
-            result[path] = None
+            ranges = removed_doc_ranges(root, path)
+            if ranges is None or ranges:
+                result[path] = ranges
             continue
         diff = out(["diff", "-U0", "HEAD", "--", path], root)
         if diff is None:
@@ -426,6 +497,14 @@ def stage_list(args, rule, cycle, root):
         # (adam-demo: the review's draft commit left it behind, uncommitted)
         if args.phase in ROADMAP_WRITERS and "specs/roadmap.md" in changed_paths(root):
             paths.append("specs/roadmap.md")
+    elif rule == "review-start":
+        paths = [c]
+        if "specs/roadmap.md" in changed_paths(root):
+            paths.append("specs/roadmap.md")
+    elif rule == "review":
+        own = c.rstrip("/") + "/"
+        paths = [f"{c}/{REVIEW_DOC[args.review_of]}"] + [
+            p for p in changed_paths(root) if p.startswith(own) and review_allowed(p[len(own):], args.review_of)]
     elif rule == "cycle+tmp":
         paths = [c]
         spec = root / c / "spec.md"
@@ -630,7 +709,7 @@ def main():
         return stop(2, ui("pcm_cycle_required", phase=args.phase))
     if tag is None and not args.message:
         return stop(2, ui("pcm_message_required", phase=args.phase))
-    if args.phase in ("external-review", "external-review-reject") and not args.review_of:
+    if args.phase in REVIEW_COMMIT_PHASES and not args.review_of:
         return stop(2, ui("pcm_review_of_required"))
 
     top = out(["rev-parse", "--show-toplevel"])
@@ -662,11 +741,20 @@ def main():
         return stop(1, ui("pcm_review_branch", branch=branch or "—", phase=args.review_of))
     if args.phase == "external-review-reject" and re.search(r"--review-(02|03b)$", branch):
         return stop(1, ui("pcm_review_reject_branch", branch=branch))
+    if args.phase == "external-review-start" and re.search(r"--review-(02|03b)$", branch):
+        return stop(1, ui("pcm_review_start_branch", branch=branch))
+    # Under review only the document changes (and the files written for it by machine): the rest goes after the
+    # acceptance, with the phase's closing commit on the cycle branch.
+    if args.phase == "external-review":
+        stray = review_stray(root, cycle, args.review_of)
+        if stray:
+            return stop(1, ui("pcm_review_only_doc", doc=(cycle / REVIEW_DOC[args.review_of]).as_posix(),
+                              files="\n".join(f"  - {p}" for p in stray[:20]) + ("\n  - …" if len(stray) > 20 else "")))
 
     # 2. Az írási határ.
     if scope_check:
         scope_phase = "quick-flow" if args.phase.startswith("quick-flow") else (
-            PHASES[args.review_of][0] if args.phase in ("external-review", "external-review-reject") else tag)
+            PHASES[args.review_of][0] if args.phase in REVIEW_COMMIT_PHASES else tag)
         argv = [cycle.as_posix(), "--phase", scope_phase, "--conventions", args.conventions]
         for k in args.keep:
             argv += ["--keep", k]
@@ -875,6 +963,13 @@ def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check
         r = git(["add", "-A", "--"] + paths, root)
         if r is None or r.returncode != 0:
             return stop(1, ui("pcm_git_failed", step="git add", v1=((r.stderr if r else "") or "").strip()[-300:]))
+    # the removal: the document leaves the cycle branch's index, it stays in the working tree
+    removed = f"{cycle.as_posix()}/{REVIEW_DOC[args.review_of]}" if rule == "review-start" else None
+    if removed:
+        r = git(["rm", "--cached", "-q", "--ignore-unmatch", "--", removed], root)
+        if r is None or r.returncode != 0:
+            return stop(1, ui("pcm_git_failed", step="git rm --cached",
+                              v1=((r.stderr if r else "") or "").strip()[-300:]))
     if tracked:
         r = git(["add", "-u"], root)
         if r is None or r.returncode != 0:
@@ -897,14 +992,17 @@ def stage_and_commit(args, rule, cycle, root, num, tag, paths, tracked, fp_check
     if os.environ.get("AS_CI_RUN") == "1" and "[skip ci]" not in message:
         message = message.rstrip() + " [skip ci]"
     staged = out(["diff", "--cached", "--name-only"], root) or ""
-    if not staged.strip():
+    if not staged.strip() and not removed:
         return stop(1, ui("pcm_nothing", phase=args.phase))
-    r = git(["commit", "-q", "-m", message], root)
+    # the removal's commit is the mark of the review even when the document was never on the cycle branch
+    r = git(["commit", "-q", "-m", message] + (["--allow-empty"] if removed else []), root)
     if r is None or r.returncode != 0:
         return stop(1, ui("pcm_git_failed", step="git commit",
                           v1=((r.stderr if r else "") + (r.stdout if r else "")).strip()[-300:]))
     subject = (out(["log", "-1", "--format=%s"], root) or "").strip()
     leftover = (out(["status", "--porcelain", "--"] + paths, root) or "").strip() if paths else ""
+    if removed:
+        leftover = "\n".join(ln for ln in leftover.splitlines() if ln[3:].strip('"') != removed)
     if subject != message.splitlines()[0] or leftover:
         return stop(1, ui("pcm_self_check", subject=subject, message=message.splitlines()[0],
                           v1=leftover.replace("\n", "; ") or "—"))

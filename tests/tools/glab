@@ -10,7 +10,7 @@ real `glab` 1.131.0 `--help` (2026-11-19); the framework calls this much:
     glab mr create --source-branch S --target-branch T --title X --description D --yes
     glab mr list [-s|--source-branch S] [-t|--target-branch T] [-A|--all | -M | -c] [-F|--output json]
     glab mr view [<iid>|<branch>] [-F|--output json]
-    glab mr merge [<iid>|<branch>] --yes [--squash | --rebase] [--auto-merge=false]
+    glab mr merge [<iid>|<branch>] --yes [--squash | --rebase] [--remove-source-branch] [--auto-merge=false]
     glab mr note [create] [<iid>|<branch>] [-m TEXT]        (without -m the text comes from standard input)
     glab mr close [<iid>|<branch>]
     glab mr approve [<iid>|<branch>]
@@ -29,6 +29,10 @@ their own MR (`401`). A push to an open MR's source branch becomes an `added 1 c
 note when the stub next looks at the MR (`seen_head`) — so an approval before it is older than the
 last push.
 
+**The MR's head ref:** like GitLab, the bare `origin` carries `refs/merge-requests/<iid>/head` — the open MR's
+head, refreshed at every call that reads the state; `mr merge --remove-source-branch` (`-d`) deletes the source
+branch on the remote after the merge (the ref stays), so a deleted review branch's head is still fetchable.
+
 Without `--yes`, `mr create` / `mr merge` would ask for confirmation in the real `glab`: the stub
 then stops with `exit 1` (a non-interactive run cannot allow that). A commit status's `state` can
 only come from GitLab's value set (`pending` · `running` · `success` · `failed` · `canceled`;
@@ -45,8 +49,10 @@ empty; `merge_status` is only in the REST object (`glab mr view` does not return
 Every call goes to `<origin>.glab-stub.log`; an unknown subcommand → `exit 1`.
 """
 
+import atexit
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -129,7 +135,19 @@ def load():
     st = json.loads(p.read_text()) if p.is_file() else {}
     for k, v in (("mrs", []), ("statuses", {}), ("notes", [])):
         st.setdefault(k, v)
+    sync_mr_refs(st)
     return st
+
+
+def sync_mr_refs(st):
+    """`refs/merge-requests/<iid>/head` of every open MR at its source branch's remote head, the way GitLab
+    keeps it."""
+    for mr in st.get("mrs", []):
+        if mr.get("state") == "opened":
+            head = remote_head(mr["source_branch"])
+            if head:
+                git("--git-dir", str(origin()), "update-ref", f"refs/merge-requests/{mr['iid']}/head", head,
+                    check=False)
 
 
 def save(st):
@@ -277,6 +295,7 @@ def cmd_mr(args):
         mode = "--squash" if ("--squash" in rest or "-s" in rest) else \
             "--rebase" if ("--rebase" in rest or "-r" in rest) else "--merge"
         work = Path(tempfile.mkdtemp(prefix="glab-stub-"))
+        atexit.register(shutil.rmtree, work, True)      # the merge's clone; it must not pile up in /tmp
         git("clone", "-q", str(origin()), str(work / "w"))
         w = work / "w"
         env_id = ["-c", "user.name=glab-stub", "-c", "user.email=glab-stub@example.invalid"]
@@ -298,6 +317,8 @@ def cmd_mr(args):
                 f"origin/{mr['source_branch']}", cwd=w)
             mr["merge_commit_sha"] = git("rev-parse", "HEAD", cwd=w)
         git("push", "-q", "origin", mr["target_branch"], cwd=w)
+        if "--remove-source-branch" in rest or "-d" in rest:
+            git("--git-dir", str(origin()), "update-ref", "-d", f"refs/heads/{mr['source_branch']}", check=False)
         mr["state"] = "merged"
         mr["merge_mode"] = mode
         mr["merged_by"] = user()

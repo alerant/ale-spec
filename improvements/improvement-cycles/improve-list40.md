@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtásra kész` (2026-12-11) — három validálási kör után, `Q1`–`Q13` lezárva; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -437,6 +437,22 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
 - 2026-12-11 — validálás, 3. kör: 4 megállapítás — 3 javítva (az `exit 2` próbája, az összefoglaló mondatok a bővített
   engedélylistával, a `gh` / `glab` csonk végigvezetve), 1 kérdés lett: `Q13` (az első szülő mentén mér). A Felhasználó
   döntésére negyedik kör nélkül.
+- 2026-12-11 — `P1` kész: `phase-commit.py` (`external-review-start` fázis a levétellel — a commit üres is lehet, ha a
+  dokumentum sosem volt commitolva; az `external-review` szűkített stage-e; a levett dokumentum lista-formátum-ellenőrzése
+  csak a levétel előtti változathoz képest hozzáadott sorokat méri — enélkül a visszarakott, nem követett `plan.md` minden
+  régi sora hibának számított), `external-review-check.py` (`start`, a félbemaradt kérés a `lock`-ban, a `can-create`-ben és
+  a `target_phase`-ben; a levétel commitját a tárgy-sor alapján keresi, így a sosem commitolt dokumentumnál is megvan; a
+  `close` őre), `cycle-status.py` kiírása, a `gh` / `glab` csonk (`pull/<N>/head`, `merge-requests/<N>/head`, törölt ág).
+  **Eltérés a listától:** a `close` őre a nettó tartalmat nézi — egy fájl csak akkor idegen, ha a tartalma eltér a levétel
+  commitjáétól (nyitott PR-nél a review-ág fején, beolvasztottnál a ciklus ágán); enélkül az előírt teendő (visszaállítás,
+  commit, push, újra) nem oldaná fel az őrt, mert a régi commit a listában maradna. Levétel nélküli, beolvasztott PR →
+  `exit 2`. Új T0: `external-review-check/start-{github,gitlab}` (`E1`–`E3`), `close-guard-{github,gitlab}` (`E5`, `E6`,
+  `E15` zárás), `phase-commit/external-review-only-doc` (`E4`, `E15` commit), `E7` a `rejected-*` esetekben; a
+  `phase-commit/roadmap-with-planning` az új szabályra írva (a review commitja nem viszi a roadmapot). Hatókör-bővítés a
+  Felhasználó jóváhagyásával: a /tmp inode-jai elfogytak — a `plugin-run.py` `check`-je és a `gh` / `glab` csonk
+  beolvasztó klónja nem takarított, mindkettő javítva. Célzott futás `tests/results/20261211T204256Z-targeted`: 534 zöld,
+  145 bukás — 144 a szándékos manifest-eltérés (3 script, 4 doksi-oldal; elfogadva: `--type auto --level 0 --accept`,
+  `tests/results/20261211T205624Z-dev`, 144/144), 1 a `roadmap-with-planning` (átírva, zöld). Statikus kapuk zöldek.
 
 ## 8. Végrehajtási utasítás
 

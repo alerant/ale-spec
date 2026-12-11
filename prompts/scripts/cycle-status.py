@@ -256,6 +256,28 @@ def _git(args):
     except Exception:
         return None, ""
 
+def removed_for_review(cycle_path):
+    """The document that is off the cycle branch under external review (the removal commit of
+    `external-review-check.py start`; the review branch carries it — an untracked copy may still stand in the
+    working tree of an interrupted request): (document name, review branch) or None — the measurement is
+    `external-review-check.py`'s (`half_created`)."""
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "external_review_check_cs", Path(__file__).resolve().parent / "external-review-check.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        rc, top = _git(["rev-parse", "--show-toplevel"])
+        if rc != 0 or not top:
+            return None
+        half = mod.half_created(Path(top), Path(cycle_path))
+    except Exception:          # noqa: BLE001 — the line is only an addition
+        return None
+    if not half:
+        return None
+    return mod.DOC[half[0]], half[1]
+
+
 def get_report_verdict(file_path, max_lines=40):
     """A riport fejlécében lévő státusz-sor értéke (pl. `**Jelenlegi státusz:** PASS`).
     None, ha a fájl nem létezik vagy nincs benne fejléc-státusz."""
@@ -400,7 +422,8 @@ def mark_green_gates(cycle_path, phases):
     """The first open planning phase becomes `GATE_GREEN` if its closing gate passes; [(label, command)]."""
     out = []
     # under external review the cycle is locked: the next step is the review round, not the phase
-    if any(get_status_from_file(Path(cycle_path) / f) == _S_UNDER_REVIEW for f in ("spec.md", "plan.md")):
+    if any(get_status_from_file(Path(cycle_path) / f) == _S_UNDER_REVIEW for f in ("spec.md", "plan.md")) \
+            or removed_for_review(cycle_path):
         return out
     for i, (name, state) in enumerate(phases):
         if state != IN_PROGRESS:
@@ -463,10 +486,14 @@ def analyze_cycle(cycle_path, with_gate=False):
     review_file = cycle_path / "test-report/code-review.md"
     review_file_legacy = cycle_path / "code-review.md"
 
+    # under external review the document is on the review branch, not on the cycle branch
+    away = removed_for_review(cycle_path)
+    away = away[0] if away else None
+
     if is_full_flow:
         # --- FULL FLOW (00-09) ---
         # 1. Spec
-        spec_status = get_status_from_file(spec_file)
+        spec_status = get_status_from_file(spec_file) or (_S_UNDER_REVIEW if away == "spec.md" else None)
         if spec_status:
             if spec_status in [_S_READY_PLAN, _S_READY_TASKS, _S_READY_IMPL,
                                _S_READY_VALIDATE, _S_DONE]:
@@ -481,7 +508,7 @@ def analyze_cycle(cycle_path, with_gate=False):
         # `03b-write-test-plan` a teszt-tervet `ready_for_tasks`-ra. Egy `done`
         # plan mindkettőt KÉSZ-re teszi, tehát az összesített ciklus-státusz
         # logikája nem sérül.
-        plan_status = get_status_from_file(plan_file)
+        plan_status = get_status_from_file(plan_file) or (_S_UNDER_REVIEW if away == "plan.md" else None)
         # a teljes terv külső review alatt (`under_review`): a kód-terv kész, a
         # teszt-terv a review lezárásáig folyamatban
         _CODE_PLAN_DONE = [_S_READY_TEST_PLAN, _S_UNDER_REVIEW, _S_READY_TASKS, _S_READY_IMPL,
@@ -1089,6 +1116,9 @@ def render_cycle_status(cycle_path):
                      cmd=send_back_command(item["target"], cycle_path)))
     for line in stopped_acceptances(cycle_path):
         lines.append(f"**{fld('f_status')}:** ⚠ {line}")
+    away = removed_for_review(cycle_path)
+    if away:
+        lines.append(f"**{fld('f_status')}:** ⏸ " + ui("cs_doc_on_review_branch", doc=away[0], branch=away[1]))
     dline = deploy_line()
     if dline:
         lines.append(f"**{ui('cs_deploy')}:** {dline}")
@@ -1246,6 +1276,9 @@ def print_cycle_phases(cycle_path):
               cmd=send_back_command(item["target"], cycle_path)))
     for line in stopped_acceptances(cycle_path):
         print(f"{BOLD}{YELLOW}⚠ {line}{RESET}")
+    away = removed_for_review(cycle_path)
+    if away:
+        print(f"{BOLD}{YELLOW}⏸ " + ui("cs_doc_on_review_branch", doc=away[0], branch=away[1]) + RESET)
     dline = deploy_line()
     if dline:
         print(f"{BOLD}{ui('cs_deploy')}:{RESET} {dline}")

@@ -28,7 +28,7 @@
 
 ## C. Végrehajtás
 
-- [ ] `P1` — `phase-commit.py` (`external-review-start`, szűkített stage), `external-review-check.py` (`start`, `lock`, `target_phase`, a `close` őre), `cycle-status.py`, a `gh` / `glab` csonk, T0 esetek, a hozzá tartozó doksi-sorok
+- [x] `P1` — `phase-commit.py` (`external-review-start`, szűkített stage), `external-review-check.py` (`start`, `lock`, `target_phase`, a `close` őre), `cycle-status.py`, a `gh` / `glab` csonk, T0 esetek, a hozzá tartozó doksi-sorok
 - [ ] `P2` — a két skill, az `external-review-input.md` blokk, a PR leírás-sablonja (hu/en), az end-to-end futás 6. ága, a hozzá tartozó doksi-sorok
   - [ ] elfogadási próba: `E1`–`E7`, `E13`, `E15`
 - [ ] `P3` — `cycle-renumber.py` (a futó ciklus dokumentumai), az `add-cycle-before-current` 3. lépése, T0 esetek, doksi
