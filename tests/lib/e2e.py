@@ -292,7 +292,8 @@ BRANCHES = [
                  commit(r"validat|validál"), CLEAN]),
     # 6. the spec's external review (PR / MR): from the state after `01`, with the GitHub provider (`review_mode`).
     # `02` stops at the confirmation question (the draft is ready, no closing) → `create` opens a PR onto the
-    # cycle's branch, the spec `PR feldolgozás alatt`, the cycle locked → in the stub another user requests
+    # cycle's branch (the spec taken off the cycle branch first, so the PR shows it whole), the spec
+    # `PR feldolgozás alatt`, the cycle locked → in the stub another user requests
     # changes (`review_changes`) → `process` interviews and writes the round into `spec-pr-result-1.md` → `02`
     # works it in on the review branch (fix commit and push, the phase does not close) → the other user approves
     # (`review_approve`) → `process` merges the PR, goes back to the cycle's branch and closes `02` there.
@@ -313,6 +314,12 @@ BRANCHES = [
                  fld("{cycle}/spec-pr-result-1.md", "f_status", "er_waiting"),
                  fld("{cycle}/spec.md", "f_status", "under_review"),
                  commit(r"02-review$"), commit(r"02-review \(PR #1\)$"),
+                 # the removal (L40-D1): the cycle branch's tip is `02-review-start` without `spec.md`, and the
+                 # PR's three-way diff is the whole `spec.md`, as a new file (every line added, none deleted)
+                 cmd("bash", "-c", "b=$(gh pr view 1 --json baseRefName --jq .baseRefName) && "
+                     "git log -1 --format=%s \"$b\" | grep -qE '02-review-start$' && "
+                     "! git cat-file -e \"$b:{cycle}/spec.md\" 2>/dev/null && "
+                     "git diff --numstat \"$b...HEAD\" -- {cycle}/spec.md | awk '$1>0 && $2==0 {n++} END {exit n!=1}'"),
                  cmd("bash", "-c", "python3 .claude/scripts/phase-commit.py --phase 02 --cycle {cycle} 2>&1 "
                      "| grep -qE 'nem zárhat|may not close'"),
                  cmd("bash", "-c", "python3 .claude/scripts/main-ahead-check.py --skill as-write-tasks "
@@ -346,6 +353,8 @@ BRANCHES = [
                  cmd("git", "log", "-1", "--format=%s", stdout=r"02-spec$"),
                  branch(r"feature/cycle-01-[^-]\S*(?<!--review-02)"),
                  cmd("bash", "-c", "test -z \"$(git branch --list '*--review-02')\""),
+                 cmd("bash", "-c", "test -z \"$(git ls-remote --heads origin '*--review-02')\""),
+                 file("{cycle}/spec.md"), file("{cycle}/spec-pr-result-1.md"),
                  CLEAN]),
 ]
 

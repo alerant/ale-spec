@@ -107,7 +107,7 @@ git push origin <review_branch>
 python3 <platform-scripts-mappa>/external-review-check.py reject --cycle specs/<the folder of the cycle> --pr <N> --json
 ```
 
-It switches to the cycle branch, brings the draft and the result file there (`<status:er_rejected>`), sets the document `<status:draft>`, and deletes the review branch. `exit 1` → **STOP**, pass on `error` (for example uncommitted changes). Then the commit and the push:
+It switches to the cycle branch, brings the draft and the result file there (`<status:er_rejected>`), sets the document `<status:draft>`, and deletes the review branch — so the document is on the cycle branch again; a new `/as-external-review-create` takes it off again, and the next PR shows it whole too. `exit 1` → **STOP**, pass on `error` (for example uncommitted changes). Then the commit and the push:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-commit.py --phase external-review-reject --review-of <phase> --pr <N> --cycle specs/<the folder of the cycle>
@@ -122,7 +122,7 @@ git push origin <cycle_branch>
    python3 <platform-scripts-mappa>/external-review-check.py close --cycle specs/<the folder of the cycle> --pr <N> --json
    ```
 
-   It merges the PR at the provider (if it is still open), switches to the cycle branch and updates it, sets the result file `<status:er_accepted>` with a closing round (no more questions), and deletes the review branch. `exit 1` → **STOP**, pass on `error`. **If the author merged the PR themselves and nobody else approved it** (the error says so), ask once:
+   It merges the PR at the provider (if it is still open), switches to the cycle branch and updates it, sets the result file `<status:er_accepted>` with a closing round (no more questions), and deletes the review branch. The result file comes to the cycle branch with the merge, and stays there (the phase's closing gate and a next round work from it). **Before it the guard:** under review only the document may change — if the review branch's own commits changed something besides the document, the result file, the review points' output and the two generated files (`cycle-status.md`, `ale-spec.version`) (for example a file edited on the provider's web interface), `exit 1` with the files and the restoring command: for an open PR without merging, for one already merged at the provider without closing. `exit 2`: the review branch's head cannot be reached (the reason printed). `exit 1` → **STOP**, pass on `error` (at the guard the action too: the printed `git checkout` for the files, commit, push, and `close` again). **If the author merged the PR themselves and nobody else approved it** (the error says so), ask once:
 
    <!-- INCLUDE:lang/external-review.md#felulbiralas-kerdes -->
 

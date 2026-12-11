@@ -107,7 +107,7 @@ git push origin <review_branch>
 python3 <platform-scripts-mappa>/external-review-check.py reject --cycle specs/<a ciklus mappája> --pr <N> --json
 ```
 
-Átvált a ciklus ágára, odahozza a piszkozatot és az eredményfájlt (`<status:er_rejected>`), a dokumentum `<status:draft>` lesz, és törli a review-ágat. `exit 1` → **STOP**, add tovább az `error`-t (például commit nélküli változás). Utána a commit és a push:
+Átvált a ciklus ágára, odahozza a piszkozatot és az eredményfájlt (`<status:er_rejected>`), a dokumentum `<status:draft>` lesz, és törli a review-ágat — a dokumentum így újra a ciklus ágán van; egy új `/as-external-review-create` megint leveszi, és a következő PR is egészben mutatja. `exit 1` → **STOP**, add tovább az `error`-t (például commit nélküli változás). Utána a commit és a push:
 
 ```bash
 python3 <platform-scripts-mappa>/phase-commit.py --phase external-review-reject --review-of <phase> --pr <N> --cycle specs/<a ciklus mappája>
@@ -122,7 +122,7 @@ git push origin <cycle_branch>
    python3 <platform-scripts-mappa>/external-review-check.py close --cycle specs/<a ciklus mappája> --pr <N> --json
    ```
 
-   Beolvasztja a PR-t a szolgáltatónál (ha még nyitott), átvált a ciklus ágára és frissíti, az eredményfájl `<status:er_accepted>` lesz egy záró körrel (nincs több kérdés), és törli a review-ágat. `exit 1` → **STOP**, add tovább az `error`-t. **Ha a PR-t a szerzője maga olvasztotta be, és más nem hagyta jóvá** (a hiba ezt mondja), egyszer kérdezz:
+   Beolvasztja a PR-t a szolgáltatónál (ha még nyitott), átvált a ciklus ágára és frissíti, az eredményfájl `<status:er_accepted>` lesz egy záró körrel (nincs több kérdés), és törli a review-ágat. Az eredményfájl a beolvasztással kerül a ciklus ágára, és ott marad (a fázis záró kapuja és egy következő kör ebből dolgozik). **Előtte az őr:** review alatt csak a dokumentum változhat — ha a review-ág saját commitjai a dokumentumon, az eredményfájlon, a review-pontok kimenetén és a két generált fájlon (`cycle-status.md`, `ale-spec.version`) kívül mást is változtattak (például a szolgáltató webes felületén szerkesztett fájlt), `exit 1` a fájlokkal és a visszaállító paranccsal: nyitott PR-nél beolvasztás nélkül, a szolgáltatónál már beolvasztottnál lezárás nélkül. `exit 2`: a review-ág feje nem érhető el (a kiírt ok). `exit 1` → **STOP**, add tovább az `error`-t (az őrnél a teendőt is: a kiírt `git checkout` a fájlokra, commit, push, és a `close` újra). **Ha a PR-t a szerzője maga olvasztotta be, és más nem hagyta jóvá** (a hiba ezt mondja), egyszer kérdezz:
 
    <!-- INCLUDE:lang/external-review.md#felulbiralas-kerdes -->
 

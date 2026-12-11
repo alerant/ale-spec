@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P2` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -453,6 +453,17 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   beolvasztó klónja nem takarított, mindkettő javítva. Célzott futás `tests/results/20261211T204256Z-targeted`: 534 zöld,
   145 bukás — 144 a szándékos manifest-eltérés (3 script, 4 doksi-oldal; elfogadva: `--type auto --level 0 --accept`,
   `tests/results/20261211T205624Z-dev`, 144/144), 1 a `roadmap-with-planning` (átírva, zöld). Statikus kapuk zöldek.
+- 2026-12-11 — `P2` kész: az `/as-external-review-create` 2. szakasza egyetlen `start --json` hívás (a félbemaradt kérés
+  `resume: true`-ja, a PR-nyitás előtt a meglévő PR keresése), a ciklus ágát a `start` pusholja; az
+  `/as-external-review-process` zárása kimondja az őrt és az eredményfájl helyét, az elutasítás az újra-levételt; a közös
+  `external-review-input.md` blokk (review alatt csak a dokumentum), a PR leírás-sablonja és a záró üzenet (a dokumentum új
+  fájlként, egészben — `E13`; az install-scriptek és a manifest kulcsai nem változtak), a `02` roadmap-mondata (hu/en); az
+  e2e 6. ága a levétel, a teljes PR-diff és a távoli review-ág törlésének ellenőrzésével. A 9. szakasz `P2`-sorai (a
+  `cycle-artifacts`, `full-flow`, `skills-and-agents`, `plugins`, `framework-development` 6.6 — ennek elavult vége, a
+  `02-write-spec.review-close` és a squash, a mai lépéssorra igazítva —, a könyvtár-leírás és a meta-prompt skill-sorai).
+  Célzott futás `tests/results/20261211T210653Z-targeted`: 679/679 zöld; a manifest elfogadva
+  (`tests/results/20261211T210322Z-dev`, 144/144 — a skill-szövegek). Az e2e-ágat nem futtattam (a kör végi ciklus-próba
+  méri élőben).
 
 ## 8. Végrehajtási utasítás
 
