@@ -288,21 +288,23 @@ def _engine_empty_repo(ctx):
     return done(ctx, problems)
 
 
-def _engine_plugins_only_refs(ctx):
-    """The reference rows of a half-done `plugins-only` `conventions.md` (written by `plugin setup`: LLD, HLD,
-    knowledge base, Confluence folder) are the engine's recommendations, with the reason "from the existing
-    conventions.md row" — live trial: the engine recommended `—`, which would have overwritten the plugin's row
-    in the render."""
+def _engine_instance_refs(ctx):
+    """The plugin instances' own lines (`to-conventions.json`: LLD, HLD, knowledge base, Confluence folder) are
+    the engine's recommendations for the reference rows, with the reason naming the instance — without any
+    `conventions.md` (adam-demo: the plugins were set up before the project setup, and the setup asked the LLD
+    again)."""
     problems = []
     root, err = install(ctx, "en")
     if err:
         return Result("fail", err)
     lld, hld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD", "https://x.atlassian.net/wiki/spaces/D/pages/2/HLD"
     kb, pub = "https://x.atlassian.net/wiki/spaces/KB/overview", "https://x.atlassian.net/wiki/spaces/D/folder/3/demo"
-    (root / "conventions.md").write_text(
-        "# Project conventions\n\n**Conventions format:** 10\n**Setup state:** plugins-only\n\n## Project references\n\n"
-        f"- **LLD (Low Level Design):** {lld}\n- **HLD (High Level Design):** {hld}\n"
-        f"- **Company knowledge base:** {kb}\n- **Generated docs in Confluence:** {pub}\n", encoding="utf-8")
+    base = root / ".alespec-plugins" / "instance"
+    for name, lines in (("01-docbridge-design-input", {"lld": [lld], "hld": [hld]}),
+                        ("02-docbridge-doc-sync", {"publish": [pub]}), ("03-knowledge-base", {"knowledge_base": [kb]})):
+        (base / name).mkdir(parents=True, exist_ok=True)
+        (base / name / "config.json").write_text('{"plugin": "x", "plugin_settings": {}}\n', encoding="utf-8")
+        (base / name / "to-conventions.json").write_text(json.dumps({"schema": 1, "lines": lines}), encoding="utf-8")
     alespec(ctx, root, "setup-engine", "next", "--section", "references")
     got = {}
     for _ in range(3):
@@ -316,10 +318,11 @@ def _engine_plugins_only_refs(ctx):
             alespec(ctx, root, "setup-engine", "answer", v["id"], "ok")
         if not views:
             break
-    for qid, want in (("ref_lld", lld), ("ref_hld", hld), ("ref_kb", kb), ("ref_confluence", pub)):
+    for qid, want, inst in (("ref_lld", lld, "01-docbridge"), ("ref_hld", hld, "01-docbridge"),
+                            ("ref_kb", kb, "03-knowledge-base"), ("ref_confluence", pub, "02-docbridge")):
         rec, why = got.get(qid, (None, ""))
-        if rec != want or "conventions.md" not in (why or ""):
-            problems.append(f"{qid}: the recommendation is not the existing row: {rec!r} ({why!r})")
+        if rec != want or inst not in (why or ""):
+            problems.append(f"{qid}: the recommendation is not the instance's line: {rec!r} ({why!r})")
     return done(ctx, problems)
 
 
@@ -637,7 +640,7 @@ def _cg_workdir(ctx):
 CASES = [
     ("setup-engine/two-modules", _engine_two_modules),
     ("setup-engine/empty-repo", _engine_empty_repo),
-    ("setup-engine/plugins-only-refs", _engine_plugins_only_refs),
+    ("setup-engine/instance-refs", _engine_instance_refs),
     ("setup-engine/stacks", _engine_stacks),
     ("conventions-check/upgrade-9", _cc_upgrade_9),
     ("run-tests/workdir", _rt_workdir),

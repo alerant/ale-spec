@@ -400,8 +400,8 @@ def _error_cases(ctx):
 
 
 def _check_cases(ctx):
-    """E9, `L35-D8` — `check`: missing folder line → `FAIL_FATAL` with the `/as-project-setup references`
-    action; not a folder / page URL → `FAIL_FATAL`; missing secret → `FAIL_FATAL`; on CI without a secret
+    """E9, `L35-D8` — `check`: missing folder line → `FAIL_FATAL` with the instance's `plugin update --set
+    conventions:publish=` action; not a folder / page URL → `FAIL_FATAL`; missing secret → `FAIL_FATAL`; on CI without a secret
     also `PASS`, without a call; outside CI: readable folder → `PASS`, per part the state of its own folder
     ("the first run creates it", then "exists"); 401 → `FAIL_FATAL` with the token action, 404 →
     `FAIL_FATAL` (with a bad login, with the login action); the run with a missing folder line → `FAIL_FATAL`."""
@@ -410,7 +410,7 @@ def _check_cases(ctx):
     try:
         root = _proj(ctx, "chk1", "nincs — még nincs döntés")
         r = _run(ctx, root, "--check", INST)
-        expect(r, 2, "FAIL_FATAL", "no Confluence folder", "/as-project-setup references", problems=problems,
+        expect(r, 2, "FAIL_FATAL", "no Confluence folder", "--set conventions:publish=", problems=problems,
                label="no folder line")
         r = _publish(ctx, root)
         expect(r, 2, "FAIL_FATAL", "no Confluence folder", problems=problems, label="run without a folder line")

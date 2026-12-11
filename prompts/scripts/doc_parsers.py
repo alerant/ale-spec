@@ -1946,22 +1946,6 @@ _FORMAT_LABELS = ("Konvenciók formátuma", "Conventions format")
 # megszűnt (`not-needed — <indok>` lesz belőle); a frissítés soronként átírható táblát kérdez.
 CONVENTIONS_FORMAT = 10
 
-# A félkész `conventions.md` állapotmezője — mindig angolul, a projekt nyelvétől függetlenül: egy
-# üres projektben a plugin-beállítás (`./alespec plugin setup <kód>`) hozza létre a fájlt
-# a saját soraival, ezzel a mezővel; a projekt-beállítás a minőségi ellenőrzés után törli. Amíg áll,
-# a `main-ahead-check.py` minden fázist megállít (a `/as-project-setup` átmegy).
-SETUP_STATE_FIELD = "Setup state"
-SETUP_PLUGINS_ONLY = "plugins-only"
-_SETUP_STATE_RE = re.compile(r"^\s*[-*]?\s*\*\*" + re.escape(SETUP_STATE_FIELD) + r":\*\*[ \t]*`?([\w-]+)",
-                             re.MULTILINE)
-
-
-def setup_state(conventions_text):
-    """A `**Setup state:**` mező értéke (pl. `plugins-only`), vagy None, ha a mező nincs (a kész fájl)."""
-    m = _SETUP_STATE_RE.search(conventions_text or "")
-    return m.group(1) if m else None
-
-
 def format_marker(conventions_text):
     """A formátum-jelölő értéke (szám), vagy None, ha nincs jelölő."""
     labels = set(_FORMAT_LABELS) | {fld("f_conventions_format")}

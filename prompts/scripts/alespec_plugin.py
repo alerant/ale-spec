@@ -364,12 +364,23 @@ class Context:
         return found[0] if found else None
 
     def references(self, kind):
-        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`)."""
+        """Every pointer of a `conventions.md` reference line, the list under it too (see `reference_pointers`);
+        without such a line, the instance's own value (`to-conventions.json` in its folder — the source the line
+        is written from, so an instance set up before the project setup already works)."""
         try:
             text = (Path(self.project_root) / "conventions.md").read_text(encoding="utf-8")
         except OSError:
+            text = ""
+        found = reference_pointers(text, kind)
+        if found or not self.instance_dir:
+            return found
+        try:
+            data = json.loads((Path(self.project_root) / self.instance_dir / "to-conventions.json")
+                              .read_text(encoding="utf-8"))
+            own = (data.get("lines") or {}).get(kind) or []
+        except (OSError, ValueError, AttributeError):
             return []
-        return reference_pointers(text, kind)
+        return [str(x).strip() for x in own if isinstance(x, str) and str(x).strip()]
 
     def path(self, rel):
         """A project-relative path as an absolute Path."""

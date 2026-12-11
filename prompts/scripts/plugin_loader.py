@@ -694,6 +694,10 @@ def load_instance(directory, codes_root=None):
         inst.errors.append(ui("pl_bad_json", path=where, err="{…}"))
         return inst
     inst.config = cfg
+    try:                    # the instance's own `conventions.md` lines (`to-conventions.json`), when it has any
+        __import__("plugin_conventions").read(inst.dir)
+    except ValueError as e:
+        inst.errors.append(str(e))
     enabled = cfg.get("enabled", True)
     if not isinstance(enabled, bool):
         inst.errors.append(ui("pl_cfg_field", field="enabled", where=where, want="true | false"))

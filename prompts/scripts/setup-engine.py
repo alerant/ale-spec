@@ -365,14 +365,20 @@ def detect(root):
     # egy `knowledge-base` példány a `Company knowledge base` sorát olvassa: ilyenkor a sor nem `—`
     f["kb_instance"] = any('"knowledge-base"' in _read(c) for c in (root / ".alespec-plugins").glob("instance/*/config.json"))
     f["kb_instance_url"] = _kb_instance_root(root)
-    # a meglévő `conventions.md` sorai (a `plugins-only` félkész fájlban a pluginok írták az LLD / HLD / tudásbázis /
-    # Confluence sorát): a referencia-kérdések ezt ajánlják, különben a `—` válasz felülírná
+    # a meglévő `conventions.md` sorai (szakasz-módban és frissítéskor): a referencia-kérdések ezt ajánlják, ha
+    # plugin-példány nem ad értéket, különben a `—` válasz felülírná
     conv = root / "conventions.md"
     f["conv_lines"] = {m.group(1).strip(): m.group(2).strip()
                        for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", _read(conv), re.M)} if conv.is_file() else {}
     f["conv_fields"] = {k: _conv_field(_read(conv), k) for k in
                         ("f_deploy_state", "f_trial_deploy_status", "f_https_everywhere", "f_cycle_dev_test")} \
         if conv.is_file() else {}
+    # the plugin instances' own `conventions.md` lines (`to-conventions.json`): the reference questions recommend
+    # them, and `render` writes them (`plugin_conventions.sync`)
+    try:
+        f["inst_lines"], f["inst_owners"], _p = __import__("plugin_conventions").collect(root)
+    except Exception:       # a broken instance must not stop the setup: `plugin check` reports it
+        f["inst_lines"], f["inst_owners"] = {}, {}
     f["top_dirs"] = sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith(".")
                            and p.name not in ("node_modules", "test-runs", "export"))
     readme = _read(root / "README.md")
@@ -653,6 +659,14 @@ def _current_or(qid, key, default):
 
 
 CONV_REFS = {"ref_lld": "lld", "ref_hld": "hld", "ref_kb": "kb", "ref_confluence": "confluence"}
+# the engine's label key → the plugin's line kind (`plugin_conventions.KINDS`)
+INSTANCE_KIND = {"lld": "lld", "hld": "hld", "kb": "knowledge_base", "confluence": "publish"}
+
+
+def _inst_ref(f, key):
+    """The plugin instances' value for the reference line (comma-separated pointers), or None."""
+    v = (f.get("inst_lines") or {}).get(INSTANCE_KIND.get(key, ""))
+    return ", ".join(v) if v else None
 
 
 def _kb_instance_root(root):
@@ -676,7 +690,11 @@ def _kb_instance_root(root):
 
 
 def _conv_ref(f, key):
-    """A meglévő `conventions.md` referencia-sorának értéke (egy plugin írta), ha valódi mutató; vagy None."""
+    """A plugin-példányok értéke (`_inst_ref`), különben a meglévő `conventions.md` referencia-sorának értéke, ha
+    valódi mutató; vagy None."""
+    inst = _inst_ref(f, key)
+    if inst:
+        return inst
     v = (f.get("conv_lines") or {}).get(L(key)) or ""
     if not v or v in ("—", "-", "`—`") or _is_undecided(v.strip("`")) or v.startswith(("<", "_")):
         return None
@@ -1037,6 +1055,9 @@ def recommend(q, facts, answers, proposals):
         return None, ui("se_reason_kb_instance")
     if q["id"] == "ref_kb" and value == facts.get("kb_instance_url") and not _conv_ref(facts, "kb"):
         return value, ui("se_reason_kb_from_instance")
+    if q["id"] in CONV_REFS and value and value == _inst_ref(facts, CONV_REFS[q["id"]]):
+        kind = INSTANCE_KIND[CONV_REFS[q["id"]]]
+        return value, ui("se_reason_from_instance", names=", ".join((facts.get("inst_owners") or {}).get(kind, [])))
     if q["id"] in CONV_REFS and value and value == _conv_ref(facts, CONV_REFS[q["id"]]):
         return value, ui("se_reason_conventions")
     if facts.get("update") and q["id"] in UPDATE_ROWS:
@@ -1198,8 +1219,6 @@ def _prefix_for(cat, used):
 def render_conventions(root, a, base_text):
     text = base_text
     lg = lang()
-    # a félkész (`plugins-only`) állapot sora és mondata törlődik
-    text = re.sub(r"^\*\*Setup state:\*\*.*\n(?:\n?_The project setup is not finished.*\n)?", "", text, flags=re.M)
     if "overview" in a:
         text = replace_section_body(text, L("overview"), a["overview"])
     for key in ("language", "runtime", "framework", "package_manager", "build_tool", "containerization"):
@@ -1209,7 +1228,7 @@ def render_conventions(root, a, base_text):
     for qid, key in (("ref_hld", "hld"), ("ref_lld", "lld"), ("ref_api", "api"), ("ref_api_guideline",
                      "api_guideline"), ("ref_db", "db"), ("ref_external", "external"), ("ref_kb", "kb"),
                      ("ref_confluence", "confluence")):
-        if qid in a:
+        if qid in a and not _inst_ref(_FACTS, key):
             text = put(text, L(key), a[qid])
     # a projekt struktúrája (a repó gyökér-mappái)
     if "overview" in a and _FACTS.get("top_dirs"):
@@ -1422,8 +1441,6 @@ def render(root, state, dry_run=False):
                                                            if x.strip()], ""
     conv = root / "conventions.md"
     base = _read(conv) if conv.is_file() and state.get("sections") else template_text(root)
-    if conv.is_file() and not state.get("sections") and "Setup state:" in _read(conv):
-        base = _merge_plugins_only(template_text(root), _read(conv))
     text = render_conventions(root, a, base)
     done = [("conventions.md", "write")]
     writes = {conv: text}
@@ -1461,6 +1478,7 @@ def render(root, state, dry_run=False):
     for path, content in writes.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
+    sync_instance_lines(root, a)
     for c in plugin_calls:
         r = subprocess.run([sys.executable, str(HERE / "alespec_cli.py"), "plugin", *c["argv"]], cwd=str(root),
                            env=dict(os.environ, ALESPEC_PROJECT=str(root)), capture_output=True, text=True)
@@ -1472,12 +1490,23 @@ def render(root, state, dry_run=False):
     return done, text
 
 
-def _merge_plugins_only(template, half):
-    """A `plugins-only` félkész fájl sorai (a pluginok által írt referenciák) a teljes sablonba."""
-    for m in re.finditer(r"^- \*\*([^*]+):\*\* (.+)$", half, re.M):
-        if _field_re(m.group(1)).search(template):
-            template = put(template, m.group(1), m.group(2))
-    return template
+def sync_instance_lines(root, a):
+    """The plugin instances' own lines into the written `conventions.md` (`plugin_conventions.sync`). A reference
+    answer that differs from the instances' value is the user's decision now: it goes into the instances' files
+    first (an answer of `—` keeps the instances' value)."""
+    pcv = __import__("plugin_conventions")
+    import plugin_loader as pl
+    want, owners, _p = pcv.collect(root)
+    for qid, key in CONV_REFS.items():
+        kind = INSTANCE_KIND[key]
+        given = pcv.clean(a.get(qid) or "")
+        if kind in want and given and given != want[kind]:
+            for name in owners[kind]:
+                folder = pl.instances_dir(root) / name
+                lines = pcv.read(folder)
+                lines[kind] = given
+                pcv.write(folder, lines)
+    pcv.sync(root, prefer="instances")
 
 
 def plugin_plan(root, a):
@@ -1522,8 +1551,6 @@ def run_check(root, state):
     if not conv.is_file():
         return [("✗", ui("se_chk_no_conventions"), f"setup-engine.py render")]
     text = _read(conv)
-    if "Setup state:" in text:
-        out.append(("✗", ui("se_chk_setup_state"), None))
     rc, msg = script("conventions-check.py", "values")
     out.append(("✓" if rc == 0 else "✗", ui("se_chk_values", out=_last(msg)),
                 None if rc == 0 else f"{pre}as-project-setup update"))

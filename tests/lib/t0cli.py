@@ -5,6 +5,7 @@ they measure the exit code, the project language and the suggested command. The 
 branches (no Python, no installed platform) run with a narrowed `PATH` or in an empty dir.
 """
 
+import json
 import os
 import re
 import shutil
@@ -252,12 +253,17 @@ def _plugin_setup_all(ctx):
             problems.append("the transition map is not only on the `jira-move` instance")
         if [e["point"] for e in done_["run"]] != ["after_merge"] or not s[2]["skip_in_ci"]:
             problems.append("the Done instance is not on `after_merge` with `skip_in_ci`")
-    conv = (root / "conventions.md").read_text(encoding="utf-8") if (root / "conventions.md").is_file() else ""
-    for needle in ("**Setup state:** plugins-only", "**Konvenciók formátuma:**", "## Projekt referenciák",
-                   "- **LLD (Low Level Design):** https://x.atlassian.net/wiki/spaces/D/pages/1/LLD",
-                   "- **Generált dokumentumok a Confluence-ben:** https://x.atlassian.net/wiki/spaces/D/pages/9/Docs"):
-        if needle not in conv:
-            problems.append(f"missing from the half-done `conventions.md`: {needle}")
+    # before the project setup no `conventions.md` is made: each instance keeps its own lines in
+    # `to-conventions.json` (the project setup writes them in — `plugin_conventions`)
+    if (root / "conventions.md").exists():
+        problems.append("a plugin setup wrote conventions.md (only the project setup makes it)")
+    own = {}
+    for f in sorted((root / ".alespec-plugins" / "instance").glob("*/to-conventions.json")):
+        own.update(json.loads(f.read_text(encoding="utf-8"))["lines"])
+    for kind, want in (("lld", ["https://x.atlassian.net/wiki/spaces/D/pages/1/LLD"]),
+                       ("publish", ["https://x.atlassian.net/wiki/spaces/D/pages/9/Docs"])):
+        if own.get(kind) != want:
+            problems.append(f"the instances' `{kind}` line in to-conventions.json: {own.get(kind)!r}")
     for name in ("01-agent", "10-mcp"):
         if not (root / ".alespec-plugins" / "instance" / name / "instructions.md").is_file():
             problems.append(f"`{name}`: no `instructions.md`")
@@ -265,6 +271,99 @@ def _plugin_setup_all(ctx):
         text = "".join(f.read_text(encoding="utf-8") for f in (root / ".alespec-secrets").glob("*.env"))
         if re.search(r"^[A-Z_]+=\S", text, re.M):
             problems.append("a value got into the secrets file")
+    return done(ctx, problems)
+
+
+def _plugin_conventions_lines(ctx):
+    """The instances' own `conventions.md` lines live in `to-conventions.json` (adam-demo: the docbridge LLD was
+    only in conventions.md): a setup before the project setup makes no `conventions.md`; `plugin conventions`
+    writes the missing lines; `update --set conventions:lld=…` rewrites the line at once; a hand-edited line is a
+    conflict (`exit 1`, not rewritten) until `--prefer` decides (`conventions`: the instance takes it);
+    `unset` empties the line no other instance gives (`—`)."""
+    problems = []
+    root, err = _with_codes(ctx, ("confluence-docbridge",))
+    if err:
+        return Result("fail", err)
+    lld = "https://x.atlassian.net/wiki/spaces/D/pages/1/LLD"
+    r = alespec(ctx, root, "plugin", "setup", "confluence-docbridge", "--answers",
+                str(_answers_file(ctx, "dbl", ANSWERS["confluence-docbridge"])), "--yes", "--no-check")
+    expect(r, 0, "to-conventions.json", problems=problems, label="setup")
+    conv = root / "conventions.md"
+    if conv.exists():
+        problems.append("the plugin setup made conventions.md")
+    conv.write_text("# Projekt konvenciók\n\n## Projekt referenciák\n\n- **LLD (Low Level Design):** —\n"
+                    "- **API specifikáció / API leírók:** —\n", encoding="utf-8")
+    r = alespec(ctx, root, "plugin", "conventions", "--check")
+    expect(r, 1, "hiányzik", problems=problems, label="check missing")
+    r = alespec(ctx, root, "plugin", "conventions")
+    expect(r, 0, "LLD (Low Level Design)", problems=problems, label="fill")
+    text = conv.read_text(encoding="utf-8")
+    if f"- **LLD (Low Level Design):** {lld}" not in text \
+            or "- **Generált dokumentumok a Confluence-ben:** https://x.atlassian.net/wiki/spaces/D/pages/9/Docs" \
+            not in text or "API specifikáció" not in text:
+        problems.append(f"the lines were not written into the references section: {text}")
+    new = "https://x.atlassian.net/wiki/spaces/D/pages/5/NEW"
+    r = alespec(ctx, root, "plugin", "update", "01-docbridge-design-input", "--set", f"conventions:lld={new}",
+                "--no-check")
+    expect(r, 0, problems=problems, label="update")
+    if f"- **LLD (Low Level Design):** {new}" not in conv.read_text(encoding="utf-8"):
+        problems.append("update --set conventions:lld did not rewrite the line")
+    other = "https://x.atlassian.net/wiki/spaces/D/pages/7/HAND"
+    conv.write_text(conv.read_text(encoding="utf-8").replace(new, other), encoding="utf-8")
+    r = alespec(ctx, root, "plugin", "conventions")
+    expect(r, 1, "--prefer", problems=problems, label="conflict")
+    if other not in conv.read_text(encoding="utf-8"):
+        problems.append("a conflicting line was rewritten without --prefer")
+    r = alespec(ctx, root, "plugin", "conventions", "--prefer", "conventions")
+    expect(r, 0, problems=problems, label="prefer conventions")
+    own = json.loads((root / ".alespec-plugins/instance/01-docbridge-design-input/to-conventions.json")
+                     .read_text(encoding="utf-8"))["lines"]
+    if own.get("lld") != [other]:
+        problems.append(f"--prefer conventions did not take the line into the instance: {own}")
+    r = alespec(ctx, root, "plugin", "unset", "01-docbridge-design-input", "--no-group", "--yes")
+    expect(r, 0, problems=problems, label="unset")
+    if "- **LLD (Low Level Design):** —" not in conv.read_text(encoding="utf-8"):
+        problems.append("unset did not empty the line no other instance gives")
+    return done(ctx, problems)
+
+
+def _setup_engine_instance_lines(ctx):
+    """The plugins set up before the project setup (no `conventions.md`): the engine recommends their lines, and
+    `render` writes them into the new `conventions.md` — `plugin conventions --check` is then `exit 0`
+    (adam-demo: the setup asked the LLD of the docbridge again)."""
+    problems = []
+    root, err = _with_codes(ctx, ("confluence-docbridge",), sub="proj-lines")
+    if err:
+        return Result("fail", err)
+    r = alespec(ctx, root, "plugin", "setup", "confluence-docbridge", "--answers",
+                str(_answers_file(ctx, "dbe", ANSWERS["confluence-docbridge"])), "--yes", "--no-check")
+    expect(r, 0, problems=problems, label="setup")
+    sheet = {k: v for k, v in SETUP_SHEET.items() if k not in ("ref_lld", "ref_confluence")}
+    ans = ctx.workdir / "sheet-lines.json"
+    ans.write_text(json.dumps(sheet, ensure_ascii=False), encoding="utf-8")
+    for _ in range(6):
+        # the sheet stops at its first missing answer: the sheet again after each one answered here
+        alespec(ctx, root, "setup-engine", "answer", "--answers", str(ans))
+        r = alespec(ctx, root, "setup-engine", "next", "--json")
+        try:
+            qid = json.loads(r.stdout).get("id")
+        except ValueError:
+            break
+        if not qid:
+            break
+        if qid == "ref_lld" and "01-docbridge-design-input" not in json.loads(r.stdout).get("reason", ""):
+            problems.append(f"ref_lld is not recommended from the instance: {r.stdout[:200]}")
+        alespec(ctx, root, "setup-engine", "answer", qid, "ok")
+    alespec(ctx, root, "setup-engine", "answer", "table", "ok")
+    r = alespec(ctx, root, "setup-engine", "render")
+    expect(r, 0, problems=problems, label="render")
+    text = (root / "conventions.md").read_text(encoding="utf-8") if (root / "conventions.md").is_file() else ""
+    for want in ("- **LLD (Low Level Design):** https://x.atlassian.net/wiki/spaces/D/pages/1/LLD",
+                 "- **Generált dokumentumok a Confluence-ben:** https://x.atlassian.net/wiki/spaces/D/pages/9/Docs"):
+        if want not in text:
+            problems.append(f"render did not write the instance's line: {want}")
+    r = alespec(ctx, root, "plugin", "conventions", "--check")
+    expect(r, 0, problems=problems, label="check after render")
     return done(ctx, problems)
 
 
@@ -1695,6 +1794,8 @@ CASES = [
     ("alespec-cli/shared-file", _shared_file),
     ("alespec-cli/plugin-setup-all", _plugin_setup_all),
     ("alespec-cli/plugin-manage", _plugin_manage),
+    ("alespec-cli/plugin-conventions-lines", _plugin_conventions_lines),
+    ("alespec-cli/setup-engine-instance-lines", _setup_engine_instance_lines),
     ("alespec-cli/plugin-update-set", _plugin_update_set),
     ("alespec-cli/plugin-conventions-keep", _plugin_conventions_keep),
     ("alespec-cli/plugin-advanced-skip", _plugin_advanced_skip),

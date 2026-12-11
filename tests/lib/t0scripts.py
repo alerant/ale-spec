@@ -414,49 +414,34 @@ def _mac_bad_value(ctx):
     return done(ctx, problems)
 
 
-PLUGINS_ONLY = ("# Projekt konvenciók\n\n" + MARKER.strip() + "\n**Setup state:** plugins-only\n\n"
-                "_The project setup is not finished: only the plugin instances and their own lines are here._\n\n"
-                "## Projekt referenciák\n\n- **LLD (Low Level Design):** "
-                "https://x.atlassian.net/wiki/spaces/A/pages/1/LLD\n")
-
-
-def _mac_plugins_only(ctx):
-    """E14 — the half-finished `conventions.md` (`Setup state: plugins-only`): every phase stops with `exit 1` with
-    the `/as-project-setup` command (it does not print the format and the bound-field error), `as-project-setup` and
-    `as-help` pass, `as-cycle-status` only warns, the CI entry's `--format-only` is `exit 1` with the
-    CI text; after deleting the field the phase runs on as today (here: the cycles' prerequisite stops it)."""
+def _mac_instance_lines(ctx):
+    """Step 0 of the entry — the plugin instances' own `conventions.md` lines (`to-conventions.json`): a line that
+    differs from the instances' value stops the phase with `exit 1`, the two values and the `./alespec plugin
+    conventions` command; `as-project-setup`, `as-help`, `as-report-bug` pass, `as-cycle-status` only warns; a
+    missing line stops too; with the same value the phase runs on (adam-demo: the LLD of the docbridge instance
+    lived only in conventions.md and was lost with it)."""
     problems = []
-    root = project(ctx, PLUGINS_ONLY)
-    for skill in ("as-add-cycles", "as-write-spec", "as-report-bug", "as-synchronize"):
+    lld = "https://x.atlassian.net/wiki/spaces/A/pages/1/LLD"
+    refs = "\n## Projekt referenciák\n\n- **LLD (Low Level Design):** {}\n"
+    inst = ".alespec-plugins/instance/01-docbridge-design-input/"
+    root = project(ctx, bound_conventions() + refs.format("https://x.atlassian.net/wiki/spaces/A/pages/9/OLD"),
+                   files={inst + "config.json": '{"plugin": "confluence-docbridge", "plugin_settings": {}}\n',
+                          inst + "to-conventions.json": '{"schema": 1, "lines": {"lld": ["%s"]}}\n' % lld})
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    expect(r, 1, "⛔", "pages/9/OLD", lld, "plugin conventions", problems=problems, label="differs")
+    for skill in ("as-project-setup", "as-help", "as-report-bug"):
         r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
-        expect(r, 1, "⛔", "Setup state: plugins-only", "/as-project-setup", problems=problems, label=skill)
-        if "régi formátumú" in (r.stdout or "") or "Merge típusa" in (r.stdout or ""):
-            problems.append(f"{skill}: wrote a format or bound-field error for the half-finished file")
-    for skill in ("as-project-setup", "as-help"):
-        r = script(ctx, "main-ahead-check.py", "--skill", skill, cwd=root)
-        expect(r, 0, problems=problems, label=skill)
-        if "plugins-only" in (r.stdout or ""):
-            problems.append(f"{skill}: wrote a stop for the exempt skill too")
+        if "plugin conventions" in (r.stdout or ""):
+            problems.append(f"{skill}: stopped on the instance lines although exempt")
     r = script(ctx, "main-ahead-check.py", "--skill", "as-cycle-status", cwd=root)
-    expect(r, 0, "⚠", "plugins-only", problems=problems, label="cycle-status")
-    r = script(ctx, "main-ahead-check.py", "--format-only", cwd=root)
-    expect(r, 1, "plugins-only", "a PR köre nem indul", problems=problems, label="--format-only")
-    (root / "conventions.md").write_text(PLUGINS_ONLY.replace("**Setup state:** plugins-only\n", ""),
-                                         encoding="utf-8")
-    r = script(ctx, "main-ahead-check.py", "--skill", "as-add-cycles", cwd=root)
-    if "plugins-only" in (r.stdout or ""):
-        problems.append("still signals the half-finished state after deleting the field")
-    # the half-finished file is written by `./alespec plugin`, the marker from `CONVENTIONS_FORMAT` (not the skill's sample)
-    # under the first question the steps: install, the MCP server, per instance `./alespec plugin setup`
-    for lang, needles in (("en", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <code>",
-                                 "(B) no — I continue the setup without a plugin")),
-                          ("hu", ("./install-plugin.sh", "copilot mcp add --transport http", "./alespec plugin setup <kód>",
-                                 "(B) nem — plugin nélkül folytatom a beállítást"))):
-        text = (ROOT / "prompts" / f"skills-{lang}" / "00-project-setup.md").read_text(encoding="utf-8")
-        head = text.split("**The second run" if lang == "en" else "**A második futás")[0]
-        problems.extend(f"{lang}: not under the first question: {n}" for n in needles if n not in head)
-        if "/as-project-setup plugins" in text:
-            problems.append(f"{lang}: `00` still points to the removed `plugins` branch")
+    expect(r, 0, "⚠", "plugin conventions", problems=problems, label="cycle-status")
+    (root / "conventions.md").write_text(bound_conventions(), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    expect(r, 1, "plugin conventions", problems=problems, label="missing")
+    (root / "conventions.md").write_text(bound_conventions() + refs.format(lld), encoding="utf-8")
+    r = script(ctx, "main-ahead-check.py", "--skill", "as-write-spec", cwd=root)
+    if "plugin conventions" in (r.stdout or ""):
+        problems.append("the same value still stops the phase")
     return done(ctx, problems)
 
 
@@ -11889,7 +11874,7 @@ CASES = [
     ("main-ahead-check/old-format-sync", _mac_old_format_sync),
     ("main-ahead-check/old-format-2", _mac_format_2),
     ("main-ahead-check/format-only", _mac_format_only),
-    ("main-ahead-check/plugins-only", _mac_plugins_only),
+    ("main-ahead-check/instance-lines", _mac_instance_lines),
     ("main-ahead-check/old-format-3", _mac_format_3),
     ("report-gate-check/remote-only-dev-test", _rg_remote_only),
     ("report-gate-check/missing-ran-category", _rg_missing_ran),

@@ -173,11 +173,12 @@ def parts(s):
 
 def target_or_fatal(ctx):
     url = ctx.reference("publish")
-    hint = ("Run /as-project-setup references and fill the line 'Generált dokumentumok a Confluence-ben' / "
-            "'Generated docs in Confluence' of conventions.md with the URL of the project's Confluence folder "
-            "(or parent page); the plugin keeps its own folders under it.")
+    hint = (f"Give the instance the URL of the project's Confluence folder (or parent page): ./alespec plugin update "
+            f"{ctx.instance} --set conventions:publish=<URL> (it writes the line of conventions.md too); the plugin "
+            "keeps its own folders under it.")
     if not url:
-        ctx.finish(ap.FAIL_FATAL, "conventions.md has no Confluence folder for the generated documents", instructions=hint)
+        ctx.finish(ap.FAIL_FATAL, "no Confluence folder for the generated documents (neither in conventions.md nor in "
+                   "the instance)", instructions=hint)
     t = parse_target(url)
     if not t:
         ctx.finish(ap.FAIL_FATAL, f"the Confluence root {url} is not a folder or page URL (.../spaces/<KEY>/folder/<id>"
@@ -720,9 +721,9 @@ def design_input(ctx, s, point):
     pages = design_pages(ctx, s)
     confluence = [p for p in pages if p[2]]
     if not pages:
-        fail("conventions.md has no " + " / ".join(references_of(s)) + " line with a pointer",
-             "Run /as-project-setup references and put the URL of the Confluence page into the LLD line"
-             " (more pages: a list under the line, one URL per item).")
+        fail("neither conventions.md nor the instance has a " + " / ".join(references_of(s)) + " pointer",
+             f"Give the instance the URL of the Confluence page: ./alespec plugin update {ctx.instance} --set "
+             "conventions:lld=<URL>[,<URL>…] (it writes the LLD line of conventions.md too).")
     if not confluence:
         ctx.finish(ap.SKIPPED, "the " + ", ".join(k for k, _, _ in pages) + " line(s) point into the repository, "
                    "not to a Confluence page - the phase reads them itself")
@@ -876,11 +877,11 @@ def brainstorm(ctx, s):
 
 def check_design_input(ctx, s):
     pages = design_pages(ctx, s)
-    hint = ("Run /as-project-setup references and put the URL of the Confluence page into the LLD (and HLD) line"
-            " (more pages: a list under the line, one URL per item).")
+    hint = (f"Give the instance the URL of the Confluence page: ./alespec plugin update {ctx.instance} --set "
+            "conventions:lld=<URL>[,<URL>…] (and conventions:hld=…; it writes the lines of conventions.md too).")
     if not pages:
-        ctx.finish(ap.FAIL_FATAL, "conventions.md has no " + " / ".join(references_of(s)) + " line with a pointer",
-                   instructions=hint)
+        ctx.finish(ap.FAIL_FATAL, "neither conventions.md nor the instance has a " + " / ".join(references_of(s))
+                   + " pointer", instructions=hint)
     confluence = [p for p in pages if p[2]]
     if not confluence:
         ctx.finish(ap.FAIL_FATAL, "no " + " / ".join(references_of(s)) + " line holds a Confluence page URL "

@@ -53,7 +53,7 @@ from pathlib import Path
 import agent_call
 import alespec_cli as cli
 import plugin_loader as pl
-from doc_parsers import CONVENTIONS_FORMAT, SETUP_PLUGINS_ONLY
+import plugin_conventions as pcv
 from lang_keys import command_prefix, fld, lang, sec, ui
 
 CONVENTIONS = "conventions.md"
@@ -62,10 +62,7 @@ IDENT_RE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 YES = ("y", "yes", "i", "igen", "true", "1")
 NO = ("n", "no", "nem", "false", "0")
 EMPTY_WORDS = ("-", "—")
-CONV_LINE_KEYS = {"lld": "plc_line_lld", "hld": "plc_line_hld", "knowledge_base": "plc_line_knowledge_base",
-                  "publish": "plc_line_publish"}
-SETUP_STATE_NOTE = ("_The project setup is not finished: only the plugin instances and their own lines are here. "
-                    "The cycles cannot start; continue with `{cmd}`._")
+CONV_LINE_KEYS = pcv.KINDS
 
 
 KEEP = object()     # `update`: keep the existing `instructions.md`
@@ -473,76 +470,6 @@ def conventions_values(root):
     f = root / CONVENTIONS
     text = f.read_text(encoding="utf-8", errors="replace") if f.is_file() else ""
     return {k: reference_pointers(text, k) for k in CONV_LINE_KEYS}
-
-
-def _line_block(kind, value):
-    label = ui(CONV_LINE_KEYS[kind])
-    items = value if isinstance(value, list) else [value]
-    items = [str(x) for x in items if not _empty(x)]
-    if len(items) == 1:
-        return [f"- **{label}:** {items[0]}"]
-    return [f"- **{label}:**"] + [f"  - {x}" for x in items]
-
-
-def write_conventions(root, lines):
-    """The plugins' `conventions.md` lines: replace the existing line, or add a new line at the end of the
-    section; if there is no `conventions.md`, write the partial (`Setup state: plugins-only`) form. Returns the
-    labels of the changed lines."""
-    from alespec_plugin import _REFERENCE_LINE_RES
-    lines = {k: v for k, v in lines.items() if not _empty(v)}
-    if not lines:
-        return []
-    path = root / CONVENTIONS
-    head = f"## {sec('cv_references')}"
-    if not path.is_file():
-        body = [f"# {ui('plc_conventions_title')}", "",
-                f"**{fld('f_conventions_format')}:** {CONVENTIONS_FORMAT}",
-                f"**Setup state:** {SETUP_PLUGINS_ONLY}", "",
-                SETUP_STATE_NOTE.format(cmd=f"{command_prefix()}as-project-setup"), "", head, ""]
-        for kind in CONV_LINE_KEYS:
-            if kind in lines:
-                body += _line_block(kind, lines[kind])
-        path.write_text("\n".join(body) + "\n", encoding="utf-8")
-        return [ui(CONV_LINE_KEYS[k]) for k in CONV_LINE_KEYS if k in lines]
-    from alespec_plugin import reference_pointers
-    text = path.read_text(encoding="utf-8")
-    rows = text.split("\n")
-    changed = []
-    for kind in CONV_LINE_KEYS:
-        if kind not in lines:
-            continue
-        # same value (the list of pointers): leave the line untouched, including its explanatory tail
-        new = [str(x).strip() for x in (lines[kind] if isinstance(lines[kind], list) else [lines[kind]])
-               if not _empty(x)]
-        if reference_pointers("\n".join(rows), kind) == new:
-            continue
-        changed.append(kind)
-        block = _line_block(kind, lines[kind])
-        rx = _REFERENCE_LINE_RES[kind]
-        at = next((i for i, r in enumerate(rows) if rx.match(r)), None)
-        if at is not None:
-            indent = len(re.match(r"[ \t]*", rows[at]).group(0))
-            end = at + 1
-            while end < len(rows) and rows[end].strip() and len(re.match(r"[ \t]*", rows[end]).group(0)) > indent \
-                    and re.match(r"^[ \t]*[-*][ \t]", rows[end]):
-                end += 1
-            rows[at:end] = block
-            continue
-        start = next((i for i, r in enumerate(rows) if r.strip() == head), None)
-        if start is None:
-            while rows and not rows[-1].strip():
-                rows.pop()
-            rows += ["", head, ""] + block + [""]
-            continue
-        end = next((i for i in range(start + 1, len(rows)) if rows[i].startswith("## ")), len(rows))
-        last = end
-        while last > start + 1 and not rows[last - 1].strip():
-            last -= 1
-        rows[last:last] = block
-    if changed:
-        # the end of the file stays as it was (`split` / `join` round-trips it)
-        path.write_text("\n".join(rows), encoding="utf-8")
-    return [ui(CONV_LINE_KEYS[k]) for k in changed]
 
 
 # ── building an instance ────────────────────────────────────────────────────────
@@ -1220,17 +1147,25 @@ def _fail_missing(asker):
 
 
 def _write(drafts, root):
-    """Write the instances and the `conventions.md` lines to disk; returns the changed `conventions.md` lines."""
+    """Write the instances to disk — each with its own `conventions.md` lines in `to-conventions.json` (the
+    `conventions:` questions that apply to it) —, then `plugin_conventions.sync`: the lines just answered win,
+    the others are only filled in where missing. Returns (changed labels, conflicts); without `conventions.md`
+    (None, [])."""
     for d in drafts:
         folder = _plugins_dir(root) / d.name
         pl.write_json(folder / pl.CONFIG_NAME, d.ordered_config())
         text = d.instructions()
         if text:
             (folder / INSTRUCTIONS).write_text(text, encoding="utf-8")
-    lines = {}
-    for d in drafts:
-        lines.update(d.conv_set)
-    return write_conventions(root, lines)
+        kinds = [q["id"].split(":", 1)[1] for q in d.code.setup.get("questions", [])
+                 if q["id"].startswith("conventions:") and d.when_ok(q)]
+        pcv.write(folder, {k: d.conv.get(k) for k in kinds})
+    if not (root / CONVENTIONS).is_file():
+        return None, []
+    answered = {k for d in drafts for k in d.conv_set}
+    changed, _ = pcv.sync(root, prefer="instances", kinds=answered)
+    more, conflicts = pcv.sync(root)
+    return changed + more, conflicts
 
 
 def _check(names, root):
@@ -1268,8 +1203,15 @@ def _summary(drafts, conv_lines, root, used=None):
         for n in names:
             if n in used:
                 print("    " + ui("plc_secret_shared", name=n, instances=", ".join(used[n])))
-    for label in conv_lines:
-        print(ui("plc_conv_written", label=label, path=CONVENTIONS))
+    labels, conflicts = conv_lines
+    if labels is None:
+        if any((_plugins_dir(root) / d.name / pcv.FILE).is_file() for d in drafts):
+            print(ui("pcv_kept_for_setup", file=pcv.FILE, cmd=f"{command_prefix()}as-project-setup"))
+    else:
+        for label in labels:
+            print(ui("plc_conv_written", label=label, path=CONVENTIONS))
+        for line in pcv.conflict_lines(conflicts, cli.entry()):
+            print("  " + line)
 
 
 SECRET_FILE = ".alespec-secrets/local.env"
@@ -1765,7 +1707,11 @@ def cmd_update(args):
                 for s in fan["instances"].get(c) or []:
                     if s["name"] == base:
                         spec = s
-        d = Draft(code, cfg, None, None, name, conventions_values(root))
+        try:
+            own = pcv.read(f)
+        except ValueError as e:
+            raise Stop(str(e))
+        d = Draft(code, cfg, None, None, name, {**conventions_values(root), **own})
         if spec:
             d.fixed = set(spec.get("set") or {})
             # the role's anchors follow the code: a newer version may bind the role to more anchors (for example
@@ -2005,9 +1951,17 @@ def cmd_unset(args):
             print(ui("plc_not_deleted", name=shown))
             return 0
     groups = pl.read_groups(root)
+    removed = {}
+    for f in paths:
+        try:
+            removed.update(pcv.read(f))
+        except ValueError:
+            pass
     for f in paths:
         shutil.rmtree(f)
         print(ui("plc_deleted", name=f.name))
+    for label in pcv.drop(root, removed):
+        print(ui("pcv_line_removed", label=label, path=CONVENTIONS))
     hit = next((g for g in groups if folder.name in g["instances"]), None)
     if hit:
         hit["instances"] = [n for n in hit["instances"] if n not in targets]
@@ -2017,6 +1971,41 @@ def cmd_unset(args):
     if orphans:
         print(ui("plc_orphans", names=", ".join(orphans), path=".alespec-secrets/local.env"))
     return 0
+
+
+def cmd_conventions(args):
+    """`conventions [--check] [--prefer instances|conventions]`: the instances' own `conventions.md` lines
+    (`to-conventions.json`) against `conventions.md` — `--check` only reports (exit 1 on a missing or differing
+    line); otherwise the missing lines are written, and a differing one only with `--prefer`."""
+    ap = _parser("conventions")
+    ap.add_argument("--check", action="store_true", help=ui("pcv_h_check"))
+    ap.add_argument("--prefer", choices=("instances", "conventions"), help=ui("pcv_h_prefer"))
+    a = ap.parse_args(args)
+    root = _root()
+    _, _, problems = pcv.collect(root)
+    for p_ in problems:
+        print("✗ " + p_)
+    items = pcv.state(root)
+    if items is None:
+        print(ui("pcv_no_conventions", cmd=f"{command_prefix()}as-project-setup"))
+        return 1 if problems else 0
+    if a.check:
+        bad = [it for it in items if it["status"] != "same"]
+        for it in items:
+            mark = "✓" if it["status"] == "same" else "✗"
+            print(f"{mark} " + ui("pcv_state_" + it["status"], label=it["label"], have=", ".join(it["have"]) or "—",
+                                  want=", ".join(it["want"]), names=", ".join(it["owners"])))
+        if bad:
+            print(ui("pcv_check_fix", entry=cli.entry()))
+        return 1 if bad or problems else 0
+    changed, conflicts = pcv.sync(root, prefer=a.prefer)
+    for label in changed:
+        print(ui("plc_conv_written", label=label, path=CONVENTIONS))
+    for line in pcv.conflict_lines(conflicts, cli.entry()):
+        print(line)
+    if not changed and not conflicts:
+        print(ui("pcv_in_sync"))
+    return 1 if conflicts or problems else 0
 
 
 def _wrap(text, indent, width=None):
@@ -2188,6 +2177,7 @@ SUBCOMMANDS = {
     "disable": (lambda a: _toggle(a, False), "plc_usage_disable"),
     "rename": (cmd_rename, "plc_usage_rename"),
     "unset": (cmd_unset, "plc_usage_unset"),
+    "conventions": (cmd_conventions, "plc_usage_conventions"),
     "migrate": (cmd_migrate, "plc_usage_migrate"),
 }
 
