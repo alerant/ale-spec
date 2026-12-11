@@ -9833,15 +9833,19 @@ def _ag_ti1_reference(ctx):
     """`TI1`: next to a `TC-12` reference in the text the `TC-01`–`TC-03` table has no gap;
     a real gap in the table (`TC-01`, `TC-03`) is `TI1` — and because `Spec-lefedettség` points to `TC-02`,
     a second `TI1`; next to a test table with only `TC-01` the `TC-02` reference (the table
-    written elsewhere) is `TI1`."""
+    written elsewhere) is `TI1`; a `TC-NN` table under a sibling `### [P-…]` heading, which closes the test
+    section (adam-demo: `04` failed with ten TI2 errors), is `TI1` already in `03`."""
     full = "| TC-01 | a | b | c |\n| TC-02 | a | b | c |\n| TC-03 | a | b | c |\n"
     gap = "| TC-01 | a | b | c |\n| TC-03 | a | b | c (lásd TC-02) |\n"
-    secs = ["test_specification", "unit_tests", "spec_coverage"]
+    secs = ["test_specification", "unit_tests", "spec_coverage", "integration_tests"]
     cases = [{"check": "ti1", "secs": secs, "plan": TI_PLAN.replace("{rows}", rows) + TI_COVERAGE}
              for rows in (full, gap, "| TC-01 | a | b | c |\n")]
+    cases.append({"check": "ti1", "secs": secs, "plan": "## {test_specification}\n\n### {integration_tests}\n\n"
+                  "### [P-HTTP-TESTS] HTTP\n\n#### `t/test_http.py` (new)\n\n| TC-ID | Mit | Bemenet | Elvárt |\n"
+                  "|---|---|---|---|\n| TC-01 | a | b | c |\n"})
     r, got = _ag_probe(ctx, cases)
     problems = []
-    if r.returncode != 0 or got != [[], [["TI1", "03"], ["TI1", "03"]], [["TI1", "03"]]]:
+    if r.returncode != 0 or got != [[], [["TI1", "03"], ["TI1", "03"]], [["TI1", "03"]], [["TI1", "03"]]]:
         problems.append(f"TI1: rc={r.returncode} {got} — {(r.stderr or '').strip()[-300:]}")
     return done(ctx, problems)
 

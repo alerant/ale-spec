@@ -2939,6 +2939,24 @@ def check_test_ids(plan_text, f):
         if missing:
             f.add("TI1", "03", ui("ag_tc_gap")
                   + ", ".join(f"TC-{n:02d}" for n in missing) + " (TI1)")
+    # Egy `TC-NN` teszteset-tábla a `Teszt specifikáció` alatt, de a három teszt-szakaszon kívül (pl. egy
+    # testvér `### [P-…]` cím alatt, amely a teszt-szakaszt lezárja): a `04` `TI2`-je nem látná — itt, a
+    # `03`-ban kell megállnia, a javítás módjával (adam-demo: tíz TI2-hiba a feladatok írásakor).
+    inside = {m.group(0) for c in cells for m in TC_ID_RE.finditer(c)}
+    from doc_parsers import MD_ROW_RE, MD_SEPARATOR_RE
+    spec_rows = {r[0] for r in table_rows(plan_text, sec("spec_coverage")) if r}
+    outside = []
+    for line in section_body(plan_text, sec("test_specification")).splitlines():
+        m = MD_ROW_RE.match(line)
+        if not m or MD_SEPARATOR_RE.match(line):
+            continue
+        first = m.group(1).split("|")[0]
+        if first.strip() in spec_rows:
+            continue
+        outside += [x.group(0) for x in TC_ID_RE.finditer(first) if x.group(0) not in inside]
+    if outside:
+        f.add("TI1", "03", ui("ag_ti1_outside", ids=", ".join(sorted(set(outside))),
+                              v1=" / ".join(sec(k) for k in TEST_SECTION_KEYS)))
     # A `Spec-lefedettség` tábla a terv saját leképezése: az ott megnevezett `TC-NN` a teszt-
     # szakaszok tábláiban áll. Máshová (pl. egy tesztfájl-adatlap alá) írt tábla a terv
     # kapuján átmenne, és csak a `04` `TI2`-je bukna rajta, rossz célfázissal.
