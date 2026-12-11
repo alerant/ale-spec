@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P3` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P4` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -474,6 +474,14 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   elfogadva (`tests/results/20261211T213318Z-dev`, 144/144). A termékszöveg-kapu egy döntés-azonosítót fogott a
   kódkommentben — kivéve. Doksi: `skills-and-agents`, `alespec-sdlc`, `full-flow`, `troubleshooting` (új sor), a
   könyvtár-leírás és a meta-prompt sorai.
+- 2026-12-11 — `P4` kész: a `training-round.py run` a flow-t a ciklusból veszi (`spec-plan.md` és nincs `plan.md` →
+  quick-flow); a `--flow` alapértéke nincs, ellentmondó értéknél `exit 2` a ciklus flow-jával és a helyes hívással (a kör
+  meg sem nyílik). A közös blokk példája, a gyakorló `validate-quick-flow` mondata és — a listán túl, ugyanazért — a
+  `training-qf-validate.md` hívása `--flow` nélkül (hu/en; `E14`). Új T0: `training-round/flow-from-cycle` (`E10`); a négy
+  meglévő `training-round` eset és a gyakorló telepítés esetei (`T0/training-mode/*`) zöldek — utóbbiak szerkezeti próbája a
+  `--flow quick-flow`-t követelte, most a hiányát méri. Manifest elfogadva (`tests/results/20261211T213933Z-dev`,
+  144/144). Doksi: `troubleshooting` (új sor), a könyvtár-leírás két sora; a meta-promptban nincs `training-round.py`-sor
+  (mérve).
 
 ## 8. Végrehajtási utasítás
 

@@ -5,7 +5,7 @@ The training validation of a quick-flow cycle is **one round**: the tests, the `
 **1. The round — one call:**
 
 ```bash
-python3 <platform-scripts-mappa>/training-round.py run <the cycle folder> --type full --flow quick-flow \
+python3 <platform-scripts-mappa>/training-round.py run <the cycle folder> --type full \
   --category <validation category> … [--folder <val-folder>] [--revalidation <val-folder>/failed-validation-NN.md]
 ```
 

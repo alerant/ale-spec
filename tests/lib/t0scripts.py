@@ -13411,6 +13411,45 @@ def _trr_quick_flow_one_round(ctx):
     return done(ctx, problems)
 
 
+def _trr_flow_from_cycle(ctx):
+    """E10 (L40-D10): the flow comes from the cycle — `run` on a quick-flow cycle (`spec-plan.md`, no `plan.md`)
+    without `--flow` runs the quick-flow round (the round's state `quick-flow`; no `dod-check.py`, no
+    `test-substance-check.py`, no error about `plan.md`); `--flow full` on it → `exit 2` before the round opens,
+    with the cycle's flow and the right call."""
+    problems = []
+    cyc = "specs/cycle-01_quick-flow_x"
+    root = project(ctx, conventions(), cycle="cycle-01_quick-flow_x")
+    d = root / cyc
+    (d / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Validálásra kész`\n\n- **Validálási kategória:** nincs\n",
+                                    encoding="utf-8")
+    for f in ("spec.md", "plan.md"):
+        (d / f).unlink(missing_ok=True)
+    gy = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda *a: ctx.run([sys.executable, str(gy / "training-round.py"), *a], cwd=root, env=env,  # noqa: E731
+                             stdin_devnull=True, timeout=300)
+    base = d / "test-report" / "validate"
+    r = run("run", cyc, "--flow", "full")
+    text = r.stdout + r.stderr
+    if r.returncode != 2 or "quick-flow" not in text or "--flow" not in text or base.joinpath("round-01").exists():
+        problems.append(f"--flow full on a quick-flow cycle: rc={r.returncode} — {text.strip()[-300:]}")
+    r = run("run", cyc)
+    text = r.stdout + r.stderr
+    rd = base / "round-01"
+    state = json.loads((rd / "training-round.json").read_text(encoding="utf-8")) \
+        if (rd / "training-round.json").is_file() else {}
+    report = (base / "validation-report.md").read_text(encoding="utf-8") \
+        if (base / "validation-report.md").is_file() else ""
+    if state.get("flow") != "quick-flow":
+        problems.append(f"without --flow: the round's flow {state.get('flow')!r} (rc={r.returncode}) — {text.strip()[-300:]}")
+    for bad in ("dod-check", "test-substance-check", "no plan.md", "nincs plan.md"):
+        if bad in text or bad in report:
+            problems.append(f"without --flow: `{bad}` in the output or the report (rc={r.returncode})")
+    return done(ctx, problems)
+
+
 def _trr_escalation(ctx):
     """The fixer returns with `ESZKALÁCIÓ` (not a single `JAVÍTVA:` line): `close` prints the fixer's bound
     instruction (the work list and the round's folder); `fix-end` without `--fixed` is `exit 3`, and it says
@@ -13600,6 +13639,7 @@ CASES += [
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/quick-flow-one-round", _trr_quick_flow_one_round),
+    ("training-round/flow-from-cycle", _trr_flow_from_cycle),
     ("training-round/escalation", _trr_escalation),
     ("tc8-gate-check/setup-marker", _tc8_setup_marker),
     ("phase-commit/training-banner-write", _tb_write),
