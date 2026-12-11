@@ -6054,6 +6054,43 @@ def _pcm_spec_gate_stamp(ctx):
         problems.append(f"with the stamp: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-240:]}")
     return done(ctx, problems)
 
+def _pcm_roadmap_with_planning(ctx):
+    """A planning phase closes its cycle's input items on the roadmap (`[ ]` → `[x] … → incorporated`): the
+    external review's draft commit (on the review branch) and the `02` close stage the changed `specs/roadmap.md`
+    (adam-demo: the review's draft commit left it behind, uncommitted); with an unchanged roadmap the commit holds
+    only the cycle's folder."""
+    problems = []
+    root, c = _pcm_repo(ctx)
+    rm = root / "specs" / "roadmap.md"
+    rm.write_text("# Roadmap\n\n## Cycle 01 — x\n\n### Input from prev cycle\n\n- [ ] a\n- [ ] b\n",
+                  encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "roadmap inputs")
+
+    def committed():
+        return set(git(root, "show", "--name-only", "--format=", "HEAD").stdout.split())
+
+    def close_item(item):
+        rm.write_text(rm.read_text(encoding="utf-8").replace(f"- [ ] {item}\n", f"- [x] {item} → incorporated: spec.md\n"),
+                      encoding="utf-8")
+        (root / c / "spec.md").write_text((root / c / "spec.md").read_text(encoding="utf-8") + item + "\n",
+                                          encoding="utf-8")
+
+    git(root, "switch", "-q", "-c", "feature/cycle-01-x--review-02")
+    for item, args in (("a", ("--phase", "external-review", "--review-of", "02")), ("b", ("--phase", "02", "--no-close"))):
+        if item == "b":
+            git(root, "switch", "-q", "feature/cycle-01-x")
+        close_item(item)
+        r = _pcm(ctx, root, *args, "--cycle", c)
+        dirty = git(root, "status", "--porcelain").stdout.strip()
+        if r.returncode != 0 or "specs/roadmap.md" not in committed() or dirty:
+            problems.append(f"{args[1]}: rc={r.returncode} committed={sorted(committed())} dirty={dirty!r} — "
+                            f"{(r.stdout + r.stderr).strip()[-240:]}")
+    (root / c / "spec.md").write_text((root / c / "spec.md").read_text(encoding="utf-8") + "y\n", encoding="utf-8")
+    r = _pcm(ctx, root, "--phase", "02", "--no-close", "--cycle", c)
+    if r.returncode != 0 or "specs/roadmap.md" in committed():
+        problems.append(f"unchanged roadmap: rc={r.returncode} {sorted(committed())}")
+    return done(ctx, problems)
+
 def _pcm_doc_sync_temp(ctx):
     """Closing `08` with a cycle and the root `temp/` doc-sync work file does not
     commit: `exit 1`, with the move's target; with the file put into the cycle's folder it passes."""
@@ -11519,6 +11556,18 @@ def _er_can_create(ctx):
     (ext / "pr-4-spec.md").write_text(_er_extract(4, "02", f"{ER_BRANCH}--review-02", "abc"), encoding="utf-8")
     expect(cc(root, path), 1, "már van nyitott", "pr: 4", problems=problems, label="open review")
     shutil.rmtree(ext)
+    # an uncommitted change outside the cycle's folder and the roadmap would wander onto the review branch but
+    # stay out of the draft's commit (adam-demo: the roadmap did) → refusal; a changed roadmap alone is no refusal
+    (root / "notes.txt").write_text("n\n", encoding="utf-8")
+    expect(cc(root, path), 1, "Commit nélküli változás", "notes.txt", problems=problems, label="uncommitted outside")
+    (root / "notes.txt").unlink()
+    rm = root / "specs" / "roadmap.md"
+    rm.write_text((rm.read_text(encoding="utf-8") if rm.is_file() else "# Roadmap\n") + "\n- [x] x\n",
+                  encoding="utf-8")
+    if phase_of(cc(root, path)) != "02":
+        problems.append("a changed roadmap alone refuses can-create")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "roadmap")
     other = ctx.workdir / "other"
     git(ctx.workdir, "clone", "-q", "-b", ER_BRANCH, str(ctx.workdir / "pq.git"), str(other))
     (other / "x.txt").write_text("x\n", encoding="utf-8")
@@ -11738,7 +11787,9 @@ def _mac_external_review(ctx):
     expect(mac("as-write-spec"), 1, "a reviewerre vár", "https://example.invalid/pr/1", problems=problems,
            label="(e) waiting")
     _er_act(root, path, "GitHub", "comment", body="Kérdés a DoD-hoz.")
-    expect(mac("as-write-spec"), 1, "/as-external-review-process pr: 1", problems=problems, label="(d) new feedback")
+    # the command is for a new session: the `/clear` line before it (adam-demo: the phase offered to run it itself)
+    expect(mac("as-write-spec"), 1, "`/clear`", "/as-external-review-process pr: 1", problems=problems,
+           label="(d) new feedback")
     fb = json.loads(_er_run(ctx, root, path, "feedback", "--pr", "1", "--json").stdout or "{}")
     ids = [f["id"] for f in fb.get("feedback", [])]
     ext.write_text(ext.read_text(encoding="utf-8").replace("**Státusz:** Várakozik", "**Státusz:** Változtatást kér")
@@ -12143,6 +12194,7 @@ CASES = [
     ("cycle-open/list-open", _co_list_open),
     ("cycle-open/list-open-was-suspended", _co_list_open_was_suspended),
     ("cycle-open/next-resumable", _co_next_resumable),
+    ("phase-commit/roadmap-with-planning", _pcm_roadmap_with_planning),
     ("cycle-ids/priority-tag", _cids_priority_tag),
     ("cycle-renumber/insert-before-running", _crn_insert_before_running),
     ("cycle-renumber/insert-twice", _crn_insert_twice),

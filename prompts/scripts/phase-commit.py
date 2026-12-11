@@ -196,6 +196,9 @@ CLOSE_GATE_PHASES = ("07", "validate-quick-flow")
 # A tervezési fázisok, amelyekre külső review (PR / MR) kérhető: a záró commitjuk előtt az
 # `external-review-check.py can-close` dönt (a fázis kivonat-fájlja nélkül nem hív szolgáltatót).
 REVIEW_PHASES = ("02", "03a", "03b")
+# The phases with the `cycle` stage rule that may write the roadmap (closing their cycle's input items,
+# appending items for later cycles): a changed `specs/roadmap.md` is staged with them.
+ROADMAP_WRITERS = ("03a", "03b", "04", "05", "external-review", "quick-flow-1", "quick-flow-2")
 
 
 def git(args, cwd=None):
@@ -413,10 +416,16 @@ def stage_list(args, rule, cycle, root):
         paths = ["specs/roadmap.md"] + ([f"{c}/plugins"] + sources if args.cycle and args.phase == "01-repair" else [])
     elif rule == "cycle":
         paths = [c]
+        # a planning phase (and its external review's draft) closes the roadmap's input items of its cycle
+        # (`→ incorporated`) and appends items for later cycles: a changed roadmap goes with the phase
+        # (adam-demo: the review's draft commit left it behind, uncommitted)
+        if args.phase in ROADMAP_WRITERS and "specs/roadmap.md" in changed_paths(root):
+            paths.append("specs/roadmap.md")
     elif rule == "cycle+tmp":
         paths = [c]
         spec = root / c / "spec.md"
-        if spec.is_file() and re.search(r"\bTMP-\d{2}\b", spec.read_text(encoding="utf-8")):
+        if (spec.is_file() and re.search(r"\bTMP-\d{2}\b", spec.read_text(encoding="utf-8"))) \
+                or "specs/roadmap.md" in changed_paths(root):
             paths.append("specs/roadmap.md")
     elif rule == "cycle+roadmap":
         paths = [c, "specs/roadmap.md"]

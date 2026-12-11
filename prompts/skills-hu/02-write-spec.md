@@ -454,7 +454,7 @@ Ha az alábbiak bármelyike teljesül, **STOP — állj meg és ne lépj tovább
 
 A `<status:ready_for_plan>`-re váltás után **kötelező** git commit (`cycle-NN: 02-spec`) — az eljárást lásd a *Fázis-záró commit* szekcióban. Ne állítsd át a státuszt megerősítés nélkül.
 
-**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a `phase-commit.py` ezt a spec `TMP-NN` sorából maga méri, és a `specs/roadmap.md`-t is stage-eli — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri.
+**Ha a spec `TMP-NN` sort deklarál, a lezáró commit a roadmapot is viszi:** a `specs/roadmap.md` `## <sec:roadmap_removal_items>` táblájába felvett sor(ok) miatt a `phase-commit.py` ezt a spec `TMP-NN` sorából maga méri, és a `specs/roadmap.md`-t is stage-eli — a kivezetési tétel a létrehozás pillanatában, ugyanabban a commitban kerül a roadmapba, és a `--temp-only` kapu (`TMP4`) ezt méri. **A változott roadmap egyébként is a fázissal megy** — a ciklus egy bemeneti tételének lezárása (`→ beépítve`), egy későbbi ciklusnak hozzáfűzött tétel: a `phase-commit.py` a változott `specs/roadmap.md`-t stage-eli (a külső review piszkozat-commitjában is).
 
 <!-- INCLUDE:shared/write-boundary.md#wb-check -->
 

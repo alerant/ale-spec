@@ -54,7 +54,7 @@ Utána a feltételek — **egyetlen hívás**, a célfázist is ez adja (a skill
 python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle specs/<a ciklus mappája> --json
 ```
 
-- `exit 1` → **elutasítás**: az `error` szövegét szó szerint add tovább, és állj meg. Az ok lehet: quick-flow ciklus (a teljes folyamatra váltást ajánlja), nem GitHub / GitLab szolgáltató, verziókezelő nélküli projekt, nincs még piszkozat, a dokumentum már készre állítva, nyitott kérdés vagy feltevés, bukó zárókapu, már nyitott review, nyitott tétel az előző review kivonatában, a `HEAD` nem a ciklus ága, nincs `origin`, a távoli ciklus-ág előrébb jár. A javítás nem a te dolgod.
+- `exit 1` → **elutasítás**: az `error` szövegét szó szerint add tovább, és állj meg. Az ok lehet: quick-flow ciklus (a teljes folyamatra váltást ajánlja), nem GitHub / GitLab szolgáltató, verziókezelő nélküli projekt, nincs még piszkozat, a dokumentum már készre állítva, nyitott kérdés vagy feltevés, bukó zárókapu, már nyitott review, nyitott tétel az előző review kivonatában, a `HEAD` nem a ciklus ága, commit nélküli változás a ciklus mappáján és a roadmapon kívül, nincs `origin`, a távoli ciklus-ág előrébb jár. A javítás nem a te dolgod — **kivéve a commit nélküli változást:** ott a hibaszöveg után ajánld fel, hogy commitolod őket az aktuális ágon (ez az ajánlás; a tárgy `cycle-NN: munka a külső review előtt`), vagy félreteszed (`git stash`); a felhasználó igenjére tedd meg, és futtasd újra a `can-create`-et.
 - `exit 2` → **STOP**: a mérés nem futott le (a kiírt ok).
 - `exit 0` → a JSON mezői: `phase` (a célfázis: `02` · `03a` · `03b`), `subject` (`spec` | `plan`), `cycle_branch`, `review_branch`, `on_review_branch`, `previous` (az előző, lezárt review kivonat-fájlja és állapota, vagy `null`), `remote_has_cycle_branch`.
 
@@ -91,7 +91,7 @@ python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle spe
 
 ## 4. A kivonat-fájl
 
-A PR száma csak most ismert — a fájl most születik, ideiglenes név nélkül: `specs/<a ciklus mappája>/external-review/pr-<N>-<subject>.md`, ebből a sablonból (a **<field:f_er_previous>** mezőben a `previous`, ha van):
+A PR száma csak most ismert — a fájl most születik, ideiglenes név nélkül: `specs/<a ciklus mappája>/external-review/pr-<N>-<subject>.md`, ebből a sablonból (a **<field:f_er_previous>** mezőben a `previous`, ha van) — lehet, hogy az `external-review/` mappa még nem létezik: előbb hozd létre (`mkdir -p`):
 
 ```md
 <!-- INCLUDE:lang/external-review.md#kivonat-fejlec -->

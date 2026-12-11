@@ -438,7 +438,7 @@ def status(args, root, cycle):
         return 0, dict(info, case="b", text=ui("erc_st_self_merged", pr=x["pr"], url=url, author=pr["author"] or "?",
                                                 file=x["shown"]))
     if pr["state"] == "closed" and x["status"] != "er_rejected":
-        return 1, dict(info, case="b1", text=ui("erc_st_closed", pr=x["pr"], url=url,
+        return 1, dict(info, case="b1", text=ui("erc_st_closed", pr=x["pr"], url=url, clear=ui("pc_clear"),
                                                  cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
     if x["open"]:
         go = "" if head == x["branch"] else ui("erc_switch_review", branch=x["branch"])
@@ -446,10 +446,10 @@ def status(args, root, cycle):
                                                 file=x["shown"], branch=x["branch"], switch=go))
     new = [f for f in pr["feedback"] if f["id"] not in x["processed"]]
     if new:
-        return 1, dict(info, case="d", text=ui("erc_st_feedback", pr=x["pr"], url=url, n=len(new),
+        return 1, dict(info, case="d", text=ui("erc_st_feedback", pr=x["pr"], url=url, n=len(new), clear=ui("pc_clear"),
                                                 cmd=commands(f"/as-external-review-process pr: {x['pr']}")))
     if x["status"] == "er_rejected":
-        return 1, dict(info, case="d2", text=ui("erc_st_rejected", pr=x["pr"], url=url,
+        return 1, dict(info, case="d2", text=ui("erc_st_rejected", pr=x["pr"], url=url, clear=ui("pc_clear"),
                                                  create=commands("/as-external-review-create"),
                                                  abandon=commands(ui("erc_abandon_cmd"))))
     if pr["state"] == "open" and [w for w in pr["approvers"] if w != pr["author"]]:
@@ -500,6 +500,17 @@ def can_create(args, root, cycle):
     cycle_branch = REVIEW_SUFFIX_RE.sub("", head)
     if not head or name not in cycle_branch or (head != cycle_branch and not head.endswith("--review-" + phase)):
         raise Stop(1, ui("erc_cc_branch", head=head or "—", cycle=name))
+    # the branch switch takes the working tree along, and the draft's commit takes only the cycle's folder and
+    # the roadmap: any other uncommitted change would wander onto the review branch, outside the review
+    own = cycle.as_posix().rstrip("/") + "/"
+    r = run(["git", "status", "--porcelain", "--untracked-files=all"], cwd=root)
+    status = r.stdout if r is not None and r.returncode == 0 else ""
+    stray = sorted({ln[3:].split(" -> ")[-1].strip('"') for ln in status.splitlines() if ln.strip()}
+                   - {"specs/roadmap.md"})
+    stray = [p for p in stray if not p.startswith(own)]
+    if stray:
+        raise Stop(1, ui("erc_cc_uncommitted", files=", ".join(f"`{p}`" for p in stray[:10])
+                         + (" …" if len(stray) > 10 else ""), branch=head))
     review = f"{cycle_branch}--review-{phase}"
     remotes = (git(root, "remote") or "").split()
     if "origin" not in remotes:

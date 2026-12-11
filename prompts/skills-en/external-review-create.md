@@ -54,7 +54,7 @@ Then the conditions — **one call**, it also gives the target phase (the skill 
 python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle specs/<the folder of the cycle> --json
 ```
 
-- `exit 1` → **rejection**: pass on the text of `error` verbatim, and stop. The reason may be: a quick-flow cycle (it recommends switching to the full flow), a provider other than GitHub / GitLab, a project without version control, no draft yet, the document already set to done, an open question or assumption, a failing closing gate, an already open review, an open item in the digest of the previous review, `HEAD` not on the cycle branch, no `origin`, the remote cycle branch ahead. Fixing it is not your job.
+- `exit 1` → **rejection**: pass on the text of `error` verbatim, and stop. The reason may be: a quick-flow cycle (it recommends switching to the full flow), a provider other than GitHub / GitLab, a project without version control, no draft yet, the document already set to done, an open question or assumption, a failing closing gate, an already open review, an open item in the digest of the previous review, `HEAD` not on the cycle branch, uncommitted changes outside the cycle's folder and the roadmap, no `origin`, the remote cycle branch ahead. Fixing it is not your job — **except the uncommitted changes:** there, after the error text, offer to commit them on the current branch (the recommendation; the subject `cycle-NN: work before the external review`), or to set them aside (`git stash`); with the user's yes do it, and run `can-create` again.
 - `exit 2` → **STOP**: the measurement did not run (the reason printed).
 - `exit 0` → the fields of the JSON: `phase` (the target phase: `02` · `03a` · `03b`), `subject` (`spec` | `plan`), `cycle_branch`, `review_branch`, `on_review_branch`, `previous` (the digest file of the previous, closed review and its state, or `null`), `remote_has_cycle_branch`.
 
@@ -91,7 +91,7 @@ python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle spe
 
 ## 4. The digest file
 
-The number of the PR is known only now — the file is born now, without a temporary name: `specs/<the folder of the cycle>/external-review/pr-<N>-<subject>.md`, from this template (in the **<field:f_er_previous>** field the `previous`, if any):
+The number of the PR is known only now — the file is born now, without a temporary name: `specs/<the folder of the cycle>/external-review/pr-<N>-<subject>.md`, from this template (in the **<field:f_er_previous>** field the `previous`, if any) — the `external-review/` folder may not exist yet: create it first (`mkdir -p`):
 
 ```md
 <!-- INCLUDE:lang/external-review.md#kivonat-fejlec -->
