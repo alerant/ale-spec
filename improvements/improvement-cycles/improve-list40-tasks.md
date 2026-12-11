@@ -31,8 +31,8 @@
 - [x] `P1` — `phase-commit.py` (`external-review-start`, szűkített stage), `external-review-check.py` (`start`, `lock`, `target_phase`, a `close` őre), `cycle-status.py`, a `gh` / `glab` csonk, T0 esetek, a hozzá tartozó doksi-sorok
 - [x] `P2` — a két skill, az `external-review-input.md` blokk, a PR leírás-sablonja (hu/en), az end-to-end futás 6. ága, a hozzá tartozó doksi-sorok
   - [x] elfogadási próba: `E1`–`E7`, `E13`, `E15`
-- [ ] `P3` — `cycle-renumber.py` (a futó ciklus dokumentumai), az `add-cycle-before-current` 3. lépése, T0 esetek, doksi
-  - [ ] elfogadási próba: `E9`
+- [x] `P3` — `cycle-renumber.py` (a futó ciklus dokumentumai), az `add-cycle-before-current` 3. lépése, T0 esetek, doksi
+  - [x] elfogadási próba: `E9`
 - [ ] `P4` — `training-round.py` (a flow a ciklusból), a gyakorló validálás szövege, T0 esetek, doksi
   - [ ] elfogadási próba: `E10`, `E14`
 - [ ] `P5` — `validate-gate-check.py --pr-ready` (a DS23.2 is flow-szerint), a `09a` 1–2. szakasza és 3–5. kapuja, T0 esetek, doksi

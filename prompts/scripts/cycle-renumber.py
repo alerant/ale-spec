@@ -51,6 +51,14 @@ A `--dry-run` a tervet írja ki (a futó ciklus, régi → új mappa és ág, a 
 nélkül; a `--json` gépi alakban (`running`, `shifts`, `new_folder`, `log_row`, `pushed`,
 `worktrees`, `opened`).
 
+A futó ciklus dokumentumai (`--check-running`, `--dry-run`, `--json`: `running.docs`): teljes
+flow-ban a `spec.md`, a `plan.md` és a `tasks.md`, quick-flow-ban a `spec-plan.md` és a `tasks.md`,
+a státuszukkal — vagy *„még nincs — nem akadály”*. A futó ciklus bármely fázisban állhat
+(`01`–`08`): a beékelés feltételei között a fázisa nem szerepel, a hiányzó terv nem akadály; a
+kimenet ezt egy sorban ki is mondja (a skill az összevetéshez csak a meglévő dokumentumokat
+használja). A munkafából olvas, ha a futó ciklus ága van kivéve (vagy verziókezelés nélkül),
+különben a futó ciklus ágáról.
+
 Kilépő kódok: 0 = kész (vagy `--dry-run`) · 1 = megállás változás nélkül (a kimenet a teendővel),
 vagy az új ág nyitása bukott az átszámozás után (a kimenet megmondja, mi kész) · 2 = használati
 hiba.
@@ -193,6 +201,52 @@ def runtime_only(root, folder):
 
 
 # ── a fő menet ─────────────────────────────────────────────────────────────────
+STATUS_RX = None
+
+
+def running_docs(root, running, vcs):
+    """The running cycle's documents: [{"doc", "status"}] — `status` None: not there yet, which is never an
+    obstacle (the running cycle may stand in any phase). From the working tree when the running cycle's branch is
+    checked out (or without VCS), otherwise from its branch."""
+    global STATUS_RX
+    folder = running.get("folder")
+    if not folder:
+        return []
+    if STATUS_RX is None:
+        STATUS_RX = re.compile(r"\*\*" + re.escape(fld("f_status")) + r":\*\*[ \t]*(.+)")
+    names = ("spec-plan.md", "tasks.md") if cycle_ids.is_quick_flow(folder.split("/")[-1]) \
+        else ("spec.md", "plan.md", "tasks.md")
+    head = (out(["symbolic-ref", "--quiet", "--short", "HEAD"], root) or "").strip() if vcs else None
+    here = not vcs or head == running.get("branch")
+    docs = []
+    for name in names:
+        if here:
+            p = Path(root, folder, name)
+            try:
+                text = p.read_text(encoding="utf-8") if p.is_file() else None
+            except OSError:
+                text = None
+        else:
+            text = out(["show", f"{running.get('ref') or running.get('branch')}:{folder}/{name}"], root)
+        status = None
+        if text is not None:
+            m = STATUS_RX.search("\n".join(text.splitlines()[:25]))
+            status = re.sub(r"\s+", " ", m.group(1).replace("`", "")).strip() if m else "?"
+        docs.append({"doc": name, "status": status})
+    return docs
+
+
+def docs_lines(data):
+    """The printed lines of `running.docs`: one per document, then the sentence that the phase is no obstacle."""
+    docs = (data.get("running") or {}).get("docs") or []
+    if not docs:
+        return []
+    return ([ui("crn_docs_head")]
+            + [ui("crn_doc_row", doc=d["doc"], status=d["status"]) if d["status"] is not None
+               else ui("crn_doc_missing", doc=d["doc"]) for d in docs]
+            + [ui("crn_any_phase")])
+
+
 def emit(args, data, lines, code=0):
     if args.json:
         print(json.dumps(data, ensure_ascii=False, indent=2))
@@ -309,6 +363,7 @@ def plan(root, text, vcs, args):
             return data, ui("crn_no_running_novcs", names=", ".join(f"`{i['folder']}`" for i in active) or "—")
     rid = to_id(running["id"])
     data["running"] = {"folder": running["folder"], "branch": running["branch"], "id": fmt(rid)}
+    data["running"]["docs"] = running_docs(root, running, vcs)
     # the project's first cycle is always a full one — checked here, before anything moves
     if args.flow == "quick-flow":
         if CO.first_cycle_block(Path(root), argparse.Namespace(flow="quick-flow", bugfix=None)):
@@ -431,7 +486,7 @@ def main():
     warn = [ui("crn_uncommitted", files=", ".join(data["uncommitted"][:12])
                + (" …" if len(data["uncommitted"]) > 12 else ""))] if data.get("uncommitted") else []
     if args.check_running:
-        print("\n".join([ui("crn_check_running_ok", folder=data["running"]["folder"])] + warn))
+        print("\n".join([ui("crn_check_running_ok", folder=data["running"]["folder"])] + docs_lines(data) + warn))
         return 0
     threshold = to_id(data["threshold"])
     rows = cycle_ids.parse_log(run_log_text(root, vcs, data))
@@ -452,7 +507,7 @@ def main():
                         b=f" · `{s['from_branch']}` → `{s['to_branch']}`" if s["from_branch"] else ""))
     lines.append(ui("crn_new", folder=data["new_folder"]))
     if args.dry_run:
-        return emit(args, data, [ui("crn_dry")] + lines + warn)
+        return emit(args, data, [ui("crn_dry")] + lines + docs_lines(data) + warn)
 
     pushed, wt_notes = [], []
     if not vcs:

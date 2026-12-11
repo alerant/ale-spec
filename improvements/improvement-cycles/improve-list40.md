@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P2` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P3` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -464,6 +464,16 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   Célzott futás `tests/results/20261211T210653Z-targeted`: 679/679 zöld; a manifest elfogadva
   (`tests/results/20261211T210322Z-dev`, 144/144 — a skill-szövegek). Az e2e-ágat nem futtattam (a kör végi ciklus-próba
   méri élőben).
+- 2026-12-11 — `P3` kész: a `cycle-renumber.py` (`--check-running`, `--dry-run`, `--json`) kiírja a futó ciklus
+  dokumentumait a státuszukkal (`running.docs`; teljes flow-ban `spec.md` / `plan.md` / `tasks.md`, quick-flow-ban
+  `spec-plan.md` / `tasks.md`; a hiányzó *„még nincs — nem akadály”*) és a *„bármely fázisban állhat”* sort; a munkafából
+  olvas, ha a futó ág van kivéve, különben a futó ágról. Az `/as-add-cycle-before-current` 3. lépése csak a meglévő
+  dokumentumokkal vet össze, és kimondja: a hiányzó terv soha nem ok a megállásra (hu/en). Új T0:
+  `cycle-renumber/before-planning` (`E9`: a 2.7 lépéssora gyakorló scriptekkel, a futó ciklus a `02` végén és közepén,
+  teljes és quick-flow-val, végig `exit 0`); a hat `cycle-renumber` eset és a `plugin-run/teardown-once` zöld; a manifest
+  elfogadva (`tests/results/20261211T213318Z-dev`, 144/144). A termékszöveg-kapu egy döntés-azonosítót fogott a
+  kódkommentben — kivéve. Doksi: `skills-and-agents`, `alespec-sdlc`, `full-flow`, `troubleshooting` (új sor), a
+  könyvtár-leírás és a meta-prompt sorai.
 
 ## 8. Végrehajtási utasítás
 

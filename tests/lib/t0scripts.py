@@ -10610,6 +10610,72 @@ def _crn_running_cycle(ctx):
     return done(ctx, problems)
 
 
+def _crn_before_planning(ctx):
+    """E9 (L40-D9): a priority cycle before a running cycle that has no `plan.md` yet — at the end of `02` (the spec
+    committed, ready) and in the middle of `02` (the spec a draft, uncommitted), with the full flow and the quick-flow,
+    with the training scripts: the 2.7 steps (`--check-running`, `--dry-run`, the pre-suspend commit, the insertion,
+    the closing commit) all `exit 0`; the check and the dry run print the running cycle's documents, `plan.md` as
+    "not there yet — no obstacle" (`running.docs`: `status` null)."""
+    problems = []
+    tools = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    for mid in (False, True):
+        for quick in (False, True):
+            tag = ("mid-02" if mid else "end-02") + ("/quick-flow" if quick else "/full")
+            sub = ctx.workdir / tag.replace("/", "-")
+            sub.mkdir()
+            root = project(_Sub(ctx, sub), conventions(), files={
+                "specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0],
+                "docs-generated/system-overview.md": "# System overview\n"})
+            run = lambda name, *a: ctx.run([sys.executable, str(tools / name), *a], cwd=root, env=env,  # noqa: E731
+                                           stdin_devnull=True, timeout=120)
+            git(root, "switch", "-q", "-c", "feature/cycle-13-fut")
+            d = root / "specs" / "cycle-13-fut"
+            d.mkdir(parents=True)
+            status = "Piszkozat" if mid else "Tervezésre kész"
+            (d / "spec.md").write_text(f"# Spec\n\n**Státusz:** `{'Piszkozat' if mid else status}`\n\nx\n",
+                                       encoding="utf-8")
+            git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 02-spec")
+            if mid:
+                (d / "spec.md").write_text("# Spec\n\n**Státusz:** `Piszkozat`\n\nx\ny\n", encoding="utf-8")
+            flow = ["--flow", "quick-flow"] if quick else []
+            steps = []
+            r = run("cycle-renumber.py", "--check-running")
+            text = r.stdout + r.stderr
+            steps.append(("check-running", r, "plan.md" in text and ("nem akadály" in text or "no obstacle" in text)))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--dry-run", "--json")
+            try:
+                docs = {x["doc"]: x["status"] for x in json.loads(r.stdout)["running"]["docs"]}
+            except (ValueError, KeyError, TypeError):
+                docs = {}
+            steps.append(("dry-run", r, docs.get("plan.md", "missing") is None and docs.get("spec.md") == status))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--dry-run")
+            text = r.stdout + r.stderr
+            steps.append(("dry-run text", r, "plan.md" in text and ("nem akadály" in text or "no obstacle" in text)))
+            if mid:
+                r = run("phase-commit.py", "--phase", "report-bug-presuspend", "--cycle", "specs/cycle-13-fut",
+                        "--message", "cycle-13: 02-spec — felfüggesztés előtt")
+                steps.append(("pre-suspend commit", r, True))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--json")
+            try:
+                new = json.loads(r.stdout).get("new_folder") or ""
+            except ValueError:
+                new = ""
+            steps.append(("insert", r, bool(new)))
+            if new and r.returncode == 0:
+                (root / new).mkdir(parents=True, exist_ok=True)
+                (root / new / "cycle-design-input.md").write_text("# Input\n\nhotfix\n", encoding="utf-8")
+                r = run("phase-commit.py", "--phase", "add-cycle-before-current", "--cycle", new, "--no-close")
+                steps.append(("closing commit", r, True))
+            for name, r, ok in steps:
+                if r.returncode != 0 or not ok:
+                    problems.append(f"{tag} {name}: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+                    break
+    return done(ctx, problems)
+
+
 def _rmerge_renumbered(ctx):
     """The three versions of the sync after renumbering: the common ancestor with the old numbering, the cycle branch and the main branch
     with the log (on the main branch with the closed section of the cycle moved ahead) → without conflict, by number."""
@@ -12534,6 +12600,7 @@ CASES = [
     ("cycle-renumber/insert-twice", _crn_insert_twice),
     ("cycle-renumber/stops", _crn_stops),
     ("cycle-renumber/running-cycle", _crn_running_cycle),
+    ("cycle-renumber/before-planning", _crn_before_planning),
     ("cycle-renumber/guards-and-titles", _crn_guards_and_titles),
     ("roadmap-merge/renumbered", _rmerge_renumbered),
     ("write-scope-check/renumbered-base", _wsc_renumbered_base),
