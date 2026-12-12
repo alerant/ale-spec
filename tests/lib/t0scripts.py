@@ -1408,7 +1408,8 @@ def _vg_pr_ready_repo(ctx, quick, marker="cycle-01"):
     done_ = "**Státusz:** `Kész`\n"
     (c / "tasks.md").write_text("# Taskok\n\n" + done_ + "\n- [x] T001 — kész\n", encoding="utf-8")
     if quick:
-        (c / "spec-plan.md").write_text("# Spec-plan\n\n" + done_, encoding="utf-8")
+        # the quick-flow's approved spec-plan stays `Task írásra kész`: the validation writes `Kész` into tasks.md only
+        (c / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Task írásra kész`\n", encoding="utf-8")
         (c / "spec.md").unlink(missing_ok=True)
         (root / "docs-generated").mkdir(exist_ok=True)
         (root / "docs-generated" / "README.md").write_text("# Docs\n\n- `a.md` — A\n", encoding="utf-8")
@@ -1427,7 +1428,9 @@ def _vg_pr_ready(ctx):
     """E11 (L40-D11): `validate-gate-check.py --pr-ready` — a finished quick-flow cycle (no `doc-sync-plan.md`, no
     `08`) `exit 0`, without `/as-doc-sync`; the same with a failed DS22 (the page's marker not bumped) `exit 1` with
     `/as-validate-quick-flow`; a commit carrying code and `tasks.md` after the green round `exit 1` with
-    `/as-validate-quick-flow`; a full cycle without `doc-sync-plan.md` `exit 1` with `/as-doc-sync`."""
+    `/as-validate-quick-flow`; a full cycle without `doc-sync-plan.md` `exit 1` with `/as-doc-sync`; a quick-flow
+    `spec-plan.md` still in draft `exit 1` (the approved `Task írásra kész` passes — the validation writes `Kész`
+    into `tasks.md` only)."""
     problems = []
     gate = lambda root: script(ctx, "validate-gate-check.py", FR_CYCLE, "--pr-ready", cwd=root)  # noqa: E731
     root = _vg_pr_ready_repo(ctx, quick=True)
@@ -1446,6 +1449,13 @@ def _vg_pr_ready(ctx):
     root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=True, marker="cycle-00")
     r = gate(root)
     expect(r, 1, "/as-validate-quick-flow", problems=problems, label="quick-flow, DS22 failed")
+    sub = ctx.workdir / "draft"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=True)
+    (root / FR_CYCLE / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Piszkozat`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "piszkozat")
+    r = gate(root)
+    expect(r, 1, "spec-plan.md", problems=problems, label="quick-flow, spec-plan.md in draft")
     sub = ctx.workdir / "full"
     sub.mkdir()
     root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=False)

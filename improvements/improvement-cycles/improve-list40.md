@@ -504,6 +504,16 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   `--flow`-ja más script, helyes), a `09a`-ban nincs quick-flow `08`-ra küldés, a review-ról nincs *„csak a diff”*.
   `E8`: `lang-parity-check.py` (alap és `--strict`), `docs-tree-check.py`, `product-text-check.py --check` zöld. A kör
   összefoglalója a `meta-improve-history-hu.md`-ben.
+- 2026-12-12 — a kör keretteszte zöld (`tests/results/20261211T215748Z-targeted`, 690/690). A ciklus-próba
+  (Copilot + `claude-haiku-5.5`, `alerant/ale-spec-test`; a döntés a kör elején már megvolt, ezért kérdés nélkül) a
+  bugfix ciklus PR-jénél valódi hibát fogott a `P5`-ben: a `--pr-ready` quick-flow-ban a `spec-plan.md`-től is `Kész`-t
+  várt, de a quick-flow validálása csak a `tasks.md`-be írja a `Kész`-t, a jóváhagyott `spec-plan.md` `Task írásra
+  kész` marad (a validálás belépője is ezt a kettőt fogadja el). A T0-eset fixture-je ugyanezt a hibás feltevést tette,
+  ezért nem fogta meg. Javítás (`fix` commit, a `P5` mintájára): a `spec-plan.md`-re a `Task írásra kész` vagy a `Kész`
+  elfogadott; a fixture a valós állapotot írja, és új al-eset méri, hogy a piszkozat `spec-plan.md` `exit 1`; a `09a`
+  (hu/en), a `quality-gates` (hu/en) és a könyvtár-leírás mondata igazítva. A `validate-gate-check`, `pr-round` és
+  `pr-open-single-push` 37 esete zöld; manifest elfogadva (`tests/results/20261212T014713Z-dev`, 144/144). A
+  javított keretet a próba-projektbe újratelepítettem, és a próba onnan ment tovább.
 
 ## 8. Végrehajtási utasítás
 

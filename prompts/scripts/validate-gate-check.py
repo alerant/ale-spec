@@ -1729,10 +1729,16 @@ def check_pr_ready(cycle, args):
     docs = ("spec-plan.md", "tasks.md") if quick else ("spec.md", "plan.md", "tasks.md")
     for doc in docs:
         done_, value = _status_done(cycle / doc)
+        want = st("done")
+        if doc == "spec-plan.md":
+            # the quick-flow's validation writes `done` into `tasks.md` only: the approved `spec-plan.md` stays
+            # `ready_for_tasks` (the entry of the validation accepts the same two values)
+            done_ = done_ or bool(value and value.startswith(st("ready_for_tasks").lower()))
+            want = f"{st('ready_for_tasks')} / {st('done')}"
         if done_:
             rep.ok(ui("vg_pr_doc_done", doc=doc))
         else:
-            rep.bad(ui("vg_pr_doc_not_done", doc=doc, value=value or "—", done=st("done"), cmd=validate_cmd))
+            rep.bad(ui("vg_pr_doc_not_done", doc=doc, value=value or "—", done=want, cmd=validate_cmd))
     tasks = read(cycle / "tasks.md") or ""
     if "[validate-loop]" in tasks:
         rep.bad(ui("vg_pr_validate_loop", cmd=validate_cmd))
