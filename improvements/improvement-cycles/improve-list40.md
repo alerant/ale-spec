@@ -1,6 +1,6 @@
 # `list40` — Külső review: a PR a teljes dokumentumot mutassa; a gyakorló labor három hibája
 
-> **Állapot:** `Végrehajtás alatt` (2026-12-11) — `P1`–`P6` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
+> **Állapot:** `Végrehajtás kész` (2026-12-12) — `P1`–`P6` kész; külső review: levétel a ciklus ágáról, plusz a labor három hibája
 > **Branch:** `improve-list40`
 >
 > A kör célja a Felhasználó szavaival (2026-12-11): *„Az a gond, hogy mikor megnyitja a pr branch-et, és arra feladja a
@@ -514,6 +514,14 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   (hu/en), a `quality-gates` (hu/en) és a könyvtár-leírás mondata igazítva. A `validate-gate-check`, `pr-round` és
   `pr-open-single-push` 37 esete zöld; manifest elfogadva (`tests/results/20261212T014713Z-dev`, 144/144). A
   javított keretet a próba-projektbe újratelepítettem, és a próba onnan ment tovább.
+- 2026-12-12 — a ciklus-próba kész (a protokoll: `improve-list40-notes.md`): a hét lépés végig, 65 sor, 262 perc
+  ágensidő, 4 ciklus + 1 bugfix, 7 PR beolvasztva. Öt megállásból egy a kör hibája volt (a fenti `P5`-javítás); a
+  többi a termék helyes megállása (be nem olvasztott beállítás, jóváhagyás nélküli review-zárás, a Haiku formázási
+  hibája utáni felfüggesztés, kétszer a felfüggesztett ciklus szinkronizálása) — a forgatókönyv pótolta a hiányzó
+  felhasználói lépéseket. Élőben mérve: a levétel és a teljes dokumentum a PR-ben (spec +269/−0, terv +1330/−0), a
+  beékelés terv nélküli futó ciklus elé, a `--pr-ready` mindkét flow-ban. A repó alaphelyzetben, a klón törölve.
+- 2026-12-12 — a javítás utáni keretteszt zöld: `tests/results/20261212T015142Z-targeted` (690/690, T0 — a kör
+  diffjének célzott esetei). **Végrehajtás kész.**
 
 ## 8. Végrehajtási utasítás
 
