@@ -216,9 +216,20 @@ def catch_up_missed(rnd):
 
 # ── run ─────────────────────────────────────────────────────────────────────────
 
+def cycle_flow(cycle):
+    """The cycle's flow, like `plugin-run.py`: `spec-plan.md` and no `plan.md` → `quick-flow`, otherwise `full`."""
+    return "quick-flow" if (cycle / "spec-plan.md").is_file() and not (cycle / "plan.md").is_file() else "full"
+
+
 def cmd_run(a):
     cycle, folder = Path(a.cycle), a.folder
-    quick_flow = a.flow == "quick-flow"
+    flow = cycle_flow(cycle)
+    if a.flow and a.flow != flow:
+        # the flow comes from the cycle; a contradicting switch is a wrong call, not a choice
+        print(ui("trr_flow_mismatch", given=a.flow, flow=flow, cycle=a.cycle), file=sys.stderr)
+        return 2
+    a.flow = flow
+    quick_flow = flow == "quick-flow"
     state_path = None
     if a.after_scan:
         rds = round_dirs(cycle, folder)
@@ -708,7 +719,8 @@ def main(argv=None):
     common.add_argument("--folder", default="validate")
     r = sub.add_parser("run", parents=[common])
     r.add_argument("--type", choices=("full", "quick", "support"), default="full")
-    r.add_argument("--flow", choices=("full", "quick-flow"), default="full")
+    r.add_argument("--flow", choices=("full", "quick-flow"), default=None,
+                   help=ui("trr_h_flow"))
     r.add_argument("--only", action="append", default=[])
     r.add_argument("--category", action="append", default=[])
     r.add_argument("--exclude", action="append", default=[])

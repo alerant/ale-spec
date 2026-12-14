@@ -113,6 +113,7 @@ import os
 import re
 import subprocess
 import sys
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -844,7 +845,10 @@ def report(state, args, root, pdir, cdir=None):
 def check_one(inst, root):
     """(answer) — the `action: check` of one `command` instance in a temporary folder."""
     tmp = Path(tempfile.mkdtemp(prefix="alespec-check-"))
-    data, _ = run_one(inst, "check", tmp, root, None, None)
+    try:
+        data, _ = run_one(inst, "check", tmp, root, None, None)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)     # the check's answer is read; the folder would pile up in /tmp
     return data
 
 

@@ -1098,7 +1098,8 @@ def _plugin_detect_fallback(ctx):
             (root / "sonar-project.properties").write_text(props, encoding="utf-8")
         ans = {"identifier": "SQ", "host": "sonar.corp.example"}
         r = alespec(ctx, root, "plugin", "setup", "sonar-remote", "--answers",
-                    str(_answers_file(ctx, f"fb-{sub}", ans)), "--yes", "--no-check")
+                    str(_answers_file(ctx, f"fb-{sub}", ans)), "--yes", "--no-check",
+                    env={"ALESPEC_NO_URL_PROBE": "1"})   # the fake host is never probed: DNS may hang for minutes
         expect(r, 0, problems=problems, label=f"setup ({sub})")
         name = next((d.name for d in sorted((root / ".alespec-plugins" / "instance").glob("*-sonar-remote"))), None)
         got = _cfg(root, name).get("plugin_settings", {}).get("project_key") if name else None

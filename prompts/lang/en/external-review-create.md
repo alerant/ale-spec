@@ -15,7 +15,7 @@ The title of the PR: `cycle-NN: <spec | plan> review (<02 | 03b>)`.
 <!-- ANCHOR:pr-leiras -->
 ## External review — <spec | the whole plan (code plan + test plan)>, cycle-NN
 
-This PR sends the **draft** of `<spec.md | plan.md>` for review before the phase closes. The target of the PR is the cycle branch (`<the cycle branch>`), the review branch (`<the review branch>`) carries the draft.
+This PR sends the **draft** of `<spec.md | plan.md>` for review before the phase closes. The target of the PR is the cycle branch (`<the cycle branch>`), the review branch (`<the review branch>`) carries the draft. The document shows **as a new file, whole**: for the review it was taken off the cycle branch, so you look at all of it, not only the latest change.
 
 **What to look at:** <spec: the business behavior, the acceptance criteria (`DoD-NN`) and the test specification | plan: the planned changes, the affected components, the risks and the decisions; the test scenarios, the test data sheets and the machine run table>.
 
@@ -26,6 +26,8 @@ This PR sends the **draft** of `<spec.md | plan.md>` for review before the phase
 If the draft cannot be accepted like this, close the PR without merging, and give the reason in a comment.
 <!-- ANCHOR:zaro-uzenet -->
 *"The external review is open: <the URL of the PR / MR> (#<N>), the review branch `<the review branch>` → the cycle branch `<the cycle branch>`. The result file: `specs/<the cycle folder>/<spec | plan>-pr-result-<N>.md` (Waiting), the status of `<spec.md | plan.md>`: `<status:under_review>`; commit: `<sha>`.*
+
+*For the review there is no `<spec.md | plan.md>` on the cycle branch: it lives on the review branch (that is why the PR shows it whole), and the merge brings it back.*
 
 *From now on the cycle is locked: no other command runs in it until the round closes — only processing the review moves it on (or abandoning the cycle).*
 

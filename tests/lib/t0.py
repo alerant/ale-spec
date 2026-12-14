@@ -1065,7 +1065,10 @@ def training_content_problems(stem, text, src_text, normal=None):
         for bad in ("training-round.py fix-begin", "training-round.py fix-end"):
             if bad in src_text:
                 p.append(f"left in: `{bad}` (the training quick-flow validation does not fix)")
-        for n in ("training-round.py run", "--type full", "--flow quick-flow", "training-round.py close",
+        # the flow comes from the cycle: the text prescribes no `--flow` (L40-D10, E14)
+        if "--flow quick-flow" in text:
+            p.append("left in: `--flow quick-flow` (the round runner knows the flow from the cycle)")
+        for n in ("training-round.py run", "--type full", "--category <", "training-round.py close",
                   "training-round.py accept", "failed-validation.py next", "--result stop",
                   "phase-commit.py --phase validate-quick-flow"):
             if n not in text:
@@ -1088,7 +1091,9 @@ def training_content_problems(stem, text, src_text, normal=None):
         if stem == "07-validate":
             need += ["phase-commit.py --phase 07"]
         else:
-            need += ["--flow quick-flow", "phase-commit.py --phase validate-quick-flow"]
+            need += ["--category <", "phase-commit.py --phase validate-quick-flow"]
+            if "--flow quick-flow" in text:
+                p.append("left in: `--flow quick-flow` (the round runner knows the flow from the cycle)")
         for n in need:
             if n not in text:
                 p.append(f"missing: `{n}`")

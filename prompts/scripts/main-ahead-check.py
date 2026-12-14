@@ -49,7 +49,10 @@ LLM nélkül, egyetlen hívással. Hét vizsgálat, ebben a sorrendben:
      kivételével; az `as-report-bug`-én is; a tervezési fázis csak a saját tárgya review-jánál
      megy át — `lock --phase`): élő review (eredményfájl, review-ág
      vagy `PR feldolgozás alatt` státusz) → `exit 1` a PR-rel és a process parancsával
-     (`external-review-check.py lock`, szolgáltató-hívás nélkül). CI-ben elmarad;
+     (`external-review-check.py lock`, szolgáltató-hívás nélkül); eredményfájl nélkül a
+     félbemaradt kérés (a dokumentum a levétel commitjával már lekerült a ciklus ágáról)
+     minden parancsot megállít, a tárgy fázisát is, az `/as-external-review-create`
+     újrahívásával. CI-ben elmarad;
   4b. csak a `02` / `03a` / `03b` belépőjén (a skill nevéből): a tárgy (spec · a teljes terv)
      külső review-ja — `external-review-check.py status --phase <fázis>`, szolgáltató-hívás
      nélkül: eredményfájl nélkül, vagy lezárt kör mellett kimenet nélkül tovább; élő review

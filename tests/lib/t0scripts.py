@@ -1400,6 +1400,72 @@ def _fr_quick_flow(ctx):
     return done(ctx, problems)
 
 
+def _vg_pr_ready_repo(ctx, quick, marker="cycle-01"):
+    """A finished cycle on its branch (`_fr_repo`): the documents `Kész`, a green round with its review, and — for the
+    quick-flow — the narrow doc-sync's `docs-generated/` page with the cycle's marker, committed on the branch."""
+    root = _fr_repo(ctx, quick=quick)
+    c = root / FR_CYCLE
+    done_ = "**Státusz:** `Kész`\n"
+    (c / "tasks.md").write_text("# Taskok\n\n" + done_ + "\n- [x] T001 — kész\n", encoding="utf-8")
+    if quick:
+        # the quick-flow's approved spec-plan stays `Task írásra kész`: the validation writes `Kész` into tasks.md only
+        (c / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Task írásra kész`\n", encoding="utf-8")
+        (c / "spec.md").unlink(missing_ok=True)
+        (root / "docs-generated").mkdir(exist_ok=True)
+        (root / "docs-generated" / "README.md").write_text("# Docs\n\n- `a.md` — A\n", encoding="utf-8")
+        (root / "docs-generated" / "a.md").write_text(f"# A\n\n**Utolsó frissítés:** {marker}\n", encoding="utf-8")
+    else:
+        (c / "spec.md").write_text("# Spec\n\n" + done_, encoding="utf-8")
+        (c / "plan.md").write_text("# Terv\n\n" + done_ + "**Telepítést érint:** nem — könyvtár\n", encoding="utf-8")
+    rd = c / "test-report" / "validate" / "round-01"
+    (rd / "code-review.md").write_text("# Review\n\n**Státusz:** `Review kész`\n\n## Must fix\n\nNincs.\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "cycle-01: kész")
+    return root
+
+
+def _vg_pr_ready(ctx):
+    """E11 (L40-D11): `validate-gate-check.py --pr-ready` — a finished quick-flow cycle (no `doc-sync-plan.md`, no
+    `08`) `exit 0`, without `/as-doc-sync`; the same with a failed DS22 (the page's marker not bumped) `exit 1` with
+    `/as-validate-quick-flow`; a commit carrying code and `tasks.md` after the green round `exit 1` with
+    `/as-validate-quick-flow`; a full cycle without `doc-sync-plan.md` `exit 1` with `/as-doc-sync`; a quick-flow
+    `spec-plan.md` still in draft `exit 1` (the approved `Task írásra kész` passes — the validation writes `Kész`
+    into `tasks.md` only)."""
+    problems = []
+    gate = lambda root: script(ctx, "validate-gate-check.py", FR_CYCLE, "--pr-ready", cwd=root)  # noqa: E731
+    root = _vg_pr_ready_repo(ctx, quick=True)
+    r = gate(root)
+    expect(r, 0, problems=problems, label="quick-flow, finished")
+    if "/as-doc-sync" in r.stdout + r.stderr:
+        problems.append("quick-flow: the output asks for `/as-doc-sync`")
+    _fr_commit(root, "src/a.py", "A = 9\n", "kód a validálás után")
+    (root / FR_CYCLE / "tasks.md").write_text((root / FR_CYCLE / "tasks.md").read_text(encoding="utf-8") + "- [x] T002\n",
+                                             encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "kód és tasks.md")
+    r = gate(root)
+    expect(r, 1, "/as-validate-quick-flow", problems=problems, label="quick-flow, code after the green round")
+    sub = ctx.workdir / "ds22"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=True, marker="cycle-00")
+    r = gate(root)
+    expect(r, 1, "/as-validate-quick-flow", problems=problems, label="quick-flow, DS22 failed")
+    sub = ctx.workdir / "draft"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=True)
+    (root / FR_CYCLE / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Piszkozat`\n", encoding="utf-8")
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "piszkozat")
+    r = gate(root)
+    expect(r, 1, "spec-plan.md", problems=problems, label="quick-flow, spec-plan.md in draft")
+    sub = ctx.workdir / "full"
+    sub.mkdir()
+    root = _vg_pr_ready_repo(_Sub(ctx, sub), quick=False)
+    (root / FR_CYCLE / "doc-sync-plan.md").unlink()
+    git(root, "add", "-A"); git(root, "commit", "-q", "-m", "nincs doc-sync terv")
+    r = gate(root)
+    expect(r, 1, "/as-doc-sync", problems=problems, label="full flow, no doc-sync-plan.md")
+    return done(ctx, problems)
+
+
 def _fr_skip_framework_files(ctx):
     """After the green round only the framework's files change — a reinstall (`.ci/x.sh` with the
     registry, an `.alespec-env/` file) and a `conventions.md` line → `skip` and `fresh`
@@ -6055,10 +6121,11 @@ def _pcm_spec_gate_stamp(ctx):
     return done(ctx, problems)
 
 def _pcm_roadmap_with_planning(ctx):
-    """A planning phase closes its cycle's input items on the roadmap (`[ ]` → `[x] … → incorporated`): the
-    external review's draft commit (on the review branch) and the `02` close stage the changed `specs/roadmap.md`
-    (adam-demo: the review's draft commit left it behind, uncommitted); with an unchanged roadmap the commit holds
-    only the cycle's folder."""
+    """A planning phase closes its cycle's input items on the roadmap (`[ ]` → `[x] … → incorporated`): the `02`
+    close stages the changed `specs/roadmap.md`; the external review's commit on the review branch does NOT —
+    under review only the document changes, a roadmap change is `exit 1` without a commit, with the file (L40-D5);
+    with the roadmap restored the review commit holds only the document; with an unchanged roadmap the `02`
+    commit holds only the cycle's folder."""
     problems = []
     root, c = _pcm_repo(ctx)
     rm = root / "specs" / "roadmap.md"
@@ -6076,15 +6143,24 @@ def _pcm_roadmap_with_planning(ctx):
                                           encoding="utf-8")
 
     git(root, "switch", "-q", "-c", "feature/cycle-01-x--review-02")
-    for item, args in (("a", ("--phase", "external-review", "--review-of", "02")), ("b", ("--phase", "02", "--no-close"))):
-        if item == "b":
-            git(root, "switch", "-q", "feature/cycle-01-x")
-        close_item(item)
-        r = _pcm(ctx, root, *args, "--cycle", c)
-        dirty = git(root, "status", "--porcelain").stdout.strip()
-        if r.returncode != 0 or "specs/roadmap.md" not in committed() or dirty:
-            problems.append(f"{args[1]}: rc={r.returncode} committed={sorted(committed())} dirty={dirty!r} — "
-                            f"{(r.stdout + r.stderr).strip()[-240:]}")
+    close_item("a")
+    head = git(root, "rev-parse", "HEAD").stdout.strip()
+    r = _pcm(ctx, root, "--phase", "external-review", "--review-of", "02", "--cycle", c)
+    out = r.stdout + r.stderr
+    if r.returncode != 1 or "specs/roadmap.md" not in out or git(root, "rev-parse", "HEAD").stdout.strip() != head:
+        problems.append(f"external-review with a roadmap change: rc={r.returncode} — {out.strip()[-240:]}")
+    git(root, "checkout", "-q", "--", "specs/roadmap.md")
+    r = _pcm(ctx, root, "--phase", "external-review", "--review-of", "02", "--cycle", c)
+    if r.returncode != 0 or "specs/roadmap.md" in committed() or f"{c}/spec.md" not in committed():
+        problems.append(f"external-review, roadmap restored: rc={r.returncode} {sorted(committed())} — "
+                        f"{(r.stdout + r.stderr).strip()[-240:]}")
+    git(root, "switch", "-q", "feature/cycle-01-x")
+    close_item("b")
+    r = _pcm(ctx, root, "--phase", "02", "--no-close", "--cycle", c)
+    dirty = git(root, "status", "--porcelain").stdout.strip()
+    if r.returncode != 0 or "specs/roadmap.md" not in committed() or dirty:
+        problems.append(f"02: rc={r.returncode} committed={sorted(committed())} dirty={dirty!r} — "
+                        f"{(r.stdout + r.stderr).strip()[-240:]}")
     (root / c / "spec.md").write_text((root / c / "spec.md").read_text(encoding="utf-8") + "y\n", encoding="utf-8")
     r = _pcm(ctx, root, "--phase", "02", "--no-close", "--cycle", c)
     if r.returncode != 0 or "specs/roadmap.md" in committed():
@@ -10600,6 +10676,72 @@ def _crn_running_cycle(ctx):
     return done(ctx, problems)
 
 
+def _crn_before_planning(ctx):
+    """E9 (L40-D9): a priority cycle before a running cycle that has no `plan.md` yet — at the end of `02` (the spec
+    committed, ready) and in the middle of `02` (the spec a draft, uncommitted), with the full flow and the quick-flow,
+    with the training scripts: the 2.7 steps (`--check-running`, `--dry-run`, the pre-suspend commit, the insertion,
+    the closing commit) all `exit 0`; the check and the dry run print the running cycle's documents, `plan.md` as
+    "not there yet — no obstacle" (`running.docs`: `status` null)."""
+    problems = []
+    tools = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    for mid in (False, True):
+        for quick in (False, True):
+            tag = ("mid-02" if mid else "end-02") + ("/quick-flow" if quick else "/full")
+            sub = ctx.workdir / tag.replace("/", "-")
+            sub.mkdir()
+            root = project(_Sub(ctx, sub), conventions(), files={
+                "specs/roadmap.md": RN_ROADMAP.split("## Cycle 14")[0],
+                "docs-generated/system-overview.md": "# System overview\n"})
+            run = lambda name, *a: ctx.run([sys.executable, str(tools / name), *a], cwd=root, env=env,  # noqa: E731
+                                           stdin_devnull=True, timeout=120)
+            git(root, "switch", "-q", "-c", "feature/cycle-13-fut")
+            d = root / "specs" / "cycle-13-fut"
+            d.mkdir(parents=True)
+            status = "Piszkozat" if mid else "Tervezésre kész"
+            (d / "spec.md").write_text(f"# Spec\n\n**Státusz:** `{'Piszkozat' if mid else status}`\n\nx\n",
+                                       encoding="utf-8")
+            git(root, "add", "-A"); git(root, "commit", "-q", "-m", "cycle-13: 02-spec")
+            if mid:
+                (d / "spec.md").write_text("# Spec\n\n**Státusz:** `Piszkozat`\n\nx\ny\n", encoding="utf-8")
+            flow = ["--flow", "quick-flow"] if quick else []
+            steps = []
+            r = run("cycle-renumber.py", "--check-running")
+            text = r.stdout + r.stderr
+            steps.append(("check-running", r, "plan.md" in text and ("nem akadály" in text or "no obstacle" in text)))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--dry-run", "--json")
+            try:
+                docs = {x["doc"]: x["status"] for x in json.loads(r.stdout)["running"]["docs"]}
+            except (ValueError, KeyError, TypeError):
+                docs = {}
+            steps.append(("dry-run", r, docs.get("plan.md", "missing") is None and docs.get("spec.md") == status))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--dry-run")
+            text = r.stdout + r.stderr
+            steps.append(("dry-run text", r, "plan.md" in text and ("nem akadály" in text or "no obstacle" in text)))
+            if mid:
+                r = run("phase-commit.py", "--phase", "report-bug-presuspend", "--cycle", "specs/cycle-13-fut",
+                        "--message", "cycle-13: 02-spec — felfüggesztés előtt")
+                steps.append(("pre-suspend commit", r, True))
+            r = run("cycle-renumber.py", "--insert", "hotfix", *flow, "--json")
+            try:
+                new = json.loads(r.stdout).get("new_folder") or ""
+            except ValueError:
+                new = ""
+            steps.append(("insert", r, bool(new)))
+            if new and r.returncode == 0:
+                (root / new).mkdir(parents=True, exist_ok=True)
+                (root / new / "cycle-design-input.md").write_text("# Input\n\nhotfix\n", encoding="utf-8")
+                r = run("phase-commit.py", "--phase", "add-cycle-before-current", "--cycle", new, "--no-close")
+                steps.append(("closing commit", r, True))
+            for name, r, ok in steps:
+                if r.returncode != 0 or not ok:
+                    problems.append(f"{tag} {name}: rc={r.returncode} — {(r.stdout + r.stderr).strip()[-300:]}")
+                    break
+    return done(ctx, problems)
+
+
 def _rmerge_renumbered(ctx):
     """The three versions of the sync after renumbering: the common ancestor with the old numbering, the cycle branch and the main branch
     with the log (on the main branch with the closed section of the cycle moved ahead) → without conflict, by number."""
@@ -11285,17 +11427,15 @@ def _er_result_name(phase, pr):
 
 
 def _er_create(ctx, root, path, provider, phase="02", pr=1, previous="—"):
-    """The mechanical steps of `create`: from the cycle branch the review branch, the document
-    `PR feldolgozás alatt`, the draft's commit, push, PR, the result file's header in the cycle folder."""
+    """The mechanical steps of `create`: `start` (the removal's commit on the cycle branch, its push, the review
+    branch, the document `PR feldolgozás alatt` and its commit), push, PR, the result file's header in the cycle
+    folder."""
     base = git(root, "symbolic-ref", "--short", "HEAD").stdout.strip()
     review = f"{base}--review-{phase}"
-    git(root, "switch", "-q", "-c", review)
+    r = _er_run(ctx, root, path, "start", "--json")
+    if r.returncode != 0 or _er_json(r).get("review_branch") != review:
+        raise RuntimeError(f"start: rc={r.returncode} {r.stdout[-600:]} {r.stderr[-300:]}")
     cyc = root / ER_CYCLE
-    doc = cyc / ("spec.md" if phase == "02" else "plan.md")
-    _er_status_line(doc, "PR feldolgozás alatt")
-    doc.write_text(doc.read_text(encoding="utf-8") + f"\nPiszkozat-mondat a review-hoz ({pr}).\n", encoding="utf-8")
-    git(root, "commit", "-q", "-am", f"cycle-01: {phase}-review")
-    git(root, "push", "-q", "origin", base)
     git(root, "push", "-q", "-u", "origin", review)
     if provider == "GitHub":
         r = _er_tool(root, path, provider, "pr", "create", "--base", base, "--head", review, "--title", "review",
@@ -11519,6 +11659,7 @@ def _er_rejected(provider):
         if data.get("phase") != "02" or (data.get("previous") or {}).get("file") != "spec-pr-result-1.md":
             problems.append(f"can-create after the rejection: {data}")
         r, review2, _, res2 = _er_create(ctx, root, path, provider, pr=2, previous="`spec-pr-result-1.md` (Elutasítva)")
+        _er_whole(root, base, review2, f"{ER_CYCLE}/spec.md", problems, "the second request after the rejection")
         _er_act(root, path, provider, "approve", n=2)
         expect(run_("close", "--pr", "2"), 0, problems=problems, label="close of the second PR")
         expect(run_("can-close", "--phase", "02"), 0, problems=problems, label="can-close: Elutasítva + Elfogadva")
@@ -11694,6 +11835,268 @@ def _er_phase_03b(ctx):
     _er_close_doc(cyc, "03b")
     expect(run_("can-close", "--phase", "03b"), 0, problems=problems, label="can-close 03b")
     return done(ctx, problems)
+
+
+def _er_numstat(root, base, review, rel):
+    """(added, deleted) lines of `rel` in the PR's three-way diff (`git diff --numstat base...review`), or None."""
+    for line in git(root, "diff", "--numstat", f"{base}...{review}").stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3 and parts[2] == rel:
+            return int(parts[0]), int(parts[1])
+    return None
+
+
+def _er_whole(root, base, review, rel, problems, label):
+    """The PR's diff is the whole document, as a new file: every line added, none deleted."""
+    lines = len(git(root, "show", f"{review}:{rel}").stdout.splitlines())
+    got = _er_numstat(root, base, review, rel)
+    if not lines or got != (lines, 0):
+        problems.append(f"{label}: expected the whole document as new ({lines} 0) — numstat {got}")
+
+
+def _er_start(provider):
+    def run(ctx):
+        """`start` builds the review branch in the right order (the removal BEFORE the branch): the plan committed
+        on the cycle branch (`03b`) and a spec never committed there (`02`) both show as the whole document in the
+        PR's three-way diff, the cycle branch's tip is `cycle-01: <phase>-review-start` without the document. An
+        interrupted request (the removal committed, nothing else): `lock` stops every command — the subject's phase
+        too — with `/as-external-review-create`; `can-create` answers `resume`, also after an `/as-add-cycles`
+        commit on the cycle branch; `cycle-status` says the document is on the review branch; `start` goes on and
+        opens a single review branch, and a second `start` changes nothing."""
+        problems = []
+        root, path = _er_project(ctx, provider, "03b", name="p03b")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        r = run_("start", "--json")
+        data = _er_json(r)
+        review = f"{ER_BRANCH}--review-03b"
+        if r.returncode != 0 or data.get("review_branch") != review or data.get("resumed") is not False:
+            problems.append(f"start (03b): rc={r.returncode} {r.stdout[-400:]} {r.stderr[-200:]}")
+            return done(ctx, problems)
+        tip = git(root, "log", "-1", "--format=%s", ER_BRANCH).stdout.strip()
+        if tip != "cycle-01: 03b-review-start":
+            problems.append(f"the cycle branch's tip after start: {tip!r}")
+        if git(root, "cat-file", "-e", f"{ER_BRANCH}:{ER_CYCLE}/plan.md").returncode == 0:
+            problems.append("plan.md is still on the cycle branch after the removal")
+        if git(root, "symbolic-ref", "--short", "HEAD").stdout.strip() != review:
+            problems.append("start did not switch to the review branch")
+        if "**Státusz:** `PR feldolgozás alatt`" not in (root / ER_CYCLE / "plan.md").read_text(encoding="utf-8"):
+            problems.append("plan.md is not `PR feldolgozás alatt` on the review branch")
+        _er_whole(root, ER_BRANCH, review, f"{ER_CYCLE}/plan.md", problems, "03b, the plan committed earlier")
+        if git(root, "status", "--porcelain").stdout.strip():
+            problems.append(f"dirty after start: {git(root, 'status', '--porcelain').stdout}")
+        if git(root, "rev-parse", f"origin/{ER_BRANCH}").stdout != git(root, "rev-parse", ER_BRANCH).stdout:
+            problems.append("the removal commit was not pushed")
+        # 02: the spec not on the cycle branch at all (never committed), an uncommitted draft
+        root, path = _er_project(ctx, provider, "02", name="p02")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        git(root, "rm", "-q", "--cached", f"{ER_CYCLE}/spec.md")
+        git(root, "commit", "-q", "-m", "spec off")
+        git(root, "push", "-q", "origin", ER_BRANCH)
+        r = run_("start", "--json")
+        expect(r, 0, problems=problems, label="start (02, the spec never committed)")
+        _er_whole(root, ER_BRANCH, f"{ER_BRANCH}--review-02", f"{ER_CYCLE}/spec.md", problems,
+                  "02, an uncommitted spec")
+        # interrupted: only the removal is committed
+        root, path = _er_project(ctx, provider, "02", name="phalf")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        r = script(ctx, "phase-commit.py", "--phase", "external-review-start", "--review-of", "02", "--cycle",
+                   ER_CYCLE, cwd=root, env={"PATH": path})
+        expect(r, 0, "cycle-01: 02-review-start", problems=problems, label="the removal alone")
+        if not (root / ER_CYCLE / "spec.md").is_file() or \
+                git(root, "ls-files", "--", f"{ER_CYCLE}/spec.md").stdout.strip():
+            problems.append("after the removal the spec must stay in the working tree, untracked")
+        for argv, label in ((("lock",), "lock"), (("lock", "--phase", "02"), "lock, the subject's phase")):
+            expect(run_(*argv), 1, "félbemaradt", "/as-external-review-create", problems=problems,
+                   label=f"interrupted: {label}")
+        rm = root / "specs" / "roadmap.md"
+        rm.write_text((rm.read_text(encoding="utf-8") if rm.is_file() else "# Roadmap\n") + "\n- [ ] later\n",
+                      encoding="utf-8")
+        git(root, "add", "specs/roadmap.md")
+        git(root, "commit", "-q", "-m", "chore: as-add-cycles")
+        data = _er_json(run_("can-create", "--json"))
+        if data.get("resume") is not True or data.get("review_branch") != f"{ER_BRANCH}--review-02":
+            problems.append(f"can-create after the removal + an /as-add-cycles commit: expected resume — {data}")
+        r = script(ctx, "cycle-status.py", ER_CYCLE, cwd=root, env={"PATH": path})
+        if "külső review alatt, a review-ágon" not in r.stdout + r.stderr:
+            problems.append(f"cycle-status under review: {(r.stdout + r.stderr)[-300:]}")
+        r = run_("start", "--json")
+        data = _er_json(r)
+        if r.returncode != 0 or data.get("resumed") is not True:
+            problems.append(f"start after the interruption: rc={r.returncode} {r.stdout[-300:]} {r.stderr[-200:]}")
+        before = git(root, "rev-parse", "HEAD").stdout.strip()
+        r = run_("start", "--json")
+        if r.returncode != 0 or git(root, "rev-parse", "HEAD").stdout.strip() != before:
+            problems.append(f"a second start changed something: rc={r.returncode} {r.stdout[-300:]}")
+        branches = [b for b in git(root, "branch", "--format=%(refname:short)").stdout.split() if "--review-" in b]
+        if branches != [f"{ER_BRANCH}--review-02"]:
+            problems.append(f"review branches after the resume: {branches}")
+        _er_whole(root, ER_BRANCH, f"{ER_BRANCH}--review-02", f"{ER_CYCLE}/spec.md", problems, "after the resume")
+        return done(ctx, problems)
+    return run
+
+
+def _pcm_review_only_doc(ctx):
+    """The commit guards of the review: `--phase external-review-start` on the review branch is `exit 1`; on the
+    cycle branch it carries the cycle folder's other pending change and takes the document off (it stays in the
+    working tree). On the review branch `--phase external-review` with a roadmap change, or with another file of the
+    cycle folder, is `exit 1` with the file's name, without a commit; the document with a review point's output
+    (`plugins/spec_review/`) and the `cycle-status.md` written by the real `cycle-status.py --write` is `exit 0`."""
+    problems = []
+    root, path = _er_project(ctx, "GitHub")
+    cyc = root / ER_CYCLE
+    pcm = lambda *a: script(ctx, "phase-commit.py", *a, "--cycle", ER_CYCLE, cwd=root,  # noqa: E731
+                            env={"PATH": path})
+    review = f"{ER_BRANCH}--review-02"
+    git(root, "switch", "-q", "-c", "tmp--review-02")
+    expect(pcm("--phase", "external-review-start", "--review-of", "02"), 1, "review-ág", problems=problems,
+           label="the removal on a review branch")
+    git(root, "switch", "-q", ER_BRANCH)
+    git(root, "branch", "-q", "-D", "tmp--review-02")
+    q = cyc / "spec-questions.md"
+    q.write_text(q.read_text(encoding="utf-8") + "\n- [x] K10 — Lezárt kérdés — Válasz: igen\n", encoding="utf-8")
+    expect(pcm("--phase", "external-review-start", "--review-of", "02"), 0, "cycle-01: 02-review-start",
+           problems=problems, label="the removal's commit")
+    shown = git(root, "show", "--name-status", "--format=", "HEAD").stdout
+    if f"D\t{ER_CYCLE}/spec.md" not in shown or f"{ER_CYCLE}/spec-questions.md" not in shown:
+        problems.append(f"the removal's commit: expected spec.md deleted, spec-questions.md carried — {shown}")
+    if not (cyc / "spec.md").is_file():
+        problems.append("the spec left the working tree")
+    git(root, "push", "-q", "origin", ER_BRANCH)
+    git(root, "switch", "-q", "-c", review)
+    _er_status_line(cyc / "spec.md", "PR feldolgozás alatt")
+    rm = root / "specs" / "roadmap.md"
+    rm.write_text((rm.read_text(encoding="utf-8") if rm.is_file() else "# Roadmap\n") + "\n- [x] x → kész\n",
+                  encoding="utf-8")
+    expect(pcm("--phase", "external-review", "--review-of", "02"), 1, "specs/roadmap.md", "csak a dokumentum",
+           problems=problems, label="a roadmap change on the review branch")
+    git(root, "checkout", "-q", "--", "specs/roadmap.md")
+    q.write_text(q.read_text(encoding="utf-8") + "\n- [x] K11 — Még egy — Válasz: nem\n", encoding="utf-8")
+    expect(pcm("--phase", "external-review", "--review-of", "02"), 1, "spec-questions.md", problems=problems,
+           label="another cycle file on the review branch")
+    git(root, "checkout", "-q", "--", f"{ER_CYCLE}/spec-questions.md")
+    out = cyc / "plugins" / "spec_review" / "demo" / "result.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("# demo\n\nPASS\n", encoding="utf-8")
+    expect(pcm("--phase", "external-review", "--review-of", "02"), 0, "cycle-01: 02-review", problems=problems,
+           label="the document with a review point's output")
+    shown = git(root, "show", "--name-only", "--format=", "HEAD").stdout
+    for want in ("spec.md", "plugins/spec_review/demo/result.md"):
+        if f"{ER_CYCLE}/{want}" not in shown:
+            problems.append(f"the review commit did not carry {want}: {shown}")
+    if git(root, "status", "--porcelain").stdout.strip():
+        problems.append(f"dirty after the review commit: {git(root, 'status', '--porcelain').stdout}")
+    return done(ctx, problems)
+
+
+def _er_guard_project(ctx, provider, name):
+    """A project with an open PR (`_er_create`): (root, PATH, review branch, result file, removal commit)."""
+    root, path = _er_project(ctx, provider, name=name)
+    _r, review, _base, res = _er_create(ctx, root, path, provider)
+    start = git(root, "log", "-1", "--format=%H", "--grep=02-review-start", ER_BRANCH).stdout.strip()
+    return root, path, review, res, start
+
+
+def _er_foreign_commit(root, review, name="README.md"):
+    f = root / name
+    f.write_text((f.read_text(encoding="utf-8") if f.is_file() else "") + "\nwebes szerkesztés\n", encoding="utf-8")
+    git(root, "add", "-A")
+    git(root, "commit", "-q", "-m", "Update README.md")
+    git(root, "push", "-q", "origin", review)
+
+
+def _er_close_guard(provider):
+    def run(ctx):
+        """The change guard of `close` (measured from git, the same on GitHub and GitLab): a foreign file in the
+        review branch's own commits → `exit 1`, the PR not merged; restored to the removal's state → closing goes
+        through. A PR already merged at the provider (merge commit; squash with the review branch deleted, measured
+        in a fresh clone from `pull/<N>/head` / `merge-requests/<N>/head`; fast-forward by rebase) with a foreign
+        file → `exit 1`, the round not closed; the head commit unreachable → `exit 2`. The cycle branch pulled into
+        the review branch (a roadmap commit), and a review point's output with the generated files, pass. After
+        the close the cycle branch carries the approved document and the result file, the review branch is gone."""
+        problems = []
+        gh = provider == "GitHub"
+        head_ref = "pull/1/head" if gh else "merge-requests/1/head"
+        # open PR, foreign file → stop, then restored → closes
+        root, path, review, res, start = _er_guard_project(ctx, provider, "popen")
+        run_ = lambda *a: _er_run(ctx, root, path, *a)  # noqa: E731
+        _er_foreign_commit(root, review)
+        _er_act(root, path, provider, "approve")
+        expect(run_("close"), 1, "nem olvasztható be", "README.md", f"git checkout {start[:12]}", problems=problems,
+               label="open PR with a foreign file")
+        st = _er_json(_er_tool(root, path, provider, *(["pr", "view", "1", "--json", "state"] if gh else
+                                                       ["mr", "view", "1", "-F", "json"])))
+        if (st.get("state") or "").lower() not in ("open", "opened"):
+            problems.append(f"the PR was merged despite the foreign file: {st}")
+        git(root, "checkout", "-q", start, "--", "README.md")
+        git(root, "commit", "-q", "-am", "restore README.md")
+        git(root, "push", "-q", "origin", review)
+        _er_act(root, path, provider, "approve")
+        approved = git(root, "rev-parse", f"origin/{review}").stdout.strip()
+        expect(run_("close"), 0, problems=problems, label="the foreign file restored")
+        doc = root / ER_CYCLE / "spec.md"
+        if not doc.is_file() or doc.read_text(encoding="utf-8") != git(root, "show",
+                                                                       f"{approved}:{ER_CYCLE}/spec.md").stdout:
+            problems.append("after close the cycle branch does not carry the approved spec")
+        if not res.is_file() or not _er_branch_gone(root, review):
+            problems.append("after close: the result file missing or the review branch left")
+        # merged at the provider with a merge commit
+        root, path, review, res, start = _er_guard_project(ctx, provider, "pmerge")
+        _er_foreign_commit(root, review)
+        _er_act(root, path, provider, "merge", mode="merge")
+        expect(_er_run(ctx, root, path, "close"), 1, "már beolvasztva", "README.md", problems=problems,
+               label="merged (merge commit) with a foreign file")
+        if "Elfogadva" in res.read_text(encoding="utf-8"):
+            problems.append("the round was closed despite the foreign file (merge commit)")
+        # fast-forward by rebase
+        root, path, review, res, start = _er_guard_project(ctx, provider, "prebase")
+        _er_foreign_commit(root, review)
+        _er_act(root, path, provider, "merge", mode="rebase")
+        expect(_er_run(ctx, root, path, "close"), 1, "már beolvasztva", "README.md", problems=problems,
+               label="merged by rebase (fast-forward) with a foreign file")
+        # squash, the review branch deleted at the provider, measured in a fresh clone
+        root, path, review, res, start = _er_guard_project(ctx, provider, "psquash")
+        _er_foreign_commit(root, review)
+        _er_tool(root, path, provider, *(["pr", "merge", "1", "--squash", "--delete-branch"] if gh else
+                                         ["mr", "merge", "1", "--yes", "--squash", "--remove-source-branch"]),
+                 who="reviewer")
+        fresh = ctx.workdir / "psquash-clone"
+        # `--no-local`: a local clone would copy every object, the unreachable review commits too
+        git(ctx.workdir, "clone", "-q", "--no-local", "-b", ER_BRANCH, str(ctx.workdir / "psquash.git"), str(fresh))
+        if git(fresh, "cat-file", "-e", f"{start}^{{commit}}").returncode != 0 or \
+                git(fresh, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{review}").returncode == 0:
+            problems.append("the fresh clone already has the review branch")
+        expect(_er_run(ctx, fresh, path, "close"), 1, "már beolvasztva", "README.md", problems=problems,
+               label=f"squash, branch deleted: measured from {head_ref}")
+        fresh2 = ctx.workdir / "psquash-clone2"
+        git(ctx.workdir, "clone", "-q", "--no-local", "-b", ER_BRANCH, str(ctx.workdir / "psquash.git"), str(fresh2))
+        git(ctx.workdir / "psquash.git", "update-ref", "-d", f"refs/{head_ref}")
+        expect(_er_run(ctx, fresh2, path, "close"), 2, head_ref, problems=problems,
+               label="the head commit unreachable")
+        if "Elfogadva" in (fresh2 / ER_CYCLE / "spec-pr-result-1.md").read_text(encoding="utf-8"):
+            problems.append("closed without the measurement")
+        # the cycle branch pulled into the review branch + a review point's output → passes
+        root, path, review, res, start = _er_guard_project(ctx, provider, "pupdate")
+        git(root, "switch", "-q", ER_BRANCH)
+        rm = root / "specs" / "roadmap.md"
+        rm.write_text((rm.read_text(encoding="utf-8") if rm.is_file() else "# Roadmap\n") + "\n- [ ] later\n",
+                      encoding="utf-8")
+        git(root, "add", "specs/roadmap.md")
+        git(root, "commit", "-q", "-m", "chore: as-add-cycles")
+        git(root, "push", "-q", "origin", ER_BRANCH)
+        git(root, "switch", "-q", review)
+        git(root, "merge", "-q", "--no-edit", f"origin/{ER_BRANCH}")
+        out = root / ER_CYCLE / "plugins" / "spec_review" / "demo" / "result.md"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("# demo\n\nPASS\n", encoding="utf-8")
+        r = script(ctx, "phase-commit.py", "--phase", "external-review", "--review-of", "02", "--cycle", ER_CYCLE,
+                   cwd=root, env={"PATH": path})
+        expect(r, 0, problems=problems, label="a review point's output on the review branch")
+        git(root, "push", "-q", "origin", review)
+        _er_act(root, path, provider, "approve")
+        expect(_er_run(ctx, root, path, "close"), 0, problems=problems,
+               label="the cycle branch pulled in + a review point's output")
+        return done(ctx, problems)
+    return run
 
 
 def _gh_stub_review(ctx):
@@ -12105,6 +12508,7 @@ CASES = [
     ("pr-round/fresh-local-ahead", _fr_local_ahead),
     ("pr-round/fresh-fetch-failed", _fr_fetch_failed),
     ("pr-round/fresh-quick-flow", _fr_quick_flow),
+    ("validate-gate-check/pr-ready", _vg_pr_ready),
     ("pr-round/skip-framework-files", _fr_skip_framework_files),
     ("pr-round/fresh-after-fix-loop", _fl_fresh),
     ("pr-round/skip-after-fix-loop", _fl_skip),
@@ -12263,6 +12667,7 @@ CASES = [
     ("cycle-renumber/insert-twice", _crn_insert_twice),
     ("cycle-renumber/stops", _crn_stops),
     ("cycle-renumber/running-cycle", _crn_running_cycle),
+    ("cycle-renumber/before-planning", _crn_before_planning),
     ("cycle-renumber/guards-and-titles", _crn_guards_and_titles),
     ("roadmap-merge/renumbered", _rmerge_renumbered),
     ("write-scope-check/renumbered-base", _wsc_renumbered_base),
@@ -12466,6 +12871,11 @@ CASES += [
     ("external-review-check/can-create", _er_can_create),
     ("external-review-check/no-provider", _er_no_provider),
     ("external-review-check/phase-03b-gitlab", _er_phase_03b),
+    ("external-review-check/start-github", _er_start("GitHub")),
+    ("external-review-check/start-gitlab", _er_start("GitLab")),
+    ("external-review-check/close-guard-github", _er_close_guard("GitHub")),
+    ("external-review-check/close-guard-gitlab", _er_close_guard("GitLab")),
+    ("phase-commit/external-review-only-doc", _pcm_review_only_doc),
     ("phase-commit/external-review-github", _pcm_external_review("GitHub")),
     ("phase-commit/external-review-gitlab", _pcm_external_review("GitLab")),
     ("main-ahead-check/external-review", _mac_external_review),
@@ -13068,6 +13478,45 @@ def _trr_quick_flow_one_round(ctx):
     return done(ctx, problems)
 
 
+def _trr_flow_from_cycle(ctx):
+    """E10 (L40-D10): the flow comes from the cycle — `run` on a quick-flow cycle (`spec-plan.md`, no `plan.md`)
+    without `--flow` runs the quick-flow round (the round's state `quick-flow`; no `dod-check.py`, no
+    `test-substance-check.py`, no error about `plan.md`); `--flow full` on it → `exit 2` before the round opens,
+    with the cycle's flow and the right call."""
+    problems = []
+    cyc = "specs/cycle-01_quick-flow_x"
+    root = project(ctx, conventions(), cycle="cycle-01_quick-flow_x")
+    d = root / cyc
+    (d / "spec-plan.md").write_text("# Spec-plan\n\n**Státusz:** `Validálásra kész`\n\n- **Validálási kategória:** nincs\n",
+                                    encoding="utf-8")
+    for f in ("spec.md", "plan.md"):
+        (d / f).unlink(missing_ok=True)
+    gy = _ta_tools(ctx, True)
+    env = dict(os.environ, **GIT_ENV)
+    for k in CI_ENV_KEYS:
+        env.pop(k, None)
+    run = lambda *a: ctx.run([sys.executable, str(gy / "training-round.py"), *a], cwd=root, env=env,  # noqa: E731
+                             stdin_devnull=True, timeout=300)
+    base = d / "test-report" / "validate"
+    r = run("run", cyc, "--flow", "full")
+    text = r.stdout + r.stderr
+    if r.returncode != 2 or "quick-flow" not in text or "--flow" not in text or base.joinpath("round-01").exists():
+        problems.append(f"--flow full on a quick-flow cycle: rc={r.returncode} — {text.strip()[-300:]}")
+    r = run("run", cyc)
+    text = r.stdout + r.stderr
+    rd = base / "round-01"
+    state = json.loads((rd / "training-round.json").read_text(encoding="utf-8")) \
+        if (rd / "training-round.json").is_file() else {}
+    report = (base / "validation-report.md").read_text(encoding="utf-8") \
+        if (base / "validation-report.md").is_file() else ""
+    if state.get("flow") != "quick-flow":
+        problems.append(f"without --flow: the round's flow {state.get('flow')!r} (rc={r.returncode}) — {text.strip()[-300:]}")
+    for bad in ("dod-check", "test-substance-check", "no plan.md", "nincs plan.md"):
+        if bad in text or bad in report:
+            problems.append(f"without --flow: `{bad}` in the output or the report (rc={r.returncode})")
+    return done(ctx, problems)
+
+
 def _trr_escalation(ctx):
     """The fixer returns with `ESZKALÁCIÓ` (not a single `JAVÍTVA:` line): `close` prints the fixer's bound
     instruction (the work list and the round's folder); `fix-end` without `--fixed` is `exit 3`, and it says
@@ -13257,6 +13706,7 @@ CASES += [
     ("training-round/flow", _trr_flow),
     ("training-round/green", _trr_green),
     ("training-round/quick-flow-one-round", _trr_quick_flow_one_round),
+    ("training-round/flow-from-cycle", _trr_flow_from_cycle),
     ("training-round/escalation", _trr_escalation),
     ("tc8-gate-check/setup-marker", _tc8_setup_marker),
     ("phase-commit/training-banner-write", _tb_write),

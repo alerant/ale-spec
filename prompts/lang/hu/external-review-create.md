@@ -15,7 +15,7 @@ A PR címe: `cycle-NN: <spec | terv> review (<02 | 03b>)`.
 <!-- ANCHOR:pr-leiras -->
 ## Külső review — <spec | a teljes terv (kód-terv + teszt-terv)>, cycle-NN
 
-Ez a PR a(z) `<spec.md | plan.md>` **piszkozatát** küldi átnézésre, mielőtt a fázis lezárul. A PR célja a ciklus ága (`<a ciklus ága>`), a review-ág (`<a review-ág>`) a piszkozatot hordozza.
+Ez a PR a(z) `<spec.md | plan.md>` **piszkozatát** küldi átnézésre, mielőtt a fázis lezárul. A PR célja a ciklus ága (`<a ciklus ága>`), a review-ág (`<a review-ág>`) a piszkozatot hordozza. A dokumentum **új fájlként, egészben** látszik: a review idejére lekerült a ciklus ágáról, így az egészet nézed át, nem csak a legutóbbi változást.
 
 **Mit nézz:** <spec: az üzleti viselkedés, az elfogadási feltételek (`DoD-NN`) és a teszt-specifikáció | terv: a tervezett módosítások, az érintett komponensek, a kockázatok és a döntések; a teszt-forgatókönyvek, a teszt-adatlapok és a gépi futtatási tábla>.
 
@@ -26,6 +26,8 @@ Ez a PR a(z) `<spec.md | plan.md>` **piszkozatát** küldi átnézésre, mielőt
 Ha a piszkozat így nem fogadható el, zárd le a PR-t beolvasztás nélkül, és írd meg az okát egy kommentben.
 <!-- ANCHOR:zaro-uzenet -->
 *„A külső review megnyílt: <a PR / MR URL-je> (#<N>), a review-ág `<a review-ág>` → a ciklus ága `<a ciklus ága>`. Az eredményfájl: `specs/<a ciklus mappája>/<spec | plan>-pr-result-<N>.md` (Várakozik), a(z) `<spec.md | plan.md>` státusza: `<status:under_review>`; commit: `<sha>`.*
+
+*A review idejére a ciklus ágán nincs `<spec.md | plan.md>`: a review-ágon él (ezért mutatja a PR egészben), és a beolvasztás hozza vissza.*
 
 *Mostantól a ciklus zárva: amíg a kör nem zárul, más parancs nem fut benne — csak a review feldolgozása viszi tovább (vagy a ciklus elvetése).*
 

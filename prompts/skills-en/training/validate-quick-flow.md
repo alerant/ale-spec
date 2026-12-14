@@ -163,7 +163,7 @@ If the last round of the report is still `in progress` (the run was interrupted)
 
 ## The tests in this skill — the project-level table, for the listed categories
 
-The entry gate prints the validation categories of `spec-plan.md`: give them to `training-round.py run` as `--flow quick-flow --category <category> …` — the script runs the `gyors` ones as the quick tests and the `nehez` ones as the heavy tests, from the table of `conventions.md`. If the value of the field is `none`: no `--category` — the test steps are skipped, the plugins and the review run the same way. You do not touch `conventions.md`.
+The entry gate prints the validation categories of `spec-plan.md`: give them to `training-round.py run` as `--category <category> …` (the script knows the flow from the cycle, no `--flow` is needed) — the script runs the `gyors` ones as the quick tests and the `nehez` ones as the heavy tests, from the table of `conventions.md`. If the value of the field is `none`: no `--category` — the test steps are skipped, the plugins and the review run the same way. You do not touch `conventions.md`.
 
 **Your own review (contract substitution):** `spec-plan.md` (technical sketch + test strategy) is the plan and the spec; there is no `DoD-NN`.
 

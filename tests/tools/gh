@@ -9,7 +9,7 @@ repository (`<origin>.gh-stub.json`). The framework calls this much:
     gh pr create --base B --head H --title T [--body … | --body-file F]
     gh pr list --head H [--base B] [--state …] --json … [--jq …]
     gh pr view [<number>|<branch>] --json … [--jq …]
-    gh pr merge [<number>|<branch>] --squash|--merge|--rebase [--delete-branch=…] [--match-head-commit SHA]
+    gh pr merge [<number>|<branch>] --squash|--merge|--rebase [--delete-branch[=…]] [--match-head-commit SHA]
     gh pr comment <number> --body … | --body-file F
     gh pr close <number> [--comment …]
     gh pr review <number> --approve | --request-changes | --comment [--body …]
@@ -32,6 +32,10 @@ also returns the `author`, `mergedBy`, `reviews`, `latestReviews`, `comments`, `
 A review records the remote head of the PR's branch at its time (`commit_id`, as GitHub does) — an
 approval before a later push is stale.
 
+**The PR's head ref:** like GitHub, the bare `origin` carries `refs/pull/<N>/head` — the open PR's head,
+refreshed at every call that reads the state; `pr merge --delete-branch` deletes the head branch on the remote
+after the merge (the ref stays), so a deleted review branch's head is still fetchable.
+
 `label create` fails with `HTTP 403` when `GH_STUB_DENY_LABEL_CREATE=1` (the token lacks the
 permission); the labels and the issues are under the `labels` and the `issues` key.
 
@@ -39,9 +43,11 @@ Every call goes to `<origin>.gh-stub.log`; an unknown subcommand and an unknown 
 `exit 1` (`HTTP 404`) — a made-up path must not silently give an empty answer.
 """
 
+import atexit
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -88,7 +94,17 @@ def load():
     st = json.loads(p.read_text()) if p.is_file() else {}
     for k, v in (("prs", []), ("statuses", {}), ("comments", []), ("labels", []), ("issues", [])):
         st.setdefault(k, v)
+    sync_pull_refs(st)
     return st
+
+
+def sync_pull_refs(st):
+    """`refs/pull/<N>/head` of every open PR at its head branch's remote head, the way GitHub keeps it."""
+    for pr in st.get("prs", []):
+        if pr.get("state") == "OPEN":
+            head = remote_head(pr["head"])
+            if head:
+                git("--git-dir", str(origin()), "update-ref", f"refs/pull/{pr['number']}/head", head, check=False)
 
 
 def save(st):
@@ -285,6 +301,7 @@ def cmd_pr(args):
             return 1
         mode = "--squash" if "--squash" in rest else "--rebase" if "--rebase" in rest else "--merge"
         work = Path(tempfile.mkdtemp(prefix="gh-stub-"))
+        atexit.register(shutil.rmtree, work, True)      # the merge's clone; it must not pile up in /tmp
         git("clone", "-q", str(origin()), str(work / "w"))
         w = work / "w"
         env_id = ["-c", "user.name=gh-stub", "-c", "user.email=gh-stub@example.invalid"]
@@ -303,6 +320,8 @@ def cmd_pr(args):
         pr["headRefOid"] = remote_head(pr["head"])
         git("push", "-q", "origin", pr["base"], cwd=w)
         pr["mergeCommit"] = git("rev-parse", "HEAD", cwd=w)
+        if any(a == "--delete-branch" or a in ("--delete-branch=true", "-d") for a in rest):
+            git("--git-dir", str(origin()), "update-ref", "-d", f"refs/heads/{pr['head']}", check=False)
         pr["mergedBy"] = user()
         pr["state"] = "MERGED"
         save(st)

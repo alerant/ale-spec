@@ -2,15 +2,15 @@
 name: as-external-review-create
 description: "(descriptions.json)"
 output:
-  - "<a ciklus ága>--review-<02|03b> — a review-ág, a piszkozat commitjával"
+  - "<a ciklus ága>--review-<02|03b> — a review-ág, rajta a dokumentum (a ciklus ágáról a review idejére lekerül: cycle-NN: <02|03b>-review-start)"
   - "a ciklus ágára nyitott PR (GitLabon MR)"
   - "specs/cycle-NN-<name>/<spec|plan>-pr-result-<N>.md — az eredményfájl fejléce (Várakozik)"
   - "spec.md / plan.md státusz: <status:under_review>"
 next: as-external-review-process
 scripts:
   - "scripts/main-ahead-check.py — a belépő"
-  - "scripts/external-review-check.py — can-create: a feltételek és a célfázis"
-  - "scripts/phase-commit.py — a piszkozat és a fejléc commitja (--phase external-review)"
+  - "scripts/external-review-check.py — can-create: a feltételek és a célfázis; start: a levétel, a review-ág és a dokumentum commitja"
+  - "scripts/phase-commit.py — az eredményfájl fejlécének commitja (--phase external-review)"
 ---
 # External review create — PR / MR a spec-re vagy a teljes tervre
 <!-- INCLUDE:lang/output-language.md#output-language -->
@@ -25,10 +25,9 @@ Ez **nem fázis**, hanem segédparancs: a **kész, de még nem készre állítot
 
 | Művelet | Szabad? |
 |---|---|
-| A review-ág (`<a ciklus ága>--review-<02 \| 03b>`) létrehozása a ciklus ágáról | ✅ igen |
-| A dokumentum (`spec.md` / `plan.md`) **<field:f_status>** sora → `<status:under_review>` | ✅ igen — az egyetlen változás a dokumentumban |
-| A piszkozat és az eredményfájl fejlécének commitja — csak a `phase-commit.py --phase external-review` hívással | ✅ igen |
-| A ciklus ágának pusholása (csak fast-forward), a review-ág pusholása | ✅ igen |
+| A dokumentum levétele a ciklus ágáról, a review-ág (`<a ciklus ága>--review-<02 \| 03b>`), a dokumentum **<field:f_status>** sora → `<status:under_review>` és a commitjaik — csak az `external-review-check.py start` hívással | ✅ igen — a dokumentumban ez az egyetlen változás |
+| Az eredményfájl fejlécének commitja — csak a `phase-commit.py --phase external-review` hívással | ✅ igen |
+| A review-ág pusholása (a ciklus ágát a `start` pusholja, csak fast-forwarddal) | ✅ igen |
 | A PR / MR megnyitása a ciklus ágára | ✅ igen — külön megerősítés nélkül: a skill hívása a döntés |
 | A dokumentum tartalmának átírása, a fázis lezárása | ⛔ **TILOS** |
 | A PR beolvasztása vagy jóváhagyása, `--force` push | ⛔ **TILOS** — a jóváhagyás a kollégáé, a beolvasztás a processé |
@@ -58,24 +57,24 @@ python3 <platform-scripts-mappa>/external-review-check.py can-create --cycle spe
 
 - `exit 1` → **elutasítás**: az `error` szövegét szó szerint add tovább, és állj meg. Az ok lehet: quick-flow ciklus (a teljes folyamatra váltást ajánlja), nem GitHub / GitLab szolgáltató (Azure DevOps, Bitbucket, Lokális: ott a külső review nem támogatott), verziókezelő nélküli projekt, még nincs piszkozat, a dokumentum már készre állítva, a terv még nem teljes (a terv csak egészben, a teszt-terv után mehet review-ra), nyitott kérdés vagy feltevés, bukó zárókapu, már élő review, az előző review eredményfájljában nyitott tétel, a `HEAD` nem a ciklus ága, commit nélküli változás a ciklus mappáján és a roadmapon kívül, nincs `origin`, a távoli ciklus-ág előrébb jár. A javítás nem a te dolgod — **kivéve a commit nélküli változást:** ott a hibaszöveg után ajánld fel, hogy commitolod őket az aktuális ágon (ez az ajánlás; a tárgy `cycle-NN: munka a külső review előtt`), vagy félreteszed (`git stash`); a felhasználó igenjére tedd meg, és futtasd újra a `can-create`-et.
 - `exit 2` → **STOP**: a mérés nem futott le (a kiírt ok).
-- `exit 0` → a JSON mezői: `phase` (a célfázis: `02` · `03b`), `subject` (`spec` | `plan`), `doc`, `cycle_branch`, `review_branch`, `previous` (az előző, lezárt review eredményfájlja és állapota, vagy `null`), `remote_has_cycle_branch`, `under_review` (a státusz értéke).
+- `exit 0` → a JSON mezői: `phase` (a célfázis: `02` · `03b`), `subject` (`spec` | `plan`), `doc`, `cycle_branch`, `review_branch`, `previous` (az előző, lezárt review eredményfájlja és állapota, vagy `null`), `remote_has_cycle_branch`, `under_review` (a státusz értéke), `resume`. **`resume: true`**: egy korábbi kérés félbemaradt (a dokumentum már lekerült a ciklus ágáról, eredményfájl még nincs) — mondd ki egy mondatban, és menj tovább a 2. szakasszal: a `start` onnan folytatja, ahol megállt, második review-ágat nem nyit.
 
-## 2. A review-ág és a piszkozat commitja
+## 2. A review-ág — egyetlen hívás
 
-1. **Az ág:** `git switch -c <review_branch>` — az ág a ciklus ágáról indul, a munkafa piszkozata vele megy.
-2. **A dokumentum státusza:** a `doc` **<field:f_status>** sora → `<status:under_review>` (csak ez a sor; a tartalom nem változik).
-3. **A piszkozat commitja:**
+```bash
+python3 <platform-scripts-mappa>/external-review-check.py start --cycle specs/<a ciklus mappája> --json
+```
 
-   ```bash
-   python3 <platform-scripts-mappa>/phase-commit.py --phase external-review --review-of <phase> --cycle specs/<a ciklus mappája>
-   ```
+A script ebben a sorrendben dolgozik, és a már kész lépést kihagyja: (1) a ciklus ágán **leveszi a dokumentumot** (`cycle-NN: <phase>-review-start` — a dokumentum a munkafában marad, a ciklus mappájának többi függő változása ezzel a committal megy); (2) a ciklus ágát pusholja (csak fast-forward); (3) innen nyitja a review-ágat, és visszarakja rá a dokumentumot; (4) a **<field:f_status>** sort `<status:under_review>`-ra állítja, és commitol (`cycle-NN: <phase>-review`). A sorrend a lényeg: a PR a közös őstől mér, és mivel ott a dokumentum már nincs meg, **a PR a teljes dokumentumot mutatja, új fájlként** — nem csak a legutóbbi változást. A review idejére a ciklus ágán nincs `<spec.md | plan.md>`: ez szándékos, a beolvasztás hozza vissza.
 
-   A tárgy `cycle-NN: <phase>-review`. `exit 1`-nél tedd, amit a kimenet mond (például a ciklus mappáján kívüli fájl), és hívd újra.
+- `exit 1` → **STOP**: az `error` szövegét szó szerint add tovább (például a push elbukott, vagy a `HEAD` nem a ciklus ága). A hívás megismételhető — onnan folytatja, ahol megállt.
+- `exit 2` → **STOP**: a kiírt ok.
+- `exit 0` → a JSON: `phase`, `subject`, `doc`, `cycle_branch`, `review_branch`, `previous`, `resumed` (`true`: egy félbemaradt kérés folytatódott), `result_file`, `under_review`. A `HEAD` most a review-ág. Kézzel nem commitolsz, és a dokumentum tartalmához nem nyúlsz.
 
 ## 3. Push és a PR
 
-1. **A ciklus ága** a távolira: `git push origin <cycle_branch>` — csak fast-forward, soha `--force` (a PR alapjának a távolin is léteznie kell).
-2. **A review-ág:** `git push -u origin <review_branch>`.
+1. **A review-ág:** `git push -u origin <review_branch>` (a ciklus ága már a távolin van: a `start` pusholta).
+2. **Van-e már PR?** Egy félbemaradt kérésnél (`resumed: true`) a PR már megnyílhatott: **GitHub:** `gh pr list --head <review_branch> --state open --json number,url`; **GitLab:** `glab mr list --source-branch <review_branch>`. Ha van, a száma és az URL-je az övé — újat nem nyitsz, a 4. szakasz jön.
 3. **A PR / MR** a ciklus ágára — a cím és a leírás a sablonból, kitöltve (a leírás egy ideiglenes fájlba a ciklus mappáján kívül — például a rendszer ideiglenes mappájába —, mert nem kerül a commitba):
 
    <!-- INCLUDE:lang/external-review-create.md#pr-cim -->

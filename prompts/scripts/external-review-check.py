@@ -13,6 +13,14 @@ dokumentum (spec.md / plan.md) státusza `PR feldolgozás alatt`, és a ciklust 
 mozdíthatja: csak az `as-external-review-process` (interjú a megjegyzésekről → tételek), a
 tárgy fázisa a review-ágon (a tételek bedolgozása), és a ciklus elvetése.
 
+A PR a teljes dokumentumot mutatja: a `start` a review-ág nyitása ELŐTT leveszi a dokumentumot a
+ciklus ágáról (`cycle-NN: <fázis>-review-start`, a munkafában marad), a review-ág visszarakja — a
+PR háromágú diffje így a dokumentum minden sora, új fájlként, akkor is, ha a dokumentum (vagy egy
+része) korábban már a ciklus ágán volt. Review alatt a ciklus ágán nincs meg a dokumentum, és a
+review-ágon csak a dokumentum, az eredményfájl, a tárgy review-pontjainak kimenete és a két
+generált fájl (`cycle-status.md`, `ale-spec.version`) változhat: commitkor a `phase-commit.py`
+őrzi, a zárásnál a `close`.
+
 A kör vége: a PR-en a szerzőn kívüli jóváhagyás a review-ág UTOLSÓ commitja után, minden tétel
 bedolgozva, nincs feldolgozatlan megjegyzés → a process beolvasztja a PR-t a szolgáltatónál,
 átvált a ciklus ágára, és lezárja a fázist (spec: `Tervezésre kész`, terv: `Task írásra
@@ -33,12 +41,26 @@ Módok:
              A ciklus zárja minden más parancs belépőjén: élő review (az eredményfájl, a
              review-ág, vagy a `PR feldolgozás alatt` státusz) → `exit 1` a PR-rel és a process
              parancsával; különben `exit 0`, kimenet nélkül. `--phase`: a tárgy fázisa a saját
-             review-ja alatt átmegy (a bedolgozás), a másik tárgyé nem.
+             review-ja alatt átmegy (a bedolgozás), a másik tárgyé nem. Eredményfájl nélkül is
+             zár a félbemaradt kérés (a dokumentum a levétel commitjával lekerült a ciklus
+             ágáról, vagy a review-ág áll): `exit 1` az `/as-external-review-create` újrahívásával
+             — ez a tárgy fázisát is megállítja.
   can-create --cycle <út> [--phase 02|03b] [--json]
              Az `as-external-review-create` belépő-feltételei (teljes folyamat, VCS, GitHub /
              GitLab, a célfázis a dokumentumok állapotából, lezárt kérdések, zöld zárókapu,
              nincs élő review, a ciklus ágán, tiszta munkafa a ciklus mappáján és a roadmapon
-             kívül, a távoli ciklus-ág nem jár előrébb).
+             kívül, a távoli ciklus-ág nem jár előrébb). Félbemaradt kérésnél `exit 0`,
+             `"resume": true` — a `start` onnan folytatja.
+  start      --cycle <út> [--json]
+             A review-ág felépítése, folytathatóan (a `can-create` zöldje után, a ciklus
+             ágán): a levétel commitja a ciklus ágán (`phase-commit.py --phase
+             external-review-start`: a mappa és a roadmap függő változásai, a dokumentum
+             `git rm --cached`), a ciklus ágának pusholása (csak fast-forward), a review-ág
+             nyitása innen, a dokumentum `PR feldolgozás alatt`, a visszarakás commitja
+             (`--phase external-review`). Félbemaradt kérésnél (a levétel commitja megvan, vagy
+             a review-ág áll) onnan folytatja, második review-ágat nem nyit. JSON:
+             `review_branch`, `cycle_branch`, `doc`, `phase`, `subject`, `previous`,
+             `result_file`, `resumed`.
   feedback   --cycle <út> [--pr N] [--json]
              A process belépője: a PR állapota, a feldolgozatlan visszajelzések (a szerzőn
              kívüli komment, review-szöveg, sor-komment), az érvényes jóváhagyók, és a
@@ -48,7 +70,13 @@ Módok:
              A kör lezárása: nyitott PR-t érvényes jóváhagyással beolvaszt a szolgáltatónál,
              átvált a ciklus ágára, lehúzza, az eredményfájl `Elfogadva` (egy záró körrel: nincs
              több kérdés), a review-ág törlődik. A fázis lezárása (státusz, bélyeg, commit) a
-             skillé.
+             skillé. Előtte a változás-őr: a review-ág saját, nem-merge commitjai az első szülő
+             mentén, a levétel commitjától (nyitott PR-nél a ciklus ágán túl) — a dokumentumon,
+             az eredményfájlon, a review-pontok kimenetén és a két generált fájlon kívüli fájl,
+             amelynek tartalma a levétel óta eltér (nyitott PR-nél a review-ág fejénél,
+             beolvasztottnál a ciklus ágán) → `exit 1`, beolvasztás / lezárás nélkül, a
+             teendővel; a review-ág feje `origin/<review-ág>`, vagy a PR fej-commitja (ha kell,
+             `pull/<N>/head` / `merge-requests/<N>/head`) — ha sehogy sem érhető el, `exit 2`.
   reject     --cycle <út> [--pr N] [--json]
              Beolvasztás nélkül lezárt PR: a ciklus ágára hozza a piszkozatot és az
              eredményfájlt (`Elutasítva`), a dokumentum `Piszkozat`, a review-ág törlődik. A
@@ -79,7 +107,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 from lang_keys import commands, doc, fld, sec, st, ui  # noqa: E402
-from cycle_ids import is_quick_flow  # noqa: E402
+from cycle_ids import fmt, is_quick_flow, parse  # noqa: E402
 from doc_parsers import bound_field_value  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
@@ -96,6 +124,9 @@ SKILL = {"02": "/as-write-spec", "03b": "/as-write-test-plan"}
 EXTRACT_RE = re.compile(r"^(spec|plan)-pr-result-(\d+)\.md$")
 ITEM_RE = re.compile(r"^\s*- \[([ xX])\]\s+(R\d+)\b", re.MULTILINE)
 REVIEW_SUFFIX_RE = re.compile(r"--review-(02|03b)$")
+# what may change on the review branch besides the document: the same list as `phase-commit.py`'s
+REVIEW_POINT_DIRS = {"02": ("plugins/spec_review/",), "03b": ("plugins/plan_code_review/", "plugins/plan_test_review/")}
+GENERATED = ("cycle-status.md", "ale-spec.version")
 STATES = ("er_waiting", "er_changes_requested", "er_rejected", "er_accepted", "er_accepted_override")
 LIVE = ("er_waiting", "er_changes_requested")
 DOC_STATES = ("draft", "open_questions", "under_review", "ready_for_plan", "ready_for_test_plan",
@@ -507,9 +538,15 @@ def code_gate_passed(plan):
     return bool(m and "PASS" in m.group(1))
 
 
-def target_phase(cycle):
+def target_phase(cycle, root=None):
     """(célfázis, None) vagy (None, az elutasítás oka). A terv csak egészben megy review-ra: a
-    kód-terv kész (a bélyege PASS), és a `03b` a végén tart (a zárókapuja dönt)."""
+    kód-terv kész (a bélyege PASS), és a `03b` a végén tart (a zárókapuja dönt). A ciklus ágán review
+    alatt hiányzó dokumentum (a levétel commitja óta) élő review, nem „nincs piszkozat”."""
+    for ph in PHASES:
+        if not (cycle / DOC[ph]).exists() and removed_on(root, cycle, ph, "HEAD"):
+            return None, ui("erc_cc_removed", doc=(cycle / DOC[ph]).as_posix(),
+                            branch=f"{REVIEW_SUFFIX_RE.sub('', head_branch(root))}--review-{ph}",
+                            cmd=commands("/as-external-review-create"))
     spec_state = doc_state(cycle / "spec.md")
     if spec_state is None:
         return None, ui("erc_cc_no_draft", doc="spec.md")
@@ -562,6 +599,68 @@ def dirty(root):
     return sorted({ln[3:].split(" -> ")[-1].strip('"') for ln in text.splitlines() if ln.strip()})
 
 
+# ── the removal of the document from the cycle branch ───────────────────────
+
+def head_branch(root):
+    return (git(root, "symbolic-ref", "--quiet", "--short", "HEAD") or "") if root else ""
+
+
+def cycle_ref(root, base):
+    """The cycle branch's ref: the local branch, or its remote-tracking ref, or None."""
+    return next((r for r in (f"refs/heads/{base}", f"refs/remotes/origin/{base}")
+                 if git(root, "rev-parse", "--verify", "--quiet", r)), None)
+
+
+def start_commit(root, ref, cycle, phase):
+    """The last removal commit (`cycle-NN: <phase>-review-start`) in `ref`'s history, or None."""
+    num = parse(cycle.name)
+    if not num or not ref:
+        return None
+    return git(root, "log", "-1", "--format=%H", "-E",
+               f"--grep=^cycle-{fmt(num)}: {phase}-review-start( |$)", ref) or None
+
+
+def removed_on(root, cycle, phase, ref):
+    """The removal commit if the document is off `ref` because of it: the last removal commit in its history, the
+    document not in `ref`'s tree, and no later commit touched it; otherwise None."""
+    if root is None or not ref:
+        return None
+    sha = start_commit(root, ref, cycle, phase)
+    if not sha:
+        return None
+    rel = f"{_rel(root, cycle)}/{DOC[phase]}"
+    if git(root, "cat-file", "-e", f"{ref}:{rel}") is not None:
+        return None
+    if git(root, "log", "-1", "--format=%H", f"{sha}..{ref}", "--", rel):
+        return None
+    return sha
+
+
+def half_created(root, cycle):
+    """A review whose document is off the cycle branch by its removal commit (`start`) — without a live result file
+    it is a request that stopped halfway (the review branch may already stand). The removal is always committed on
+    the cycle branch before the review branch opens, and the merge or the rejection brings the document back.
+    → (phase, review branch) or None."""
+    head = head_branch(root)
+    if not head:
+        return None
+    base = REVIEW_SUFFIX_RE.sub("", head)
+    ref = cycle_ref(root, base)
+    for ph in PHASES:
+        if removed_on(root, cycle, ph, ref):
+            return ph, f"{base}--review-{ph}"
+    return None
+
+
+def review_allowed(rel, phase):
+    """Whether a path relative to the cycle folder may change on the review branch of `phase`."""
+    if rel == DOC[phase] or rel in GENERATED:
+        return True
+    if re.fullmatch(re.escape(SUBJECT[phase]) + r"-pr-result-\d+\.md", rel):
+        return True
+    return any(rel.startswith(d) for d in REVIEW_POINT_DIRS[phase])
+
+
 # ── status / lock ───────────────────────────────────────────────────────────
 
 def status(args, root, cycle):
@@ -606,6 +705,10 @@ def lock(args, root, cycle):
         return 1, {"pr": x["pr"], "phase": x["phase"], "url": x["url"],
                    "text": ui("erc_lock", pr=x["pr"], url=x["url"] or "—", subject=SUBJECT[x["phase"]],
                               clear=ui("pc_clear"), cmd=process_cmd(x["pr"]))}
+    half = half_created(root, cycle)
+    if half is not None:
+        return 1, {"phase": half[0], "text": ui("erc_lock_half", doc=(cycle / DOC[half[0]]).as_posix(),
+                                               branch=half[1], cmd=commands("/as-external-review-create"))}
     for ph in PHASES:
         if ph != own and doc_state(cycle / DOC[ph]) == "under_review":
             return 1, {"phase": ph, "text": ui("erc_lock_status", doc=(cycle / DOC[ph]).as_posix(),
@@ -625,7 +728,13 @@ def can_create(args, root, cycle):
     live = live_review(cycle, root)
     if live is not None:
         raise Stop(1, ui("erc_cc_open_review", pr=live["pr"], url=live["url"] or "—", cmd=process_cmd(live["pr"])))
-    phase, why = target_phase(cycle)
+    half = half_created(root, cycle)
+    if half is not None:
+        base = REVIEW_SUFFIX_RE.sub("", head_branch(root))
+        return 0, {"phase": half[0], "subject": SUBJECT[half[0]], "doc": (cycle / DOC[half[0]]).as_posix(),
+                   "cycle_branch": base, "review_branch": half[1], "resume": True,
+                   "under_review": st("under_review"), "text": ui("erc_cc_resume", branch=half[1])}
+    phase, why = target_phase(cycle, root)
     if why:
         raise Stop(1, why)
     if args.phase and TARGET[args.phase] != phase:
@@ -677,8 +786,79 @@ def can_create(args, root, cycle):
     return 0, {"phase": phase, "subject": SUBJECT[phase], "doc": (cycle / DOC[phase]).as_posix(),
                "result_file": (cycle / f"{SUBJECT[phase]}-pr-result-<N>.md").as_posix(),
                "cycle_branch": cycle_branch, "review_branch": review, "previous": previous,
-               "remote_has_cycle_branch": pushed, "under_review": st("under_review"),
+               "remote_has_cycle_branch": pushed, "under_review": st("under_review"), "resume": False,
                "text": ui("erc_cc_ok", phase=phase, subject=SUBJECT[phase], branch=review, base=cycle_branch)}
+
+
+# ── start — the review branch, resumable ────────────────────────────────────
+
+def _phase_commit(root, args, cycle, phase, which):
+    r = run([PY, str(HERE / "phase-commit.py"), "--phase", which, "--review-of", phase, "--cycle", _rel(root, cycle),
+             "--conventions", str(args.conventions)], cwd=root)
+    if r is None or r.returncode != 0:
+        out = "\n".join(x for x in (((r.stdout if r else "") or "").strip(), ((r.stderr if r else "") or "").strip())
+                        if x)
+        raise Stop(1, ui("erc_start_commit_failed", phase=which, output=out[-1500:] or "—"))
+
+
+def start(args, root, cycle):
+    """The order (the removal BEFORE the review branch opens — otherwise the common ancestor still holds the document
+    and the PR shows only the change): 1. the removal's commit on the cycle branch; 2. its push; 3. the review branch
+    from here; 4. the document `under_review` and its commit on the review branch. Each step is skipped when it is
+    already done, so an interrupted request goes on from where it stopped."""
+    if not root or is_no_vcs(args.conventions):
+        raise Stop(1, ui("erc_cc_no_vcs"))
+    half = half_created(root, cycle)
+    resumed = half is not None
+    if not resumed:
+        code, data = can_create(args, root, cycle)
+        phase = data["phase"]
+        _phase_commit(root, args, cycle, phase, "external-review-start")
+    else:
+        phase = half[0]
+    head = head_branch(root)
+    base = REVIEW_SUFFIX_RE.sub("", head)
+    review = f"{base}--review-{phase}"
+    doc = cycle / DOC[phase]
+    rel = f"{_rel(root, cycle)}/{DOC[phase]}"
+    if head != review:
+        if head != base:
+            raise Stop(1, ui("erc_cc_branch", head=head or "—", cycle=cycle.name))
+        r = run(["git", "push", "--quiet", "origin", base], cwd=root)
+        if r is None or r.returncode != 0:
+            raise Stop(1, ui("erc_start_push_failed", branch=base,
+                             error=((r.stderr if r else "") or "").strip()[-300:]))
+        # the document is untracked here; a review branch that already carries it would refuse the switch —
+        # the working tree's copy (the newer one) is put back after it
+        draft = doc.read_text(encoding="utf-8") if doc.is_file() else None
+        ref = _review_ref(root, review)
+        if ref is not None and draft is not None and git(root, "cat-file", "-e", f"{ref}:{rel}") is not None:
+            doc.unlink()
+        if ref == f"refs/heads/{review}":
+            must_git(root, "switch", "--quiet", review)
+        elif ref is not None:
+            must_git(root, "switch", "--quiet", "-c", review, "--track", f"origin/{review}")
+        else:
+            must_git(root, "switch", "--quiet", "-c", review)
+        if draft is not None:
+            doc.write_text(draft, encoding="utf-8")
+    if not doc.is_file():
+        raise Stop(1, ui("erc_start_no_doc", doc=doc.as_posix(), branch=review))
+    committed = (git(root, "cat-file", "-e", f"HEAD:{rel}") is not None and doc_state(doc) == "under_review"
+                 and not git(root, "status", "--porcelain", "--", rel))
+    if not committed:
+        set_doc_status(doc, "under_review")
+        if doc_state(doc) != "under_review":
+            raise Stop(2, ui("erc_bad_extract", path=doc.as_posix(), v1=fld("f_status"), v2="", v3=""))
+        _phase_commit(root, args, cycle, phase, "external-review")
+    _files, last = phase_review(cycle, phase, root=root)
+    previous = ({"file": last["name"], "status": st(last["status"])}
+                if last is not None and closed_ok(last) else None)
+    return 0, {"phase": phase, "subject": SUBJECT[phase], "doc": doc.as_posix(), "cycle_branch": base,
+               "review_branch": review, "previous": previous, "resumed": resumed,
+               "result_file": (cycle / f"{SUBJECT[phase]}-pr-result-<N>.md").as_posix(),
+               "under_review": st("under_review"),
+               "text": ui("erc_start_ok", doc=doc.as_posix(), base=base, branch=review, status=st("under_review"))}
 
 
 # ── feedback (a process belépője) ───────────────────────────────────────────
@@ -762,6 +942,68 @@ def _drop_review_branch(root, branch):
     return gone
 
 
+def _have(root, sha):
+    return bool(sha) and git(root, "cat-file", "-e", f"{sha}^{{commit}}") is not None
+
+
+def review_head(root, conventions, x, pr):
+    """The review branch's head: `origin/<review branch>`, or — the provider deleted it — the PR's head commit,
+    fetched from `pull/<N>/head` (GitLab: `merge-requests/<N>/head`) if it is not here; None if neither works."""
+    sha = git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{x['branch']}")
+    if sha:
+        return sha
+    sha = pr.get("head_sha")
+    if not sha:
+        return None
+    if not _have(root, sha):
+        refspec = (f"pull/{x['pr']}/head" if supported(conventions) == "GitHub"
+                   else f"merge-requests/{x['pr']}/head")
+        run(["git", "fetch", "--quiet", "origin", refspec], cwd=root)
+    return sha if _have(root, sha) else None
+
+
+def review_guard(root, conventions, cycle, x, pr):
+    """The change guard of `close`: the review branch's own, non-merge commits along the first parent, from the
+    removal commit (an open PR: beyond the cycle branch too) — merge commit, squash, fast-forward and rebase all
+    measure the same, and the cycle branch pulled into the review branch is not counted. A file outside the
+    document, the result file, the review points' output and the two generated files is foreign when its content
+    differs from the removal's (an open PR: at the review branch's head; a merged one: on the cycle branch), so
+    restoring it lets the next `close` through. The measurement is git's, not the provider API's."""
+    phase = x["phase"]
+    must_git(root, "fetch", "--quiet", "origin")
+    head = review_head(root, conventions, x, pr)
+    if head is None:
+        raise Stop(2, ui("erc_guard_no_head", pr=x["pr"], branch=x["branch"]))
+    start_sha = start_commit(root, head, cycle, phase)
+    rng = [head]
+    if start_sha:
+        rng.append("^" + start_sha)
+    if pr["state"] == "open":
+        if git(root, "rev-parse", "--verify", "--quiet", f"refs/remotes/origin/{x['cycle_branch']}"):
+            rng.append(f"^origin/{x['cycle_branch']}")
+    elif not start_sha:
+        raise Stop(2, ui("erc_guard_no_start", pr=x["pr"], tag=f"{phase}-review-start"))
+    names = git(root, "log", "--first-parent", "--no-merges", "--format=", "--name-only", *rng)
+    if names is None:
+        raise Stop(2, ui("erc_step_failed", step="git log", error="—"))
+    own = _rel(root, cycle).rstrip("/") + "/"
+    after = head if pr["state"] == "open" else f"origin/{x['cycle_branch']}"
+    before = start_sha or git(root, "merge-base", head, f"origin/{x['cycle_branch']}")
+    foreign = []
+    for name in sorted({n for n in names.splitlines() if n.strip()}):
+        if name.startswith(own) and review_allowed(name[len(own):], phase):
+            continue
+        if before and run(["git", "diff", "--quiet", before, after, "--", name], cwd=root).returncode == 0:
+            continue                    # restored since: no net change
+        foreign.append(name)
+    if foreign:
+        key = "erc_guard_open" if pr["state"] == "open" else "erc_guard_merged"
+        raise Stop(1, ui(key, pr=x["pr"], doc=(cycle / DOC[phase]).as_posix(),
+                         files="\n".join(f"  - {f}" for f in foreign[:20]) + ("\n  - …" if len(foreign) > 20 else ""),
+                         branch=x["branch"] if pr["state"] == "open" else x["cycle_branch"],
+                         sha=(before or "—")[:12]))
+
+
 def _round_head(x, pr_state):
     today = datetime.date.today().isoformat()
     return (f"\n## {sec('round')} {x['rounds'] + 1} — {today}\n\n"
@@ -790,6 +1032,7 @@ def close(args, root, cycle):
         if not who.strip() or not why.strip():
             raise Stop(2, ui("erc_cl_override_bad", file=x["shown"], v1=st("er_accepted_override")))
         override = (who.strip(), why.strip())
+    review_guard(root, args.conventions, cycle, x, pr)
     if pr["state"] == "open":
         if not pr["approvers_valid"]:
             raise Stop(1, ui("erc_close_not_approved", pr=x["pr"], url=x["url"] or "—"))
@@ -885,8 +1128,8 @@ def can_close(args, root, cycle):
 
 # ── belépés ─────────────────────────────────────────────────────────────────
 
-MODES = {"status": status, "lock": lock, "can-create": can_create, "feedback": feedback, "close": close,
-         "reject": reject, "can-close": can_close}
+MODES = {"status": status, "lock": lock, "can-create": can_create, "start": start, "feedback": feedback,
+         "close": close, "reject": reject, "can-close": can_close}
 
 
 def main():

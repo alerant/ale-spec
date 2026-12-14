@@ -163,7 +163,7 @@ Ha a riport utolsó köre még `folyamatban` áll (a futás megszakadt): zárd l
 
 ## A tesztek ebben a skillben — a projekt-szintű tábla, a felsorolt kategóriákra
 
-A belépő kapu kiírja a `spec-plan.md` validálási kategóriáit: ezeket add át a `training-round.py run`-nak `--flow quick-flow --category <kategória> …` alakban — a script a `gyors` kategóriákat gyors tesztként, a `nehez` kategóriákat nehéz tesztként futtatja, a `conventions.md` táblájából. Ha a mező értéke `nincs`: `--category` nélkül — a tesztlépések kimaradnak, a pluginok és a review ugyanúgy futnak. A `conventions.md`-hez nem nyúlsz.
+A belépő kapu kiírja a `spec-plan.md` validálási kategóriáit: ezeket add át a `training-round.py run`-nak `--category <kategória> …` alakban (a flow-t a script a ciklusból tudja, `--flow` nem kell) — a script a `gyors` kategóriákat gyors tesztként, a `nehez` kategóriákat nehéz tesztként futtatja, a `conventions.md` táblájából. Ha a mező értéke `nincs`: `--category` nélkül — a tesztlépések kimaradnak, a pluginok és a review ugyanúgy futnak. A `conventions.md`-hez nem nyúlsz.
 
 **A saját átnézés (kontraktus-helyettesítés):** a `spec-plan.md` (technikai vázlat + tesztstratégia) a terv és a spec; `DoD-NN` nincs.
 
