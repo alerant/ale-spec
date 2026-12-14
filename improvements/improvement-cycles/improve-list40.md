@@ -522,6 +522,12 @@ itt nem dől el: a végrehajtó skill a kör végén kérdez rá.
   beékelés terv nélküli futó ciklus elé, a `--pr-ready` mindkét flow-ban. A repó alaphelyzetben, a klón törölve.
 - 2026-12-12 — a javítás utáni keretteszt zöld: `tests/results/20261212T015142Z-targeted` (690/690, T0 — a kör
   diffjének célzott esetei). **Végrehajtás kész.**
+- 2026-12-14 — a merge-kapu blokkolt: a záró commit a próba protokollját (`improve-list40-notes.md`) is beírta, ezért
+  a korábbi zöld futás nem fedte az ág állapotát. Az újrafutásban egy eset piros lett (az induló commiton is, tehát
+  örökölt): a `T0/scripts/alespec-cli/plugin-detect-fallback` 120 mp-en túlfutott, mert a kitalált
+  `sonar.corp.example` hostot próbálta, és a DNS-feloldás ezen a gépen 30–50 mp-ig lóg. Javítás (`fix` commit): az
+  eset `ALESPEC_NO_URL_PROBE=1`-gyel fut, mint a szomszédai. A keretteszt zöld:
+  `tests/results/20261214T114827Z-targeted` (690/690, T0 — célzott).
 
 ## 8. Végrehajtási utasítás
 
