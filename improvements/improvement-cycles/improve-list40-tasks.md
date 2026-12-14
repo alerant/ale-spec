@@ -43,5 +43,5 @@
 ## D. Beolvasztás
 
 - [x] beolvasztás a `main`-be (`can-merge`)
-- [ ] `chore: improvement-status`
-- [ ] kiadási döntés
+- [x] `chore: improvement-status`
+- [x] kiadási döntés (nincs kiadás, 2026-12-14)
